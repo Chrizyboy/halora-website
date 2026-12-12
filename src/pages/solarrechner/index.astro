@@ -10,7 +10,7 @@ const c = (n: number) => Math.round(n).toLocaleString('de-CH').replace(/['’]/g
 const faq = [
   { q: 'Wie genau ist der Rechner?', a: 'Er gibt eine gute erste Orientierung. Ertrag, Eigenverbrauch und Preise hängen von Ihrem Dach, Ihrem Verbrauchsprofil und Ihrem Netzbetreiber ab. Verbindlich rechnen wir nach der Besichtigung.' },
   { q: 'Was ist der Unterschied zwischen Eigenverbrauch und Autarkie?', a: 'Der Eigenverbrauch sagt, welcher Anteil Ihres Solarstroms im Haus bleibt. Die Autarkie sagt, welcher Anteil Ihres Strombedarfs vom eigenen Dach kommt. Eine grosse Anlage hat oft einen tiefen Eigenverbrauch, aber eine hohe Autarkie.' },
-  { q: 'Welche Förderung ist eingerechnet?', a: 'Die Einmalvergütung des Bundes für angebaute Anlagen. Für Anlagen, die ab dem 1. April 2027 in Betrieb gehen, hat der Bundesrat höhere Ansätze beschlossen: neu CHF 400 statt 360 pro kWp bis 30 kWp. Kantonale Beiträge und Steuerabzüge sind nicht eingerechnet.' },
+  { q: 'Welche Förderung ist eingerechnet?', a: 'Die Einmalvergütung des Bundes für angebaute Anlagen. Für Anlagen, die ab dem 1. April 2027 in Betrieb gehen, hat der Bundesrat höhere Ansätze beschlossen: neu CHF 400 statt 360 pro kWp bis 30 kWp. Kantonale Beiträge sind nicht eingerechnet. Den Steuerabzug können Sie ein- oder ausschalten.' },
   { q: 'Woher stammen die Dachdaten?', a: 'Die Dachflächen, ihre Neigung und Ausrichtung stammen aus sonnendach.ch, dem Solarkataster des Bundesamts für Energie. Das Luftbild ist von swisstopo. Darauf erkennen wir Kamine, Dachfenster und andere Hindernisse und lassen dort Platz.' },
   { q: 'Woher kommen die Preise?', a: 'Aus realen Offerten für Solaranlagen in der Deutschschweiz aus den Jahren 2025 und 2026, ausgewertet nach Anlagengrösse. Grosse Anlagen kosten pro kWp deutlich weniger als kleine. Ihr Dach, das Gerüst und der Elektroanschluss können den Preis nach oben oder unten verschieben.' },
   { q: 'Welchen Strompreis soll ich eintragen?', a: 'Den Preis pro Kilowattstunde aus Ihrer Stromrechnung, inklusive Netznutzung und Abgaben. Die Tarife Ihrer Gemeinde finden Sie auch auf strompreis.elcom.admin.ch.' },
@@ -70,7 +70,7 @@ const faq = [
             <label class="f"><span>Inbetriebnahme</span><select name="periode"><option value="ab" selected>ab 1. April 2027</option><option value="bis">bis 31. März 2027</option></select></label>
             <label class="f"><span>Strompreis künftig</span><select name="teuerung"><option value="0" selected>bleibt gleich</option><option value="0.021">steigt 2,1 % pro Jahr</option></select></label>
           </div>
-          <label class="lf-c"><input type="checkbox" name="steuer" /><span>Steuerabzug einrechnen (bestehendes Gebäude, Grenzsteuersatz ca. 25 %)</span></label>
+          <label class="lf-c"><input type="checkbox" name="steuer" checked /><span>Steuerabzug einrechnen (bestehendes Gebäude, Grenzsteuersatz 20 %)</span></label>
         </form>
 
         <div class="rc-res" aria-live="polite">
@@ -86,9 +86,9 @@ const faq = [
             <div><dt>Eigenverbrauch</dt><dd data-r="ev">–</dd></div>
             <div><dt>Strombedarf selbst gedeckt</dt><dd data-r="aut">–</dd></div>
           </dl>
-          <p class="rc-l">Gewinn oder Verlust über 25 Jahre</p>
+          <p class="rc-l">Gewinn oder Verlust über 30 Jahre</p>
           <svg class="rc-ch" viewBox="0 0 500 160" preserveAspectRatio="none" aria-hidden="true" data-ch></svg>
-          <p class="rc-chl"><span>Jahr 1</span><span data-r="amort">–</span><span>Jahr 25</span></p>
+          <p class="rc-chl"><span>Jahr 1</span><span data-r="amort">–</span><span>Jahr 30</span></p>
           <div class="rc-sp">
             <p class="rc-sp-h">Mit oder ohne Speicher (ca. 10 kWh)?</p>
             <div class="rc-sp-g">
@@ -96,13 +96,13 @@ const faq = [
                 <div><dt>Kosten nach Förderung</dt><dd data-v="0-netto"></dd></div>
                 <div><dt>Strom selbst gedeckt</dt><dd data-v="0-aut"></dd></div>
                 <div><dt>Amortisation</dt><dd data-v="0-amort"></dd></div>
-                <div><dt>Gewinn nach 25 Jahren</dt><dd data-v="0-cum"></dd></div>
+                <div><dt>Gewinn nach 30 Jahren</dt><dd data-v="0-cum"></dd></div>
               </dl></div>
               <div class="rc-sp-c" data-spc="1"><p class="rc-sp-t">Mit Speicher<span class="rc-sp-tag">mehr Gewinn</span></p><dl>
                 <div><dt>Kosten nach Förderung</dt><dd data-v="1-netto"></dd></div>
                 <div><dt>Strom selbst gedeckt</dt><dd data-v="1-aut"></dd></div>
                 <div><dt>Amortisation</dt><dd data-v="1-amort"></dd></div>
-                <div><dt>Gewinn nach 25 Jahren</dt><dd data-v="1-cum"></dd></div>
+                <div><dt>Gewinn nach 30 Jahren</dt><dd data-v="1-cum"></dd></div>
               </dl></div>
             </div>
             <p class="rc-sp-ph">Was ein Speicher zusätzlich bringt</p>
@@ -182,10 +182,10 @@ const faq = [
             <div><dt>Investition</dt><dd>Preis pro kWp nach Anlagengrösse aus rund 85 realen Offerten 2025/2026, zum Beispiel ca. CHF {c(A.preisPunkte[2][1] * 1.081)} pro kWp bei 10 kWp und ca. CHF {c(A.preisPunkte[6][1] * 1.081)} bei 30 kWp, inklusive Montage, Elektroanschluss und MWST. Speicher: CHF {c(A.speicherFix)} plus CHF {A.speicherProKwh} pro kWh.</dd></div>
             <div><dt>Förderung</dt><dd>Einmalvergütung des Bundes für angebaute Anlagen: bis 31. März 2027 CHF {PRONOVO.bis.auf}/kWp bis 30 kWp und CHF {PRONOVO.bis.gross}/kWp bis 100 kWp; ab 1. April 2027 CHF {PRONOVO.ab.auf} bzw. {PRONOVO.ab.gross}/kWp. Massgebend ist das Datum der Inbetriebnahme. Kantonale Beiträge sind nicht eingerechnet.</dd></div>
             <div><dt>Eigenverbrauch</dt><dd>Erfahrungswerte für Einfamilienhäuser: Der Direktverbrauch steigt mit dem Verhältnis von Verbrauch zu Produktion. Wärmepumpe ({c(A.wpStrom)} kWh) und E-Auto ({c(A.autoStrom)} kWh) erhöhen den Verbrauch und verschieben einen Teil in den Tag. Ein Speicher macht bis zu 250 volle Ladezyklen im Jahr, mit 10 % Verlust.</dd></div>
-            <div><dt>Laufende Kosten</dt><dd>Ersatz des Wechselrichters im 13. Jahr (ca. CHF {c(A.wechselrichter.kosten)} je 20 kW). Mit Speicher: Ersatz im 16. Jahr zu 70 % des heutigen Preises.</dd></div>
+            <div><dt>Laufende Kosten</dt><dd>Für den späteren Ersatz des Wechselrichters jährlich 0,5 % der Anlagekosten, für den Ersatz des Speichers jährlich 1 % seiner Kosten.</dd></div>
             <div><dt>Heizungsersatz</dt><dd>Wärmebedarf aus Wohnfläche und Baujahr ({E.spez['vor 1980']}, {E.spez['1980–2000']} bzw. {E.spez['nach 2000']} kWh pro m² und Jahr inklusive Warmwasser) oder aus Ihrem Verbrauch. Heizöl {E.oelKwhProL} kWh pro Liter, Kesselwirkungsgrad {Math.round(E.oelWirkung * 100)} %, Gas {Math.round(E.gasWirkung * 100)} %. Jahresarbeitszahl Luft/Wasser {String(E.jaz.luft).replace('.', ',')}, Erdsonde {String(E.jaz.sonde).replace('.', ',')}. Preise wie auf unserer Wärmepumpen-Seite, ab 250 m² plus 25 %, bei Öl inklusive Rückbau von Kessel und Tank. Kantonale Förderbeiträge sind nicht eingerechnet, wir klären sie für Ihre Gemeinde.</dd></div>
             <div><dt>Dach und Klima</dt><dd>Dach neu eindecken mit Dämmung CHF {E.dachM2[0]}–{E.dachM2[1]} pro m² inklusive Gerüst, Unterdach und MWST, Förderung für die Dämmung ca. CHF {E.dachFoerderM2} pro m². Dachfläche aus den Daten des Bundes, wenn Sie eine Adresse eingegeben haben. Klimaanlage: Split-Geräte inklusive Montage, Preis nach Anzahl Räume.</dd></div>
-            <div><dt>Über 25 Jahre</dt><dd>Leistung nimmt jährlich um 0,4 % ab. Rückliefertarif bleibt gleich. Keine Finanzierungskosten.</dd></div>
+            <div><dt>Über 30 Jahre</dt><dd>Lebensdauer der Anlage 30 Jahre. Strompreis und Rückliefertarif bleiben gleich, ohne Teuerung und Finanzierungskosten. Rückliefertarif 6 Rp. Minimalvergütung plus 2,4 Rp. Herkunftsnachweis pro kWh. Steuerabzug auf die Anlagekosten nach Förderung, Grenzsteuersatz 20 %.</dd></div>
           </dl>
           <p>Die verbindliche Rechnung machen wir nach der Besichtigung, mit Ihrem Verbrauchsprofil und dem Tarif Ihres Netzbetreibers.</p>
         </div>
@@ -215,16 +215,16 @@ const faq = [
   const eingabe = (speicher?: number): Eingabe => ({
     kwp: +$('kwp').value, kwh: +$('kwh').value, haushalt: +$('haushalt').value, wp: $('wp').checked, auto: $('auto').checked,
     speicher: speicher ?? +((f.querySelector('[name=speicher]:checked') as HTMLInputElement)?.value || 0),
-    preis: +$('preis').value / 100, rueck: +$('rueck').value / 100, teuerung: +$('teuerung').value, periode: $('periode').value as Periode, steuer: $('steuer').checked ? 0.25 : 0,
+    preis: +$('preis').value / 100, rueck: +$('rueck').value / 100, teuerung: +$('teuerung').value, periode: $('periode').value as Periode, steuer: $('steuer').checked ? ANNAHMEN.grenzsteuer : 0,
   });
-  const am = (a: number | null) => (a === null ? 'mehr als 25 Jahre' : `${a.toFixed(1).replace('.', ',').replace(',0', '')} Jahre`);
+  const am = (a: number | null) => (a === null ? 'mehr als 30 Jahre' : `${a.toFixed(1).replace('.', ',').replace(',0', '')} Jahre`);
   function calc() {
     const x = rechne(eingabe());
     r('jahr1').textContent = chf(x.jahr1); r('gespart').textContent = chf(x.gespart); r('verguetung').textContent = chf(x.verguetung);
     r('invest').textContent = chf(x.invest); r('netto').textContent = chf(x.netto); r('steuerhint').textContent = x.steuer ? ' und Steuern' : '';
     r('ev').textContent = Math.round(x.evQuote * 100) + ' %'; r('aut').textContent = Math.round(x.autarkie * 100) + ' %';
-    r('amort').textContent = x.amort === null ? 'Keine Amortisation innert 25 Jahren' : `Amortisation nach ${x.amort.toFixed(1).replace('.', ',').replace(',0', '')} Jahren`;
-    const jahre = (a: number | null) => (a === null ? 'mehr als 25 Jahre' : `${a.toFixed(1).replace('.', ',').replace(',0', '')} Jahre`);
+    r('amort').textContent = x.amort === null ? 'Keine Amortisation innert 30 Jahren' : `Amortisation nach ${x.amort.toFixed(1).replace('.', ',').replace(',0', '')} Jahren`;
+    const jahre = (a: number | null) => (a === null ? 'mehr als 30 Jahre' : `${a.toFixed(1).replace('.', ',').replace(',0', '')} Jahre`);
     const vars = [0, 10].map((sp) => rechne(eingabe(sp)));
     const best = Math.max(vars[0].cum, vars[1].cum) <= 0 ? -1 : vars[1].cum > vars[0].cum ? 1 : 0;
     vars.forEach((y, i) => {
@@ -238,7 +238,7 @@ const faq = [
     (document.querySelector('[data-o="kwh"]') as HTMLElement).textContent = num(+$('kwh').value) + ' kWh';
     (document.querySelector('[data-o="haushalt"]') as HTMLElement).textContent = num(+$('haushalt').value) + ' kWh';
     const pts = x.reihe, min = Math.min(...pts, 0), max = Math.max(...pts, 1), H = 160, z = (v: number) => H - ((v - min) / (max - min)) * H;
-    (document.querySelector('[data-ch]') as SVGElement).innerHTML = `<line x1="0" x2="500" y1="${z(0)}" y2="${z(0)}" stroke="#3a3a3a" stroke-width="1"/>` + pts.map((v, i) => { const y0 = z(0), y1 = z(v); return `<rect x="${i * 20 + 2}" width="16" y="${Math.min(y0, y1)}" height="${Math.max(1, Math.abs(y1 - y0))}" rx="2" fill="${v >= 0 ? '#E8A317' : '#4a4a4a'}"/>`; }).join('');
+    (document.querySelector('[data-ch]') as SVGElement).innerHTML = `<line x1="0" x2="500" y1="${z(0)}" y2="${z(0)}" stroke="#3a3a3a" stroke-width="1"/>` + pts.map((v, i) => { const y0 = z(0), y1 = z(v); return `<rect x="${i * (500 / pts.length) + 1.5}" width="${500 / pts.length - 3}" y="${Math.min(y0, y1)}" height="${Math.max(1, Math.abs(y1 - y0))}" rx="2" fill="${v >= 0 ? '#E8A317' : '#4a4a4a'}"/>`; }).join('');
     const qs = new URLSearchParams({ leistung: 'photovoltaik', kwp: String(+$('kwp').value), kwh: String(+$('kwh').value) });
     if (plan) qs.set('adresse', plan.hit.label);
     (document.querySelector('[data-cta]') as HTMLAnchorElement).href = '/offerte/?' + qs;

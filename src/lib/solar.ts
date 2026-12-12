@@ -8,12 +8,15 @@ export const ANNAHMEN = {
   preisPunkte: [[4, 3000], [7, 2330], [10, 1950], [13, 1770], [16.5, 1680], [22, 1540], [30, 1380], [45, 1110], [76, 700], [180, 630]] as [number, number][],
   speicherFix: 2750, speicherProKwh: 310, // CHF inkl. Montage und MWST
   ertrag: 1050, // kWh pro kWp, wenn keine Dachdaten vorliegen
-  jahre: 25,
-  degradation: 0.004,
-  unterhalt: 0, // kein laufender Unterhalt eingerechnet (Entscheid Chris 12.12.2026); Wechselrichter-/Speicherersatz bleiben
+  jahre: 30, // Lebensdauer wie Solarrechner EnergieSchweiz
+  degradation: 0, // EnergieSchweiz: keine Degradation, keine Teuerung
+  // Laufende Kosten wie EnergieSchweiz: Wechselrichterersatz als 0,5 % der PV-Investition pro Jahr, Batterieersatz als 1 % der Batterie-Investition pro Jahr
+  unterhaltPv: 0.005, unterhaltSpeicher: 0.01,
+  grenzsteuer: 0.2, // EnergieSchweiz-Standard (steuerbares Einkommen CHF 100'000)
   wechselrichter: { jahr: 13, kosten: (1219.2 + 650 + 780) * 1.081, proKw: 20 },
   speicherErsatz: { jahr: 16, anteil: 0.7 },
-  strompreis: 0.27, rueck: 0.07,
+  strompreis: 0.27,
+  rueck: 0.084, // EnergieSchweiz: 6 Rp. Minimalvergütung + 2,4 Rp. Herkunftsnachweis (< 30 kW)
   wpStrom: 4500, autoStrom: 2550,
 };
 const A = ANNAHMEN;
@@ -47,15 +50,14 @@ export function rechne(e: Eingabe) {
   const selbst = Math.max(0, Math.min(e.kwh, ev.total)), einsp = e.kwh - selbst;
   const pv = pvKosten(e.kwp), sp = speicherKosten(e.speicher), invest = pv + sp;
   const foe = eiv(e.kwp, e.periode);
-  const steuer = Math.max(0, invest - foe) * e.steuer;
+  const steuer = Math.max(0, pv - foe) * e.steuer; // EnergieSchweiz: Abzug auf PV-Investition nach Förderung
   const netto = invest - foe - steuer;
-  const unterhalt = invest * A.unterhalt;
-  const wr = Math.ceil(e.kwp / A.wechselrichter.proKw) * A.wechselrichter.kosten;
+  const unterhalt = pv * A.unterhaltPv + sp * A.unterhaltSpeicher;
+  const wr = 0;
   let cum = -netto, amort: number | null = null; const reihe: number[] = [];
   for (let y = 1; y <= A.jahre; y++) {
     const d = Math.pow(1 - A.degradation, y - 1), inf = Math.pow(1 + e.teuerung, y - 1);
-    const cash = (selbst * e.preis * inf + einsp * e.rueck) * d - unterhalt
-      - (y === A.wechselrichter.jahr ? wr : 0) - (e.speicher > 0 && y === A.speicherErsatz.jahr ? sp * A.speicherErsatz.anteil : 0);
+    const cash = (selbst * e.preis * inf + einsp * e.rueck) * d - unterhalt;
     const vor = cum; cum += cash; reihe.push(cum);
     if (amort === null && cum >= 0) amort = vor >= 0 ? y - 1 : y - 1 + -vor / (cum - vor);
   }
