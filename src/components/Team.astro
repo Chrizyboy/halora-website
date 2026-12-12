@@ -1,0 +1,25 @@
+---
+import { Image } from 'astro:assets';
+import chris from '../assets/team/chris-rosenberg.png';
+import andy from '../assets/team/andreas-meyer.png';
+import loris from '../assets/team/loris-pisciotta.png';
+import davis from '../assets/team/davis-valentino-rosenberg.png';
+interface Props { details?: boolean }
+const { details = false } = Astro.props;
+// Rollen bei Halora: Chris' Rolle noch offen (vorläufig).
+const team = [
+  { img: andy, name: 'Andreas Meyer', rolle: 'Geschäftsführer · Technischer Leiter', quali: 'BSc Energie- und Umwelttechnik', spr: 'Deutsch · Englisch' },
+  { img: chris, name: 'Chris Rosenberg', rolle: 'Geschäftsleitung · Kunden und Verkauf', spr: 'Deutsch · Französisch · Englisch' },
+  { img: loris, name: 'Loris Pisciotta', rolle: 'Supply Chain Manager', spr: 'Deutsch · Englisch · Italienisch' },
+  { img: davis, name: 'Davis Valentino Rosenberg', rolle: 'Kaufmann EFZ in Ausbildung', spr: 'Deutsch' },
+];
+---
+<ul class="tm-grid">
+  {team.map((p) => (
+    <li class="reveal">
+      <Image src={p.img} alt={`Portrait ${p.name}`} widths={[320, 480, 640]} sizes="(max-width:700px) 50vw, 310px" loading="eager" quality={82} format="webp" />
+      <b>{p.name}</b><span>{p.rolle}</span>
+      {details && <dl class="tm-d">{p.quali && <div><dt>Ausbildung</dt><dd>{p.quali}</dd></div>}<div><dt>Sprachen</dt><dd>{p.spr}</dd></div></dl>}
+    </li>
+  ))}
+</ul>

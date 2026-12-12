@@ -1,0 +1,68 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/sec/PageHero.astro';
+import Team from '../../components/Team.astro';
+import Logo from '../../components/Logo.astro';
+import Icon from '../../components/Icon.astro';
+import Cta from '../../components/sec/Cta.astro';
+import Sticky from '../../components/sec/Sticky.astro';
+import { firma } from '../../site';
+
+const werte = [
+  { t: 'Ehrlich beraten', d: 'Wir empfehlen nur, was sich für Sie lohnt. Wenn eine Reparatur reicht oder eine Massnahme nicht rentiert, sagen wir das.' },
+  { t: 'Sauber arbeiten', d: 'Pünktlich, ordentlich, mit Respekt vor Ihrem Zuhause. Wir hinterlassen die Baustelle so, wie wir sie gerne vorfinden würden.' },
+  { t: 'Klar verantworten', d: 'Ein Vertrag, ein Ansprechpartner. Wir koordinieren alle Gewerke und stehen für das Ergebnis gerade.' },
+  { t: 'Langfristig denken', d: 'Eine Anlage läuft 25 Jahre und mehr. Darum planen wir so, dass sie später erweitert, gewartet und kombiniert werden kann.' },
+];
+---
+<Base title="Über uns | Halora Energie AG, Muri AG" description="Halora Energie AG ist ein Energie- und Gebäudetechnik-Unternehmen aus Muri AG. Lernen Sie das Team kennen, das Ihre Solaranlage, Wärmepumpe oder Dachsanierung plant und verantwortet.">
+  <PageHero kicker="Über uns" title='Handwerk aus Muri.<br /><span class="u">Für Ihr Zuhause.</span>' lead="Halora plant und baut Solaranlagen, Wärmepumpen, Dächer und Klimaanlagen für die ganze Deutschschweiz. Persönlich, verbindlich und mit einem Ansprechpartner für das ganze Projekt." trust={['Sitz in Muri AG', 'Ganze Deutschschweiz', 'Alles aus einer Hand']}>
+    <div slot="side" class="ab-name">
+      <Logo size={88} sub />
+      <span>Ihre Energie. Unser Handwerk.</span>
+    </div>
+  </PageHero>
+
+  <section class="ab-w">
+    <div class="wrap">
+      <div class="sec-h reveal">
+        <p class="kicker">Wofür wir stehen</p>
+        <h2>Vier Versprechen,<br />an denen Sie uns messen können.</h2>
+      </div>
+      <ol class="ab-list">
+        {werte.map((w, i) => <li class="reveal"><span class="ab-n">0{i + 1}</span><h3>{w.t}</h3><p>{w.d}</p></li>)}
+      </ol>
+    </div>
+  </section>
+
+  <section class="tr">
+    <div class="wrap">
+      <div class="sec-h reveal">
+        <p class="kicker">Team</p>
+        <h2>Die Menschen<br />hinter Halora.</h2>
+        <p class="lead">Sie sprechen mit den Menschen, die Ihr Projekt planen und verantworten – nicht mit einem Callcenter.</p>
+      </div>
+      <Team details />
+    </div>
+  </section>
+
+  <section class="ab-p">
+    <div class="wrap ab-p-in">
+      <div class="reveal">
+        <p class="kicker">Partner</p>
+        <h2>Gute Arbeit braucht<br />feste Partner.</h2>
+      </div>
+      <div class="reveal">
+        <p class="lead">Für den elektrischen Anschluss arbeiten wir mit einer festen Elektro-Partnerfirma zusammen, für Dacharbeiten mit einem festen Dachpartner. Die Planung, Koordination und Verantwortung bleiben bei uns – Sie haben einen Vertrag und einen Ansprechpartner.</p>
+        <ul class="ab-loc">
+          <li><Icon name="ort" size={22} /><span>{firma.name}<br />{firma.strasse}<br />{firma.plz} {firma.ort}</span></li>
+          <li><Icon name="uhr" size={22} /><span>{firma.zeiten.map(([d, z]) => <>{d} {z}<br /></>)}</span></li>
+          <li><Icon name="mail" size={22} /><a href={`mailto:${firma.mail}`}>{firma.mail}</a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <Cta title="Lernen wir uns<br />kennen." lead="Am besten bei Ihnen vor Ort – kostenlos und unverbindlich." />
+  <Sticky />
+</Base>

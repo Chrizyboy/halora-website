@@ -1,0 +1,36 @@
+---
+interface Props { art?: string }
+const { art = 'kontakt' } = Astro.props;
+---
+<form class="lf" data-lf novalidate>
+  <input type="hidden" name="quelle" value={art} />
+  <div class="lf-hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off" /></label></div>
+  <div class="lf-g">
+    <label class="f"><span>Name *</span><input name="name" autocomplete="name" required /></label>
+    <label class="f"><span>E-Mail *</span><input name="email" type="email" autocomplete="email" required /></label>
+    <label class="f"><span>Telefon</span><input name="telefon" type="tel" autocomplete="tel" /></label>
+    <label class="f"><span>PLZ und Ort</span><input name="ort" autocomplete="address-level2" /></label>
+  </div>
+  <label class="f"><span>Worum geht es?</span>
+    <select name="leistung"><option value="">Bitte wählen</option><option value="photovoltaik">Photovoltaik</option><option value="waermepumpe">Wärmepumpe</option><option value="dachsanierung">Dachsanierung</option><option value="klimaanlage">Klimaanlage</option><option value="service">Service und Wartung</option><option value="kontakt">Etwas anderes</option></select>
+  </label>
+  <label class="f"><span>Ihre Nachricht</span><textarea name="nachricht" rows="5"></textarea></label>
+  <label class="lf-c"><input type="checkbox" name="datenschutz" value="ja" required /><span>Ich habe die <a href="/datenschutz/" target="_blank">Datenschutzerklärung</a> gelesen und bin einverstanden, dass Halora meine Angaben zur Bearbeitung der Anfrage verwendet. *</span></label>
+  <button class="btn btn-gold lf-go" type="submit">Nachricht senden</button>
+  <p class="lf-msg" role="status" aria-live="polite"></p>
+</form>
+<script>
+  document.querySelectorAll<HTMLFormElement>('form[data-lf]').forEach((f) => {
+    const msg = f.querySelector('.lf-msg') as HTMLElement; const btn = f.querySelector('.lf-go') as HTMLButtonElement;
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault(); msg.className = 'lf-msg';
+      if (!f.checkValidity()) { msg.textContent = 'Bitte füllen Sie die Pflichtfelder aus und bestätigen Sie den Datenschutz.'; msg.classList.add('err'); (f.querySelector(':invalid') as HTMLElement)?.focus(); return; }
+      btn.disabled = true; btn.textContent = 'Wird gesendet …';
+      try {
+        const r = await fetch('/api/lead/', { method: 'POST', body: new FormData(f) }); const j = await r.json().catch(() => ({}));
+        if (!r.ok || !j.ok) throw new Error(j.error || 'Senden fehlgeschlagen.');
+        f.innerHTML = `<div class="lf-ok"><svg viewBox="0 0 40 40" width="56" height="56" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="none" stroke="#111" stroke-width="5.5"/><circle cx="20" cy="20" r="6.5" fill="#E8A317"/></svg><h3>Danke – Ihre Nachricht ist bei uns.</h3><p>Wir melden uns innert eines Arbeitstags. Eine Bestätigung ist unterwegs in Ihr Postfach.</p></div>`;
+      } catch (err) { msg.textContent = (err as Error).message + ' Sie erreichen uns auch unter info@halora.ch.'; msg.classList.add('err'); btn.disabled = false; btn.textContent = 'Nachricht senden'; }
+    });
+  });
+</script>

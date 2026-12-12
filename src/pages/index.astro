@@ -1,6 +1,6 @@
 ---
-import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
+import Team from '../components/Team.astro';
 import Icon from '../components/Icon.astro';
 import HouseScene from '../components/HouseScene.astro';
 import HeroCheck from '../components/HeroCheck.astro';
@@ -11,17 +11,7 @@ import Faq from '../components/sec/Faq.astro';
 import Cta from '../components/sec/Cta.astro';
 import Sticky from '../components/sec/Sticky.astro';
 import { firma } from '../site';
-import chris from '../assets/team/chris-rosenberg.png';
-import andy from '../assets/team/andreas-meyer.png';
-import loris from '../assets/team/loris-pisciotta.png';
-import davis from '../assets/team/davis-valentino-rosenberg.png';
 
-const team = [
-  { img: andy, name: 'Andreas Meyer', rolle: 'Geschäftsführer · Technischer Leiter' },
-  { img: chris, name: 'Chris Rosenberg', rolle: 'Geschäftsleitung · Kunden und Verkauf' },
-  { img: loris, name: 'Loris Pisciotta', rolle: 'Supply Chain Manager' },
-  { img: davis, name: 'Davis Valentino Rosenberg', rolle: 'Kaufmann EFZ in Ausbildung' },
-];
 const lst = [
   { slug: 'photovoltaik', n: 'Photovoltaik', d: 'Produzieren Sie Ihren eigenen Strom – und nutzen Sie ihn dort, wo er gebraucht wird.', tags: ['Solaranlage', 'Speicher', 'Ladestation', 'Energiemanagement', 'ZEV'], cta: 'Solarpotenzial prüfen', icon: 'pv' },
   { slug: 'waermepumpen', n: 'Wärmepumpen', d: 'Ersetzen Sie Öl, Gas oder Elektro durch eine Heizung, die zu Ihrem Gebäude passt.', tags: ['Luft/Wasser', 'Erdsonde', 'Heizungsersatz', 'Rückbau'], cta: 'Heizung prüfen', icon: 'wp' },
@@ -129,14 +119,7 @@ const faq = [
       <ul class="tr-list">
         {warum.map((w, i) => <li class="reveal"><span class="ring"></span><h3>{w.t}</h3><p>{w.d}</p></li>)}
       </ul>
-      <ul class="tm-grid">
-        {team.map((p) => (
-          <li class="reveal">
-            <Image src={p.img} alt={`Portrait ${p.name}`} widths={[320, 480, 640]} sizes="(max-width:700px) 50vw, 310px" loading="eager" quality={82} format="webp" />
-            <b>{p.name}</b><span>{p.rolle}</span>
-          </li>
-        ))}
-      </ul>
+      <Team />
     </div>
   </section>
 
