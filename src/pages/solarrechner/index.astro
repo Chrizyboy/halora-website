@@ -5,6 +5,7 @@ import Faq from '../../components/sec/Faq.astro';
 import Cta from '../../components/sec/Cta.astro';
 import { PRONOVO } from '../../lib/foerder';
 import { ANNAHMEN as A } from '../../lib/solar';
+import { E } from '../../lib/energie';
 const c = (n: number) => Math.round(n).toLocaleString('de-CH').replace(/['’]/g, '’');
 const faq = [
   { q: 'Wie genau ist der Rechner?', a: 'Er gibt eine gute erste Orientierung. Ertrag, Eigenverbrauch und Preise hängen von Ihrem Dach, Ihrem Verbrauchsprofil und Ihrem Netzbetreiber ab. Verbindlich rechnen wir nach der Besichtigung.' },
@@ -15,11 +16,11 @@ const faq = [
   { q: 'Welchen Strompreis soll ich eintragen?', a: 'Den Preis pro Kilowattstunde aus Ihrer Stromrechnung, inklusive Netznutzung und Abgaben. Die Tarife Ihrer Gemeinde finden Sie auch auf strompreis.elcom.admin.ch.' },
 ];
 ---
-<Base title="Solarrechner mit Dachbelegung: Was bringt eine Solaranlage auf Ihrem Dach? | Halora" description="Adresse eingeben, Module auf dem eigenen Dach sehen und rechnen: Kosten, Förderung 2027, Eigenverbrauch und Amortisation – mit offen gelegten Annahmen.">
+<Base title="Energierechner: Solaranlage, Wärmepumpe, Dach und Klima für Ihr Haus | Halora" description="Adresse eingeben, Module auf dem eigenen Dach sehen und Ihr ganzes Projekt rechnen: Solaranlage, Heizungsersatz, Dachsanierung und Klimaanlage. Mit PDF-Bericht und offen gelegten Annahmen.">
   <section class="rc">
     <div class="wrap">
-      <h1>Was bringt eine Solaranlage<br />auf Ihrem Dach?</h1>
-      <p class="rc-intro">Geben Sie Ihre Adresse ein. Wir legen die Module auf Ihr Dach und rechnen mit Preisen aus realen Offerten.</p>
+      <h1>Was bringt Ihr Haus<br />an Energie?</h1>
+      <p class="rc-intro">Geben Sie Ihre Adresse ein. Wir legen die Module auf Ihr Dach, rechnen Solaranlage, Heizung, Dach und Klima mit Preisen aus realen Offerten und geben Ihnen alles als PDF mit.</p>
 
       <div class="dp" data-dp>
         <div class="dp-search">
@@ -97,6 +98,63 @@ const faq = [
         </div>
       </div>
 
+
+      <div class="en" data-en>
+        <p class="dp-l"><b>3</b> Was planen Sie sonst noch?</p>
+        <div class="en-pick hc-opts">
+          <label><input type="checkbox" data-mod="solar" checked /><span>Solaranlage</span></label>
+          <label><input type="checkbox" data-mod="heizung" /><span>Heizung ersetzen</span></label>
+          <label><input type="checkbox" data-mod="dach" /><span>Dach sanieren</span></label>
+          <label><input type="checkbox" data-mod="klima" /><span>Klimaanlage</span></label>
+        </div>
+
+        <div class="en-mod" data-box="heizung" hidden>
+          <h3>Heizung ersetzen</h3>
+          <form class="en-f" data-f="heizung">
+            <fieldset class="ow-sub"><legend>Wie heizen Sie heute?</legend><div class="hc-opts">{[['oel', 'Öl'], ['gas', 'Gas'], ['elektro', 'Elektro']].map(([v, t], i) => <label><input type="radio" name="heizung" value={v} checked={i === 0} /><span>{t}</span></label>)}</div></fieldset>
+            <div class="lf-g">
+              <label class="f"><span>Beheizte Wohnfläche (m²)</span><input type="number" name="flaeche" min="40" max="2000" step="10" value="180" /></label>
+              <label class="f"><span>Baujahr</span><select name="baujahr"><option>vor 1980</option><option selected>1980–2000</option><option>nach 2000</option></select></label>
+            </div>
+            <label class="f"><span data-vl>Verbrauch pro Jahr in Litern (optional, sonst geschätzt)</span><input type="number" name="verbrauch" min="0" step="100" placeholder="z. B. 2'000" /></label>
+            <fieldset class="ow-sub"><legend>Welche Wärmepumpe?</legend><div class="hc-opts"><label><input type="radio" name="typ" value="luft" checked /><span>Luft/Wasser</span></label><label><input type="radio" name="typ" value="sonde" /><span>Erdsonde</span></label></div></fieldset>
+            <div class="lf-g">
+              <label class="f"><span>Heizöl (CHF pro 100 l)</span><input type="number" name="oelPreis" min="50" max="250" step="1" value={E.oelPreis} /></label>
+              <label class="f"><span>Gas (Rp./kWh)</span><input type="number" name="gasPreis" min="5" max="40" step="0.5" value={Math.round(E.gasPreis * 1000) / 10} /></label>
+            </div>
+          </form>
+          <dl class="en-r" data-r-heizung></dl>
+        </div>
+
+        <div class="en-mod" data-box="dach" hidden>
+          <h3>Dach sanieren</h3>
+          <form class="en-f" data-f="dach">
+            <label class="f"><span>Dachfläche (m²) <small data-dachsrc></small></span><input type="number" name="m2" min="20" max="5000" step="5" value="150" /></label>
+            <label class="lf-c"><input type="checkbox" name="daemmung" checked /><span>Mit Dämmung (Förderung Gebäudeprogramm möglich)</span></label>
+          </form>
+          <dl class="en-r" data-r-dach></dl>
+        </div>
+
+        <div class="en-mod" data-box="klima" hidden>
+          <h3>Klimaanlage</h3>
+          <form class="en-f" data-f="klima">
+            <fieldset class="ow-sub"><legend>Wie viele Räume möchten Sie kühlen?</legend><div class="hc-opts">{[1, 2, 3, 4].map((n) => <label><input type="radio" name="raeume" value={n} checked={n === 1} /><span>{n === 4 ? '4 oder mehr' : n === 1 ? '1 Raum' : `${n} Räume`}</span></label>)}</div></fieldset>
+          </form>
+          <dl class="en-r" data-r-klima></dl>
+        </div>
+
+        <div class="en-sum" aria-live="polite">
+          <p class="dp-l"><b>4</b> Ihr Projekt auf einen Blick</p>
+          <table class="en-t"><thead><tr><th>Leistung</th><th>Investition</th><th>Förderung</th><th>Pro Jahr</th></tr></thead><tbody data-sum></tbody><tfoot data-sumf></tfoot></table>
+          <p class="en-hint" data-kombi hidden></p>
+          <div class="en-act">
+            <button type="button" class="btn btn-dark" data-pdf>Bericht als PDF herunterladen</button>
+            <a class="btn btn-gold" href="/offerte/" data-cta2>Erstberatung für das ganze Projekt</a>
+          </div>
+          <p class="en-note">Richtwerte für eine erste Orientierung. Verbindlich ist die Fixpreis-Offerte nach der Besichtigung.</p>
+        </div>
+      </div>
+
       <details class="rc-ann">
         <summary>So rechnen wir – alle Annahmen</summary>
         <div class="rc-ann-in">
@@ -106,6 +164,8 @@ const faq = [
             <div><dt>Förderung</dt><dd>Einmalvergütung des Bundes für angebaute Anlagen: bis 31. März 2027 CHF {PRONOVO.bis.auf}/kWp bis 30 kWp und CHF {PRONOVO.bis.gross}/kWp bis 100 kWp; ab 1. April 2027 CHF {PRONOVO.ab.auf} bzw. {PRONOVO.ab.gross}/kWp. Massgebend ist das Datum der Inbetriebnahme. Kantonale Beiträge sind nicht eingerechnet.</dd></div>
             <div><dt>Eigenverbrauch</dt><dd>Erfahrungswerte für Einfamilienhäuser: Der Direktverbrauch steigt mit dem Verhältnis von Verbrauch zu Produktion. Wärmepumpe ({c(A.wpStrom)} kWh) und E-Auto ({c(A.autoStrom)} kWh) erhöhen den Verbrauch und verschieben einen Teil in den Tag. Ein Speicher macht bis zu 250 volle Ladezyklen im Jahr, mit 10 % Verlust.</dd></div>
             <div><dt>Laufende Kosten</dt><dd>Unterhalt jährlich 1 % der Investition. Ersatz des Wechselrichters im 13. Jahr (ca. CHF {c(A.wechselrichter.kosten)} je 20 kW). Mit Speicher: Ersatz im 16. Jahr zu 70 % des heutigen Preises.</dd></div>
+            <div><dt>Heizungsersatz</dt><dd>Wärmebedarf aus Wohnfläche und Baujahr ({E.spez['vor 1980']}, {E.spez['1980–2000']} bzw. {E.spez['nach 2000']} kWh pro m² und Jahr inklusive Warmwasser) oder aus Ihrem Verbrauch. Heizöl {E.oelKwhProL} kWh pro Liter, Kesselwirkungsgrad {Math.round(E.oelWirkung * 100)} %, Gas {Math.round(E.gasWirkung * 100)} %. Jahresarbeitszahl Luft/Wasser {String(E.jaz.luft).replace('.', ',')}, Erdsonde {String(E.jaz.sonde).replace('.', ',')}. Preise wie auf unserer Wärmepumpen-Seite, ab 250 m² plus 25 %, bei Öl inklusive Rückbau von Kessel und Tank. Kantonale Förderbeiträge sind nicht eingerechnet, wir klären sie für Ihre Gemeinde.</dd></div>
+            <div><dt>Dach und Klima</dt><dd>Dach neu eindecken mit Dämmung CHF {E.dachM2[0]}–{E.dachM2[1]} pro m² inklusive Gerüst, Unterdach und MWST, Förderung für die Dämmung ca. CHF {E.dachFoerderM2} pro m². Dachfläche aus den Daten des Bundes, wenn Sie eine Adresse eingegeben haben. Klimaanlage: Split-Geräte inklusive Montage, Preis nach Anzahl Räume.</dd></div>
             <div><dt>Über 25 Jahre</dt><dd>Leistung nimmt jährlich um 0,4 % ab. Rückliefertarif bleibt gleich. Keine Finanzierungskosten.</dd></div>
           </dl>
           <p>Die verbindliche Rechnung machen wir nach der Besichtigung, mit Ihrem Verbrauchsprofil und dem Tarif Ihres Netzbetreibers.</p>
@@ -121,6 +181,8 @@ const faq = [
   import { rechne, type Eingabe } from '../../lib/solar';
   import type { Periode } from '../../lib/foerder';
   import { sucheAdresse, planeDach, pruefeLuftbild, karte, summe, hindernisM2, type Plan, type Treffer } from '../../lib/dach/planer';
+  import { waermepumpe, dach, klima, spanne, chf as chfE, rund, type Heizung } from '../../lib/energie';
+  import { pdfBericht } from '../../lib/bericht';
 
   const f = document.querySelector('[data-rc]') as HTMLFormElement;
   const $ = (n: string) => f.elements.namedItem(n) as HTMLInputElement;
@@ -158,6 +220,7 @@ const faq = [
     const qs = new URLSearchParams({ leistung: 'photovoltaik', kwp: String(+$('kwp').value), kwh: String(+$('kwh').value) });
     if (plan) qs.set('adresse', plan.hit.label);
     (document.querySelector('[data-cta]') as HTMLAnchorElement).href = '/offerte/?' + qs;
+    gesamt();
   }
   f.addEventListener('input', (e) => { const t = e.target as HTMLInputElement; if (t.name === 'kwh') autoKwh = false; if (t.name === 'kwp') sync(); calc(); });
   f.addEventListener('change', calc);
@@ -183,6 +246,7 @@ const faq = [
       : 'Tippen Sie auf eine Dachfläche, um sie an- oder abzuwählen. Hindernisse sind pauschal berücksichtigt.';
     $('kwp').max = String(Math.max(60, Math.ceil(s.kwp))); $('kwh').max = String(Math.max(70000, Math.ceil(s.kwh / 100) * 100 + 1000));
     $('kwp').value = String(Math.round(s.kwp * 2) / 2); $('kwh').value = String(Math.round(s.kwh / 100) * 100); autoKwh = false;
+    setDachM2();
     try { sessionStorage.setItem('halora-dach', JSON.stringify({ adresse: plan.hit.label, kwp: Math.round(s.kwp * 10) / 10, kwh: Math.round(s.kwh), module: s.modules })); } catch {}
     calc();
   };
@@ -200,6 +264,88 @@ const faq = [
       await pruefeLuftbild(p); if (plan === p) { zeichne(); zeigeFakten(); }
     } catch { msg.hidden = false; msg.textContent = 'Die Dachdaten des Bundes sind gerade nicht erreichbar. Sie können unten trotzdem rechnen.'; }
   }
+
+
+  // ---------- Energierechner: Heizung, Dach, Klima, Gesamt, PDF ----------
+  const mods = () => Object.fromEntries([...document.querySelectorAll<HTMLInputElement>('[data-mod]')].map((i) => [i.dataset.mod!, i.checked])) as Record<string, boolean>;
+  const ff = (k: string) => document.querySelector(`[data-f="${k}"]`) as HTMLFormElement;
+  const fv = (k: string, n: string) => { const el = ff(k).elements.namedItem(n) as any; return el instanceof RadioNodeList ? el.value : el.type === 'checkbox' ? el.checked : el.value; };
+  let dachAuto = true;
+  function setDachM2() {
+    if (!plan || !dachAuto) return;
+    const m2 = plan.roof.faces.filter((x) => x.ownBuilding).reduce((a, x) => a + x.flaeche, 0);
+    if (m2 > 0) { (ff('dach').elements.namedItem('m2') as HTMLInputElement).value = String(Math.round(m2 / 5) * 5); (document.querySelector('[data-dachsrc]') as HTMLElement).textContent = '· aus den Dachdaten'; }
+  }
+  const dl = (rows: [string, string][]) => rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+  let stand: any = {};
+  function gesamt() {
+    const m = mods();
+    document.querySelectorAll<HTMLElement>('[data-box]').forEach((b) => (b.hidden = !m[b.dataset.box!]));
+    (document.querySelector('.rc-in') as HTMLElement).hidden = !m.solar;
+    const strompreis = +$('preis').value / 100;
+    const rows: string[] = []; let lo = 0, hi = 0, foe = 0, jahr = 0;
+    const row = (t: string, inv: string, f: string, j: string) => rows.push(`<tr><th>${t}</th><td>${inv}</td><td>${f}</td><td>${j}</td></tr>`);
+    stand = { m, adresse: plan?.hit.label || '' };
+    if (m.solar) {
+      const x = rechne(eingabe()); stand.solar = { x, e: eingabe(), plan };
+      lo += x.invest * 0.92; hi += x.invest * 1.08; foe += x.invest - x.netto; jahr += x.jahr1;
+      row(`Solaranlage ${(+$('kwp').value).toFixed(1).replace('.0', '').replace('.', ',')} kWp`, spanne([x.invest * 0.92, x.invest * 1.08]), '– ' + chfE(rund(x.invest - x.netto)), '+ ' + chfE(rund(x.jahr1)));
+    }
+    if (m.heizung) {
+      const h = fv('heizung', 'heizung') as Heizung;
+      (document.querySelector('[data-vl]') as HTMLElement).textContent = h === 'oel' ? 'Verbrauch pro Jahr in Litern (optional, sonst geschätzt)' : 'Verbrauch pro Jahr in kWh (optional, sonst geschätzt)';
+      const w = waermepumpe({ heizung: h, flaeche: +fv('heizung', 'flaeche') || 150, baujahr: fv('heizung', 'baujahr'), verbrauch: +fv('heizung', 'verbrauch') || 0, typ: fv('heizung', 'typ'), strompreis, oelPreis: +fv('heizung', 'oelPreis'), gasPreis: +fv('heizung', 'gasPreis') / 100 });
+      stand.heizung = { w, h, typ: fv('heizung', 'typ') };
+      (document.querySelector('[data-r-heizung]') as HTMLElement).innerHTML = dl([
+        ['Wärmebedarf', num(rund(w.waerme)) + ' kWh pro Jahr'],
+        ['Heizkosten heute', chfE(rund(w.heute)) + ' pro Jahr'],
+        ['Strom für die Wärmepumpe', num(rund(w.wpStrom)) + ' kWh, ' + chfE(rund(w.neu)) + ' pro Jahr'],
+        ['Investition', spanne(w.invest) + (h === 'oel' ? ' inkl. Rückbau Öltank' : '')],
+        ['Ersparnis Energiekosten', w.spar > 0 ? chfE(rund(w.spar)) + ' pro Jahr' : 'keine'],
+      ]);
+      lo += w.invest[0]; hi += w.invest[1]; jahr += Math.max(0, w.spar);
+      row(fv('heizung', 'typ') === 'sonde' ? 'Erdsonden-Wärmepumpe' : 'Luft/Wasser-Wärmepumpe', spanne(w.invest), 'je nach Kanton', w.spar > 0 ? '+ ' + chfE(rund(w.spar)) : '–');
+    }
+    if (m.dach) {
+      const d = dach(+fv('dach', 'm2') || 150, fv('dach', 'daemmung')); stand.dach = d;
+      (document.querySelector('[data-r-dach]') as HTMLElement).innerHTML = dl([['Fläche', num(d.m2) + ' m²'], ['Investition', spanne(d.invest)], ['Förderung Dämmung', d.foerder ? 'ca. ' + chfE(rund(d.foerder)) : '–']]);
+      lo += d.invest[0]; hi += d.invest[1]; foe += d.foerder;
+      row('Dachsanierung ' + num(d.m2) + ' m²', spanne(d.invest), d.foerder ? '– ca. ' + chfE(rund(d.foerder)) : '–', '–');
+    }
+    if (m.klima) {
+      const k = klima(+fv('klima', 'raeume')); stand.klima = k;
+      (document.querySelector('[data-r-klima]') as HTMLElement).innerHTML = dl([['Investition', spanne(k.invest) + ' inkl. Montage']]);
+      lo += k.invest[0]; hi += k.invest[1];
+      row(`Klimaanlage, ${k.raeume === 4 ? '4 oder mehr Räume' : k.raeume === 1 ? '1 Raum' : k.raeume + ' Räume'}`, spanne(k.invest), '–', '–');
+    }
+    stand.total = { lo, hi, foe, jahr };
+    (document.querySelector('[data-sum]') as HTMLElement).innerHTML = rows.join('') || '<tr><td colspan="4">Wählen Sie oben mindestens eine Leistung.</td></tr>';
+    (document.querySelector('[data-sumf]') as HTMLElement).innerHTML = rows.length > 1 ? `<tr><th>Gesamt</th><td>${spanne([lo, hi])}</td><td>${foe ? '– ca. ' + chfE(rund(foe)) : '–'}</td><td>${jahr ? '+ ' + chfE(rund(jahr)) : '–'}</td></tr>` : '';
+    const hint: string[] = [];
+    if (m.solar && m.dach) hint.push('Dach und Solaranlage im gleichen Zug: ein Gerüst, ein Termin, ein Ansprechpartner.');
+    if (m.solar && m.heizung) hint.push('Ein Teil des Stroms für die Wärmepumpe kommt vom eigenen Dach. Das ist in der Solarrechnung bereits berücksichtigt.');
+    const kh = document.querySelector('[data-kombi]') as HTMLElement; kh.hidden = !hint.length; kh.textContent = hint.join(' ');
+    const lmap: Record<string, string> = { solar: 'photovoltaik', heizung: 'waermepumpe', dach: 'dachsanierung', klima: 'klimaanlage' };
+    const qs = new URLSearchParams(); Object.entries(m).forEach(([k, on]) => on && qs.append('leistung', lmap[k]));
+    if (plan) qs.set('adresse', plan.hit.label);
+    (document.querySelector('[data-cta2]') as HTMLAnchorElement).href = '/offerte/?' + qs;
+    try {
+      const prev = JSON.parse(sessionStorage.getItem('halora-dach') || '{}');
+      prev.projekt = rows.map((r) => r.replace(/<\/t[hd]>/g, ' | ').replace(/<[^>]+>/g, '').replace(/ \| $/, '')).join('\n');
+      if (plan) prev.adresse = plan.hit.label;
+      sessionStorage.setItem('halora-dach', JSON.stringify(prev));
+    } catch {}
+  }
+  document.querySelectorAll<HTMLInputElement>('[data-mod]').forEach((i) => i.addEventListener('change', () => { if (i.dataset.mod === 'heizung') { $('wp').checked = i.checked; } calc(); }));
+  document.querySelectorAll<HTMLFormElement>('.en-f').forEach((x) => { x.addEventListener('input', (e) => { if ((e.target as HTMLInputElement).name === 'm2') dachAuto = false; gesamt(); }); x.addEventListener('change', gesamt); x.addEventListener('submit', (e) => e.preventDefault()); });
+  const pdfBtn = document.querySelector('[data-pdf]') as HTMLButtonElement;
+  pdfBtn.addEventListener('click', async () => {
+    const t = pdfBtn.textContent; pdfBtn.disabled = true; pdfBtn.textContent = 'PDF wird erstellt …';
+    let ok = true; try { gesamt(); await pdfBericht(stand); } catch (e) { console.error(e); ok = false; }
+    pdfBtn.disabled = false; pdfBtn.textContent = ok ? t : 'Fehler – bitte nochmals versuchen';
+  });
+  const mq = new URLSearchParams(location.search).getAll('mit');
+  mq.forEach((k) => { const i = document.querySelector(`[data-mod="${k}"]`) as HTMLInputElement | null; if (i) { i.checked = true; if (k === 'heizung') $('wp').checked = true; } });
 
   // Vorbelegung: ?kwp=&kwh= oder Adresse aus dem Dach-Check
   const qp = new URLSearchParams(location.search);
