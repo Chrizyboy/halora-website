@@ -115,7 +115,7 @@ const faq = [
               <li>Solarstrom auch am Abend und in der Nacht nutzen</li>
               <li>Wärmepumpe, Boiler und E-Auto gezielt mit eigenem Strom steuern</li>
               <li>Unabhängiger von steigenden Strompreisen und sinkender Rückvergütung</li>
-              <li>Mit passendem Wechselrichter auch Notstrom bei Stromausfall</li>
+              <li>Notstrom bei Stromausfall, wenn Wechselrichter, Speicher und Umschaltung dafür ausgelegt sind</li>
             </ul>
           </div>
           <a class="btn btn-gold" href="/offerte/?leistung=photovoltaik" data-cta>Anlage persönlich planen lassen</a>
@@ -431,6 +431,9 @@ const faq = [
     } catch {}
   }
   document.querySelectorAll<HTMLInputElement>('[data-mod]').forEach((i) => i.addEventListener('change', () => { if (i.dataset.mod === 'heizung') { $('wp').checked = i.checked; setzeGroesse(); } calc(); }));
+  // Direkteinstieg von den Leistungsseiten, z. B. /solarrechner/#heizung
+  { const m = location.hash.slice(1), box = m ? document.querySelector<HTMLInputElement>(`[data-mod="${CSS.escape(m)}"]`) : null;
+    if (box && !box.checked) { box.checked = true; box.dispatchEvent(new Event('change')); setTimeout(() => box.closest('label')?.scrollIntoView({ block: 'center' }), 50); } }
   document.querySelectorAll<HTMLFormElement>('.en-f').forEach((x) => { x.addEventListener('input', (e) => { if ((e.target as HTMLInputElement).name === 'm2') dachAuto = false; gesamt(); }); x.addEventListener('change', gesamt); x.addEventListener('submit', (e) => e.preventDefault()); });
   const pdfBtn = document.querySelector('[data-pdf]') as HTMLButtonElement;
   pdfBtn.addEventListener('click', async () => {

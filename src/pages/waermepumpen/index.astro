@@ -13,10 +13,10 @@ import Sticky from '../../components/sec/Sticky.astro';
 const module = [
   { i: 'wp', t: 'Luft/Wasser-Wärmepumpe', d: 'Die häufigste Lösung beim Heizungsersatz. Aussen- oder Innenaufstellung, leise Geräte, sorgfältig geplanter Standort.' },
   { i: 'netz', t: 'Erdsonden-Wärmepumpe', d: 'Holt die Wärme aus dem Boden – besonders effizient und leise. Wir koordinieren Bohrung und Bewilligung.' },
-  { i: 'haus', t: 'Heizungsersatz mit Rückbau', d: 'Wir entfernen Ölheizung, Tank oder Gasanschluss fachgerecht und schaffen Platz im Keller.' },
+  { i: 'haus', t: 'Heizungsersatz und Rückbau', d: 'Auf Wunsch entfernen wir Ölheizung, Tank oder Gasanschluss fachgerecht. Den Rückbau weisen wir in der Offerte separat aus.' },
   { i: 'akku', t: 'Warmwasser-Wärmepumpe', d: 'Ersetzt den Elektroboiler und braucht rund zwei Drittel weniger Strom fürs Warmwasser.' },
   { i: 'pv', t: 'Kombination mit Solarstrom', d: 'Die Wärmepumpe läuft dann, wenn die Sonne scheint. So heizen Sie zu einem grossen Teil mit eigenem Strom.' },
-  { i: 'check', t: 'Planung, Schall und Gesuche', d: 'Heizlast, Lärmschutznachweis, Bewilligung und Förder-Gesuch – alles aus einer Hand.' },
+  { i: 'check', t: 'Planung, Schall und Gesuche', d: 'Heizlast, Lärmschutznachweis, Bewilligung und Fördergesuch – alles aus einer Hand.' },
 ];
 
 const faq = [
@@ -29,7 +29,7 @@ const faq = [
 ];
 ---
 <Base title="Wärmepumpen und Heizungsersatz | Halora Energie AG, Muri AG" description="Ölheizung oder Gasheizung ersetzen: Luft/Wasser- und Erdsonden-Wärmepumpen von Halora aus Muri AG. Kostenschätzung, Rückbau, Förder-Gesuche und Fixpreis-Offerte aus einer Hand.">
-  <PageHero kicker="Wärmepumpen" title='Wärme, die sich<br /><span class="u">rechnet.</span>' lead="Wir ersetzen Ihre Öl-, Gas- oder Elektroheizung durch eine Wärmepumpe, die zu Ihrem Gebäude passt – inklusive Rückbau der alten Anlage und aller Gesuche.">
+  <PageHero kicker="Wärmepumpen" title='Welche Wärmepumpe<br /><span class="u">passt zu Ihrem Haus?</span>' lead="Wir ersetzen Ihre Öl-, Gas- oder Elektroheizung durch eine Wärmepumpe, die zu Ihrem Gebäude passt – inklusive Rückbau der alten Anlage und aller Gesuche.">
     <div slot="side" class="ph-card">
       <QuickCheck mode="wp" leistung="waermepumpe" title="Was kostet Ihr Heizungsersatz?" sub="Drei Fragen – erste Schätzung sofort." btn="Kostenlose Beratung anfragen"
         fields={[
@@ -46,20 +46,21 @@ const faq = [
     <div class="wrap">
       <div class="sec-h reveal">
         <p class="kicker">Betriebskosten</p>
-        <h2>Weniger zahlen,<br />Jahr für Jahr.</h2>
+        <h2>Was die Heizung<br />im Jahr kostet</h2>
         <p class="lead">Eine Wärmepumpe holt rund drei Viertel der Wärme gratis aus Luft oder Boden. Der Rest ist Strom – und den können Sie zum Teil selbst produzieren.</p>
       </div>
-      <div class="vgl-bars reveal" role="img" aria-label="Typische Heizkosten pro Jahr für ein Einfamilienhaus mit rund 150 Quadratmetern: Ölheizung etwa 2500 bis 4000 Franken, Wärmepumpe etwa 800 bis 1200 Franken.">
-        <div class="vgl-row"><span class="vgl-l">Ölheizung</span><span class="vgl-b"><i style="--w:100%"></i></span><b>ca. CHF 2’500–4’000</b></div>
-        <div class="vgl-row wp"><span class="vgl-l">Wärmepumpe</span><span class="vgl-b"><i style="--w:30%"></i></span><b>ca. CHF 800–1’200</b></div>
-        <p class="vgl-note">Typische Energiekosten pro Jahr, Einfamilienhaus mit rund 150 m². Abhängig von Gebäude, Öl- und Strompreis. Ihre Zahlen rechnen wir bei der Erstberatung.</p>
+      <div class="vgl-bars reveal" role="img" aria-label="Rechenbeispiel Energiekosten pro Jahr bei 2000 Litern Heizöl: Ölheizung etwa 2200 Franken, Luft/Wasser-Wärmepumpe etwa 1530 Franken, Erdsonden-Wärmepumpe etwa 1150 Franken.">
+        <div class="vgl-row"><span class="vgl-l">Ölheizung</span><span class="vgl-b"><i style="--w:100%"></i></span><b>ca. CHF 2’200</b></div>
+        <div class="vgl-row wp"><span class="vgl-l">Luft/Wasser</span><span class="vgl-b"><i style="--w:70%"></i></span><b>ca. CHF 1’530</b></div>
+        <div class="vgl-row wp"><span class="vgl-l">Erdsonde</span><span class="vgl-b"><i style="--w:52%"></i></span><b>ca. CHF 1’150</b></div>
+        <p class="vgl-note">Rechenbeispiel: bisher 2’000 Liter Heizöl pro Jahr zu CHF 110 pro 100 Liter, Kessel mit 85 % Wirkungsgrad (17’000 kWh Wärme). Wärmepumpe mit Jahresarbeitszahl 3 (Luft/Wasser) bzw. 4 (Erdsonde), Strom zu 27 Rp. pro kWh. Mit eigenem Solarstrom sinken die Kosten weiter. Ihre eigenen Zahlen rechnen Sie im <a href="/solarrechner/#heizung">Energierechner</a>.</p>
       </div>
     </div>
   </section>
 
   <Preis
     title="Was kostet eine<br />Wärmepumpe?"
-    lead="Ehrliche Richtwerte statt Lockvogel-Preise. Ihren genauen Preis erhalten Sie nach der Besichtigung als Fixpreis-Offerte."
+    lead="Mit diesen Kosten rechnen Sie bei einem typischen Einfamilienhaus. Ihren genauen Preis erhalten Sie nach der Besichtigung als Fixpreis-Offerte."
     beispiel="Beispiel: Einfamilienhaus, rund 180 m², Ölheizung ersetzen"
     rows={[
       { t: 'Luft/Wasser-Wärmepumpe komplett', s: 'inkl. Montage, Anschluss und MWST', v: 'CHF 35’000–48’000' },
@@ -67,14 +68,14 @@ const faq = [
       { t: 'Rückbau Ölheizung und Tank', s: 'je nach Tankgrösse', v: '+ CHF 3’000–6’000' },
       { t: 'Förderbeitrag Kanton und Gemeinde', s: 'je nach Ort und Leistung', v: '– oft mehrere tausend CHF' },
     ]}
-    inkl={['Heizlastberechnung und Planung', 'Lärmschutznachweis und Bewilligung', 'Förder-Gesuch bei Kanton und Gemeinde', 'Elektrischer Anschluss durch unsere Elektro-Partnerfirma', 'Inbetriebnahme, Einführung und Dokumentation']}
+    inkl={['Heizlastberechnung und Planung', 'Lärmschutznachweis und Bewilligung', 'Fördergesuch bei Kanton und Gemeinde', 'Elektrischer Anschluss durch unsere Elektro-Partnerfirma', 'Inbetriebnahme, Einführung und Dokumentation']}
     note="Richtwerte Stand Dezember 2026. Energetische Investitionen in bestehende Gebäude sind meist vom steuerbaren Einkommen abziehbar."
     cta={{ href: '/offerte/?leistung=waermepumpe', t: 'Fixpreis-Offerte anfragen' }}
     cta2={{ href: '/foerderung/', t: 'Förderung ansehen' }}
   />
 
   <Steps />
-  <Foerderung title="Förderung für Ihren Heizungsersatz." lead="Kantone und viele Gemeinden unterstützen den Ersatz von Öl-, Gas- und Elektroheizungen. Wir prüfen, was Ihnen zusteht, und reichen das Gesuch rechtzeitig vor Baubeginn ein." massnahme="wp" />
+  <Foerderung title="Förderung für Ihren Heizungsersatz." lead="Kantone und viele Gemeinden unterstützen den Ersatz von Öl-, Gas- und Elektroheizungen. Wir prüfen die Möglichkeiten für Ihr Gebäude und stellen die Gesuche. Was Ihnen zusteht, und reichen das Gesuch rechtzeitig vor Baubeginn ein." massnahme="wp" />
   <Faq items={faq} title="Fragen zur<br />Wärmepumpe." />
   <Cta title="Raus aus Öl und Gas.<br />Wir zeigen Ihnen, wie." lead="Wir kommen vorbei, schauen uns Heizung und Gebäude an und rechnen Ihnen ehrlich vor, was eine Wärmepumpe kostet und bringt." href="/offerte/?leistung=waermepumpe" />
   <Sticky href="/offerte/?leistung=waermepumpe" />

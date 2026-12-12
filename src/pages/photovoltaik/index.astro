@@ -13,7 +13,7 @@ import Cta from '../../components/sec/Cta.astro';
 import Sticky from '../../components/sec/Sticky.astro';
 
 const module = [
-  { i: 'pv', t: 'Solaranlage auf dem Dach', d: 'Aufdach-Anlage auf Ziegel-, Eternit-, Blech- oder Flachdach – sauber geplant, sauber verlegt.' },
+  { i: 'pv', t: 'Solaranlage auf dem Dach', d: 'Aufdachanlage auf Ziegel-, Faserzement-, Blech- oder Flachdach. Ältere Faserzementplatten (vor 1990) können Asbest enthalten; das prüfen wir vor der Montage.' },
   { i: 'dach', t: 'Indach und Fassade', d: 'Die Module ersetzen Ziegel oder Fassadenplatten. Ideal bei Neubau, Dachsanierung oder heiklen Ortsbildern.', tag: 'Höhere Förderung' },
   { i: 'akku', t: 'Batteriespeicher', d: 'Sonnenstrom vom Mittag für den Abend. Wir rechnen offen, ob sich ein Speicher für Sie lohnt.' },
   { i: 'auto', t: 'Ladestation', d: 'Das E-Auto mit dem eigenen Strom laden – auf Wunsch gesteuert, wenn die Sonne scheint.' },
@@ -40,15 +40,15 @@ const faq = [
 
   <Preis
     title="Was kostet eine<br />Solaranlage?"
-    lead="Ehrliche Richtwerte statt Lockvogel-Preise. Ihren genauen Preis erhalten Sie nach der Besichtigung als Fixpreis-Offerte."
-    beispiel="Beispiel: Einfamilienhaus, 10 kWp Aufdach-Anlage"
+    lead="Mit diesen Kosten rechnen Sie bei einem typischen Einfamilienhaus. Ihren genauen Preis erhalten Sie nach der Besichtigung als Fixpreis-Offerte."
+    beispiel="Beispiel: Einfamilienhaus, 10 kWp Aufdachanlage"
     rows={[
-      { t: 'Solaranlage komplett montiert', s: 'inkl. Wechselrichter, Anschluss und MWST', v: 'CHF 21’000–27’000' },
-      { t: 'Einmalvergütung des Bundes', s: 'Pronovo, ca. CHF 360 pro kWp', v: '– ca. CHF 3’600' },
-      { t: 'Batteriespeicher, ca. 10 kWh', s: 'optional', v: '+ CHF 6’000–9’000' },
+      { t: 'Solaranlage komplett montiert', s: 'inkl. Wechselrichter, Anschluss und MWST', v: 'CHF 19’000–25’000' },
+      { t: 'Einmalvergütung des Bundes', s: 'Pronovo, Inbetriebnahme bis 31.3.2027: CHF 360 pro kWp, ab 1.4.2027: CHF 400 pro kWp', v: '– ca. CHF 3’600–4’000' },
+      { t: 'Batteriespeicher, ca. 10 kWh', s: 'optional', v: '+ CHF 4’500–7’000' },
       { t: 'Ladestation', s: 'optional, je nach Leitungsweg', v: '+ CHF 2’000–3’500' },
     ]}
-    inkl={['Planung, Gerüst und Montage', 'Anmeldung bei Gemeinde und Netzbetreiber', 'Förder-Gesuch bei Pronovo', 'Elektrischer Anschluss durch unsere Elektro-Partnerfirma', 'Inbetriebnahme, Einführung und Dokumentation']}
+    inkl={['Planung, Gerüst und Montage', 'Anmeldung bei Gemeinde und Netzbetreiber', 'Fördergesuch bei Pronovo', 'Elektrischer Anschluss durch unsere Elektro-Partnerfirma', 'Inbetriebnahme, Einführung und Dokumentation']}
     note="Richtwerte Stand Dezember 2026. Investitionen in Solaranlagen sind in vielen Kantonen vom steuerbaren Einkommen abziehbar."
     cta={{ href: '/solarrechner/', t: 'Ersparnis berechnen' }}
     cta2={{ href: '/offerte/?leistung=photovoltaik', t: 'Fixpreis-Offerte anfragen' }}

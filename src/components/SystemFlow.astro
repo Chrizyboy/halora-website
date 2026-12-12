@@ -12,7 +12,7 @@ const hub = { x: 300, y: 232 };
 // Richtung je Szenario: out = liefert Energie, in = bezieht Energie, leer = inaktiv
 const sz = [
   { k: 'mittag', t: 'Am Mittag', d: 'Die Solaranlage versorgt Haushalt, Wärmepumpe und E-Auto. Was übrig bleibt, lädt den Speicher und fliesst danach ins Netz.', f: { pv: 'out', haus: 'in', wp: 'in', auto: 'in', speicher: 'in', netz: 'in' } },
-  { k: 'abend', t: 'Am Abend', d: 'Die Sonne ist weg, der Speicher übernimmt: Licht, Kochen und das Laden des E-Autos laufen mit dem Solarstrom vom Mittag.', f: { speicher: 'out', haus: 'in', auto: 'in' } },
+  { k: 'abend', t: 'Am Abend', d: 'Nach Sonnenuntergang deckt der Speicher einen Teil des Bedarfs: Licht, Kochen und das Laden des E-Autos laufen mit dem Solarstrom vom Mittag.', f: { speicher: 'out', haus: 'in', auto: 'in' } },
   { k: 'winter', t: 'Im Winter', d: 'Die Solaranlage liefert weniger. Der Energiemanager kombiniert Solar- und Netzstrom und lässt die Wärmepumpe dann laufen, wenn es sich am meisten lohnt.', f: { pv: 'out', netz: 'out', haus: 'in', wp: 'in' } },
 ];
 ---

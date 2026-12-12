@@ -8,7 +8,7 @@ import Cta from '../../components/sec/Cta.astro';
 import Sticky from '../../components/sec/Sticky.astro';
 
 const arten = [
-  { i: 'pv', t: 'Solaranlage', wer: 'Bund (Pronovo)', was: 'Einmalvergütung: rund CHF 360 pro kWp bei Aufdach-Anlagen, rund CHF 400 pro kWp bei Indach-Anlagen (bis 30 kWp). Grössere Anlagen nach Staffel.', wann: 'Gesuch nach der Inbetriebnahme', link: { href: 'https://pronovo.ch', t: 'pronovo.ch' } },
+  { i: 'pv', t: 'Solaranlage', wer: 'Bund (Pronovo)', was: 'Einmalvergütung bis 30 kWp: bei Inbetriebnahme bis 31.3.2027 CHF 360 pro kWp (Aufdach) bzw. CHF 400 (Indach), ab 1.4.2027 CHF 400 bzw. CHF 440. Grössere Anlagen nach Staffel.', wann: 'Gesuch nach der Inbetriebnahme', link: { href: 'https://pronovo.ch', t: 'pronovo.ch' } },
   { i: 'wp', t: 'Heizungsersatz', wer: 'Kanton und Gemeinde', was: 'Beiträge für den Ersatz von Öl-, Gas- und Elektroheizungen durch eine Wärmepumpe. Höhe je nach Kanton, Leistung und Wärmepumpen-Typ.', wann: 'Gesuch meist vor Baubeginn', link: { href: 'https://www.dasgebaeudeprogramm.ch', t: 'dasgebaeudeprogramm.ch' } },
   { i: 'dach', t: 'Wärmedämmung', wer: 'Kanton (Gebäudeprogramm)', was: 'Beiträge pro Quadratmeter gedämmter Fläche für Dach, Fassade und Estrichboden – abhängig vom erreichten Dämmwert.', wann: 'Gesuch vor Baubeginn', link: { href: 'https://www.dasgebaeudeprogramm.ch', t: 'dasgebaeudeprogramm.ch' } },
   { i: 'netz', t: 'Gemeinde und Energieversorger', wer: 'Lokal', was: 'Viele Gemeinden und Elektrizitätswerke haben eigene Programme, etwa für Speicher, Ladestationen oder Beratungen.', wann: 'je nach Programm', link: { href: 'https://www.energiefranken.ch', t: 'energiefranken.ch' } },
@@ -67,6 +67,6 @@ const faq = [
   </section>
 
   <Faq items={faq} title="Fragen zur<br />Förderung." />
-  <Cta title="Holen Sie heraus,<br />was Ihnen zusteht." lead="In der kostenlosen Erstberatung prüfen wir auch die Förderung für Ihr Gebäude." />
+  <Cta title="Wir prüfen die Förderung<br />für Ihr Projekt." lead="In der kostenlosen Erstberatung prüfen wir auch die Förderung für Ihr Gebäude." />
   <Sticky />
 </Base>
