@@ -74,7 +74,7 @@
 .foe{padding-top:0}
 .foe-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:center;border-top:1px solid var(--line);padding-top:clamp(64px,8vw,120px)}
 .foe .lead{margin-top:24px}
-.foe-panel{background:#F4F4F2;color:#111;border-radius:6px;border-top:2px solid #111;padding:clamp(24px,3.5vw,44px)}
+.foe-panel{background:var(--gold);color:#111;border-radius:24px;padding:clamp(24px,3.5vw,44px)}
 @media (max-width:900px){.foe-in{grid-template-columns:1fr}}
 
 /* VERTRAUEN */
@@ -439,4 +439,3 @@
 .dp-tip{font:13px/1.45 var(--f-b);border-radius:10px;padding:8px 10px}
 .dp .leaflet-container{font-family:var(--f-b)}
 @media (max-width:900px){.dp-stage{grid-template-columns:1fr}.dp-facts{grid-template-columns:1fr 1fr}.dp-facts b{font-size:22px}}
-.leaflet-container img.leaflet-tile{mix-blend-mode:plus-lighter}

@@ -114,7 +114,7 @@ import 'leaflet/dist/leaflet.css';
 .sc-pin{flex:none;color:var(--mut)}
 .sc-row input{flex:1;border:0;background:none;font:400 16px var(--f-b);color:var(--ink);padding:12px 0;outline:none}
 .sc-go{min-height:48px;padding:0 22px;flex:none}
-.sc-list{position:absolute;left:0;right:0;z-index:20;list-style:none;margin:8px 0 0;padding:6px;background:#fff;border:1px solid #111;border-radius:6px;box-shadow:0 20px 40px -12px rgba(0,0,0,.18)}
+.sc-list{position:absolute;left:0;right:0;z-index:20;list-style:none;margin:8px 0 0;padding:6px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 40px -12px rgba(0,0,0,.18)}
 .sc-list li{padding:12px 14px;border-radius:10px;cursor:pointer;font-size:15.5px}
 .sc-list li:hover,.sc-list li[aria-selected=true]{background:var(--soft)}
 .sc-res{margin-top:18px}
@@ -123,15 +123,15 @@ import 'leaflet/dist/leaflet.css';
 .sc-load{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:15px}
 .sc-load span{width:18px;height:18px;border-radius:50%;border:2.5px solid var(--soft2);border-top-color:var(--gold);animation:scspin .8s linear infinite}
 @keyframes scspin{to{transform:rotate(360deg)}}
-.sc-map{height:220px;border-radius:4px;overflow:hidden;background:#d9d9d9;margin-bottom:16px}
+.sc-map{height:220px;border-radius:16px;overflow:hidden;background:#d9d9d9;margin-bottom:16px}
 .sc-map .leaflet-control-attribution{font-size:9px}
 .sc-addr{font-size:14px;color:var(--mut);margin-bottom:4px}
 .sc-verdict{font:500 22px/1.25 var(--f-h);letter-spacing:-.01em;margin-bottom:14px}
-.sc-verdict b{font-weight:600}
+.sc-verdict b{font-weight:500;box-shadow:inset 0 -.32em 0 var(--gold-l)}
 .sc-q{font-weight:600;font-size:15.5px;margin:16px 0 10px}
-.sc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.sc-grid div{border-top:1px solid #111;padding:10px 0 4px}
-.sc-grid span{display:block;font:400 11.5px/1.4 var(--f-m);letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.sc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sc-grid div{background:var(--soft);border-radius:14px;padding:12px 14px}
+.sc-grid span{display:block;font-size:13px;color:var(--mut)}
 .sc-grid i{font-style:normal;font-variant-numeric:tabular-nums}
 .sc-grid b{display:block;font:500 clamp(18px,2vw,22px)/1.2 var(--f-h);margin-top:4px}
 .sc-note{font-size:13.5px;color:var(--mut);margin-top:14px;line-height:1.5}
