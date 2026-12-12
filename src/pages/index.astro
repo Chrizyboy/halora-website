@@ -3,62 +3,75 @@ import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import HouseScene from '../components/HouseScene.astro';
-import SolarCheck from '../components/SolarCheck.astro';
+import HeroCheck from '../components/HeroCheck.astro';
 import SystemFlow from '../components/SystemFlow.astro';
-import { firma, leistungen } from '../site';
+import FoerderCheck from '../components/FoerderCheck.astro';
+import { firma } from '../site';
 import chris from '../assets/team/chris-rosenberg.png';
 import andy from '../assets/team/andreas-meyer.png';
 import loris from '../assets/team/loris-pisciotta.png';
 import davis from '../assets/team/davis-valentino-rosenberg.png';
 
 const team = [
-  { img: andy, name: 'Andreas Meyer', rolle: 'Geschäftsführer' },
-  { img: chris, name: 'Chris Rosenberg', rolle: '' },
-  { img: loris, name: 'Loris Pisciotta', rolle: '' },
-  { img: davis, name: 'Davis Valentino Rosenberg', rolle: '' },
+  { img: andy, name: 'Andreas Meyer', rolle: 'Geschäftsführer · Technischer Leiter' },
+  { img: chris, name: 'Chris Rosenberg', rolle: 'Geschäftsleitung · Kunden und Verkauf' },
+  { img: loris, name: 'Loris Pisciotta', rolle: 'Supply Chain Manager' },
+  { img: davis, name: 'Davis Valentino Rosenberg', rolle: 'Kaufmann EFZ in Ausbildung' },
+];
+const lst = [
+  { slug: 'photovoltaik', n: 'Photovoltaik', d: 'Produzieren Sie Ihren eigenen Strom – und nutzen Sie ihn dort, wo er gebraucht wird.', tags: ['Solaranlage', 'Speicher', 'Ladestation', 'Energiemanagement', 'ZEV'], cta: 'Solarpotenzial prüfen', icon: 'pv' },
+  { slug: 'waermepumpen', n: 'Wärmepumpen', d: 'Ersetzen Sie Öl, Gas oder Elektro durch eine Heizung, die zu Ihrem Gebäude passt.', tags: ['Luft/Wasser', 'Erdsonde', 'Heizungsersatz', 'Rückbau'], cta: 'Heizung prüfen', icon: 'wp' },
+  { slug: 'dachsanierung', n: 'Dachsanierung', d: 'Machen Sie Ihr Dach fit für die nächsten Jahrzehnte – auf Wunsch direkt mit Solaranlage.', tags: ['Steildach', 'Flachdach', 'Dämmung', 'Spenglerarbeiten'], cta: 'Dach planen', icon: 'dach' },
+  { slug: 'klimaanlagen', n: 'Klimaanlagen', d: 'Angenehme Temperaturen zu Hause und im Büro – leise, effizient, sauber montiert.', tags: ['Split-Geräte', 'Wohnräume', 'Büro und Gewerbe'], cta: 'Klimaanlage planen', icon: 'klima' },
 ];
 const schritte = [
-  { t: 'Erstberatung vor Ort', d: 'Wir kommen vorbei, schauen Dach, Keller und Zähler an und hören zu, was Ihnen wichtig ist. Kostenlos.' },
-  { t: 'Offerte zum Fixpreis', d: 'Sie erhalten eine klare Offerte mit festem Preis, Ertrag und Förderung – ohne Kleingedrucktes.' },
-  { t: 'Förderung und Bewilligung', d: 'Gesuche, Meldungen an Gemeinde und Netzbetreiber: Das Papier übernehmen wir.' },
-  { t: 'Montage und Inbetriebnahme', d: 'Sauber geplant, sauber ausgeführt. Am Schluss erklären wir Ihnen die Anlage in Ruhe.' },
-  { t: 'Service, der bleibt', d: 'Monitoring, Wartung und ein direkter Draht zu uns – auch Jahre nach der Montage.' },
+  { t: 'Erstberatung vor Ort', d: 'Wir schauen Dach, Keller und Zähler an und hören zu.', e: 'Eine ehrliche Einschätzung, was bei Ihrem Gebäude Sinn macht. Kostenlos.' },
+  { t: 'Planung und Fixpreis-Offerte', d: 'Wir planen die Lösung für Ihr Gebäude.', e: 'Eine Offerte mit festem Preis, klarem Leistungsumfang und Förderung.' },
+  { t: 'Förderung und Bewilligung', d: 'Gesuche und Meldungen an Gemeinde und Netzbetreiber.', e: 'Wir koordinieren das Papier – Sie unterschreiben nur.' },
+  { t: 'Realisierung', d: 'Abgestimmte Montage und Inbetriebnahme.', e: 'Ein fester Ansprechpartner, der weiss, was auf Ihrer Baustelle läuft.' },
+  { t: 'Übergabe und Service', d: 'Wir erklären Ihnen die Anlage in Ruhe.', e: 'Anlagendokumentation, Garantieunterlagen und auf Wunsch Wartung.' },
+];
+const warum = [
+  { t: 'Ein fester Ansprechpartner', d: 'Von der ersten Frage bis zur Übergabe sprechen Sie mit derselben Person. Kein Callcenter, keine Weiterleitung.' },
+  { t: 'Alles schriftlich, bevor Sie entscheiden', d: 'Sie wissen vorher, was gemacht wird, was es kostet und welche Förderung möglich ist. Die Offerte gilt zum Fixpreis.' },
+  { t: 'Klare Verantwortung', d: 'Wir koordinieren alle Gewerke – auch die Arbeiten unseres festen Dachpartners und der Elektro-Partnerfirma. Sie haben einen Vertragspartner.' },
 ];
 const kunden = [
-  { i: 'haus', t: 'Einfamilienhäuser' },
-  { i: 'mfh', t: 'Mehrfamilienhäuser und Stockwerkeigentum' },
-  { i: 'gewerbe', t: 'Gewerbe und Industrie' },
-  { i: 'hof', t: 'Landwirtschaft' },
-  { i: 'gemeinde', t: 'Gemeinden und Verwaltungen' },
+  { i: 'haus', t: 'Einfamilienhäuser', k: 'efh' },
+  { i: 'mfh', t: 'Mehrfamilienhäuser und STWEG', k: 'mfh' },
+  { i: 'gewerbe', t: 'Gewerbe und Industrie', k: 'gewerbe' },
+  { i: 'hof', t: 'Landwirtschaft', k: 'landwirtschaft' },
+  { i: 'gemeinde', t: 'Gemeinden und Verwaltungen', k: 'gemeinde' },
 ];
 const faq = [
   { q: 'Was kostet die Erstberatung?', a: 'Nichts. Wir kommen bei Ihnen vorbei, schauen uns das Gebäude an und besprechen, was sinnvoll ist. Erst danach erhalten Sie eine Offerte – zum Fixpreis.' },
+  { q: 'Was ist der Unterschied zwischen Schätzung und Fixpreis-Offerte?', a: 'Dach-Check und Rechner geben Ihnen eine erste Orientierung aus öffentlichen Daten. Die Fixpreis-Offerte erstellen wir nach der Besichtigung vor Ort – sie ist verbindlich.' },
   { q: 'Braucht es für eine Solaranlage eine Baubewilligung?', a: 'Gut angepasste Solaranlagen auf Dächern in Bau- und Landwirtschaftszonen sind in der Schweiz meist nur meldepflichtig. Bei Schutzobjekten oder in Kernzonen braucht es eine Bewilligung. Wir klären das mit Ihrer Gemeinde und übernehmen die Meldung.' },
-  { q: 'Welche Förderbeiträge gibt es?', a: 'Für Solaranlagen gibt es die Einmalvergütung des Bundes (Pronovo). Für den Ersatz einer Öl-, Gas- oder Elektroheizung durch eine Wärmepumpe zahlen viele Kantone und Gemeinden Beiträge. Zudem sind energetische Investitionen oft vom steuerbaren Einkommen abziehbar. Wir prüfen, was für Sie gilt, und reichen die Gesuche ein.' },
+  { q: 'Welche Förderbeiträge gibt es?', a: 'Für Solaranlagen die Einmalvergütung des Bundes (Pronovo). Für den Heizungsersatz und die Dämmung Beiträge von Kantonen und Gemeinden. Zudem sind energetische Investitionen oft vom steuerbaren Einkommen abziehbar. Wir prüfen, was für Sie gilt, und reichen die Gesuche ein.' },
   { q: 'Funktioniert eine Wärmepumpe auch in einem älteren Haus?', a: 'In den meisten Fällen ja. Entscheidend sind Wärmebedarf und Vorlauftemperatur. Wir rechnen das bei der Erstberatung durch und sagen Ihnen ehrlich, ob vorher zum Beispiel eine Dachsanierung oder Dämmung sinnvoll ist.' },
   { q: 'Lohnt sich ein Batteriespeicher?', a: 'Das hängt davon ab, wie viel Strom Sie abends brauchen und wie hoch die Rückliefervergütung Ihres Netzbetreibers ist. Wir rechnen beide Varianten – mit und ohne Speicher – offen gegeneinander.' },
-  { q: 'In welchen Regionen sind Sie tätig?', a: `Unser Sitz ist in ${firma.ort}. Wir arbeiten in der ${firma.gebiet}.` },
+  { q: 'Wie schnell melden Sie sich?', a: 'Innert eines Arbeitstags. Wir vereinbaren dann einen Termin für die kostenlose Erstberatung bei Ihnen vor Ort.' },
 ];
 const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
 ---
-<Base title="Halora Energie AG – Photovoltaik, Wärmepumpen, Dach und Klima aus Muri AG" description="Solaranlagen, Wärmepumpen, Dachsanierungen und Klimaanlagen für die ganze Deutschschweiz. Kostenlose Erstberatung vor Ort, Offerte zum Fixpreis, Förder-Gesuche inklusive.">
+<Base title="Solaranlagen, Wärmepumpen & Dachsanierung | Halora Energie AG" description="Halora Energie AG aus Muri AG: Photovoltaik, Wärmepumpen, Dachsanierung und Klimaanlagen in der Deutschschweiz. Kostenlose Erstberatung vor Ort, Fixpreis-Offerte, Fördergesuche inklusive.">
   <script type="application/ld+json" set:html={JSON.stringify(ld)} slot="head" />
 
   <!-- HERO -->
-  <section class="hero">
+  <section class="hero dark" data-hero>
     <div class="wrap hero-in">
       <div class="hero-txt">
-        <p class="kicker">Photovoltaik · Wärmepumpen · Dach · Klima</p>
-        <h1>Ihre Energie.<br />Unser Handwerk.</h1>
-        <p class="lead">Wir planen und bauen Solaranlagen, Wärmepumpen, Dächer und Klimaanlagen – aus einer Hand, aus Muri AG, für die ganze Deutschschweiz.</p>
-        <SolarCheck />
-        <ul class="promise">
-          <li><Icon name="check" size={20} />Erstberatung vor Ort kostenlos</li>
-          <li><Icon name="check" size={20} />Offerte zum Fixpreis</li>
-          <li><Icon name="check" size={20} />Förder-Gesuche inklusive</li>
+        <p class="kicker">Energie und Gebäudetechnik aus Muri AG</p>
+        <h1>Ihre Energie.<br />Unser <span class="u">Handwerk.</span></h1>
+        <p class="lead">Solarstrom erzeugen, effizient heizen, das Dach erneuern, angenehm wohnen. Wir planen und bauen Ihre Lösung – mit einem festen Ansprechpartner für das ganze Projekt.</p>
+        <ul class="trust">
+          <li><span class="ring"></span>Erstberatung vor Ort kostenlos</li>
+          <li><span class="ring"></span>Offerte zum Fixpreis</li>
+          <li><span class="ring"></span>Fördergesuche inklusive</li>
         </ul>
       </div>
-      <div class="hero-art"><HouseScene /></div>
+      <div class="hero-art"><HouseScene dark /></div>
+      <div class="hero-card"><HeroCheck /></div>
     </div>
   </section>
 
@@ -66,23 +79,26 @@ const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: f
   <section class="lst" id="leistungen">
     <div class="wrap">
       <div class="sec-h reveal">
-        <h2>Alles, was Ihr Haus<br />mit Energie versorgt.</h2>
-        <p class="lead">Vier Gewerke, ein Ansprechpartner. Weil Dach, Strom und Wärme zusammengehören, planen wir sie auch zusammen.</p>
+        <h2>Vier Gewerke.<br />Ein Ansprechpartner.</h2>
+        <p class="lead">Dach, Strom und Wärme gehören zusammen. Darum planen wir sie zusammen – und Sie haben für alles eine Person, die den Überblick hat.</p>
       </div>
-      <div class="lst-grid">
-        {leistungen.map((l, i) => (
-          <a href={`/${l.slug}/`} class="lst-card reveal" style={`transition-delay:${i * 70}ms`}>
-            <span class="lst-ic"><Icon name={l.icon} size={34} /></span>
-            <h3>{l.name}</h3>
-            <p>{l.kurz}</p>
-            <span class="lst-more">Mehr erfahren <Icon name="pfeil" size={18} /></span>
-          </a>
+      <ol class="rows">
+        {lst.map((l, i) => (
+          <li class="reveal">
+            <a href={`/${l.slug}/`} class="row">
+              <span class="row-n">0{i + 1}</span>
+              <span class="row-t">{l.n}</span>
+              <span class="row-d">{l.d}<span class="row-tags">{l.tags.map((t) => <span>{t}</span>)}</span></span>
+              <span class="row-ic" aria-hidden="true"><Icon name={l.icon} size={44} /></span>
+              <span class="row-go"><span class="row-cta">{l.cta}</span><span class="go-ring"><Icon name="pfeil" size={20} /></span></span>
+            </a>
+          </li>
         ))}
-      </div>
-      <a href="/service/" class="lst-serv reveal">
-        <span class="lst-ic"><Icon name="service" size={30} /></span>
-        <span><b>Service und Wartung</b> Wartungsabos, Anlagen-Monitoring und Reinigung – mit Preisen, die Sie vorher kennen.</span>
-        <Icon name="pfeil" size={22} />
+      </ol>
+      <a href="/service/" class="serv reveal">
+        <Icon name="service" size={26} />
+        <span><b>Service und Wartung</b> Wartungsabos, Monitoring und Reinigung – mit Preisen, die Sie vorher kennen. Auch für bestehende Anlagen.</span>
+        <span class="go-ring"><Icon name="pfeil" size={18} /></span>
       </a>
     </div>
   </section>
@@ -91,27 +107,36 @@ const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: f
   <section class="dark sys">
     <div class="wrap">
       <div class="sec-h reveal">
-        <p class="kicker">Ein System statt Einzelteile</p>
-        <h2>Ihr Haus wird<br />zum Kraftwerk.</h2>
-        <p class="lead">Solaranlage, Speicher, Wärmepumpe und Ladestation arbeiten bei uns zusammen. Ein Energiemanager sorgt dafür, dass möglichst viel Sonnenstrom im eigenen Haus bleibt.</p>
+        <p class="kicker">Das vernetzte Halora-Energiesystem</p>
+        <h2>Ein Haus.<br />Ein Energiesystem.</h2>
+        <p class="lead">Solaranlage, Speicher, Wärmepumpe und Ladestation arbeiten zusammen. Ein Energiemanager sorgt dafür, dass möglichst viel Sonnenstrom im eigenen Haus bleibt – zu jeder Tageszeit.</p>
       </div>
       <SystemFlow />
     </div>
   </section>
 
+  <!-- STATEMENT -->
+  <div class="stmt" aria-hidden="true">
+    <div class="wrap"><p><span>Sonne</span> <span>Wärme</span> <span>Dach</span> <span>Klima</span></p></div>
+  </div>
+
   <!-- ABLAUF -->
   <section class="abl">
     <div class="wrap">
       <div class="sec-h reveal">
-        <h2>So einfach geht's.</h2>
-        <p class="lead">Von der ersten Frage bis zur fertigen Anlage haben Sie einen festen Ansprechpartner. Sie wissen jederzeit, was als Nächstes passiert und was es kostet.</p>
+        <h2>Ihr Projekt in<br />fünf Schritten.</h2>
+        <p class="lead">Sie wissen jederzeit, was als Nächstes passiert, was es kostet und wer verantwortlich ist.</p>
       </div>
-      <ol class="abl-list">
+      <ol class="steps">
         {schritte.map((s, i) => (
-          <li class="reveal" style={`transition-delay:${i * 70}ms`}><span class="abl-n">{i + 1}</span><h3>{s.t}</h3><p>{s.d}</p></li>
+          <li class="reveal">
+            <span class="step-n"><span>{i + 1}</span></span>
+            <h3>{s.t}</h3>
+            <p>{s.d}</p>
+            <p class="step-e"><b>Sie erhalten:</b> {s.e}</p>
+          </li>
         ))}
       </ol>
-      <div class="abl-cta reveal"><a href="/offerte/" class="btn btn-dark">Erstberatung vereinbaren <Icon name="pfeil" size={20} /></a></div>
     </div>
   </section>
 
@@ -120,15 +145,30 @@ const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: f
     <div class="wrap foe-in">
       <div class="reveal">
         <p class="kicker">Förderung</p>
-        <h2>Fördergeld abholen?<br />Machen wir für Sie.</h2>
-        <p class="lead">Bund, Kanton und Gemeinde unterstützen Solaranlagen und den Heizungsersatz. Wir finden heraus, was Ihnen zusteht, rechnen es in die Offerte ein und reichen die Gesuche ein.</p>
-        <a href="/foerderung/" class="btn btn-dark">Förderung im Überblick <Icon name="pfeil" size={20} /></a>
+        <h2>Welche Beiträge gibt es für Ihr Gebäude?</h2>
+        <p class="lead">Bund, Kanton und Gemeinde unterstützen Solaranlagen, den Heizungsersatz und die Dämmung. Wir finden heraus, was Ihnen zusteht, rechnen es in die Offerte ein und reichen die Gesuche für Sie ein.</p>
       </div>
-      <ul class="foe-list reveal">
-        <li><b>Bund</b><span>Einmalvergütung für Solaranlagen über Pronovo</span></li>
-        <li><b>Kanton</b><span>Beiträge an den Ersatz von Öl-, Gas- und Elektroheizungen</span></li>
-        <li><b>Gemeinde</b><span>Zusätzliche Programme, je nach Wohnort</span></li>
-        <li><b>Steuern</b><span>Energetische Investitionen sind oft abzugsfähig</span></li>
+      <div class="foe-panel reveal"><FoerderCheck /></div>
+    </div>
+  </section>
+
+  <!-- VERTRAUEN + TEAM -->
+  <section class="tr">
+    <div class="wrap">
+      <div class="sec-h reveal">
+        <h2>Sie sollen wissen, wem Sie Ihr Zuhause anvertrauen.</h2>
+        <p class="lead">Bei Halora sprechen Sie mit den Menschen, die Ihr Projekt planen und verantworten. Persönlich, direkt und aus Muri AG.</p>
+      </div>
+      <ul class="tr-list">
+        {warum.map((w, i) => <li class="reveal"><span class="ring"></span><h3>{w.t}</h3><p>{w.d}</p></li>)}
+      </ul>
+      <ul class="tm-grid">
+        {team.map((p) => (
+          <li class="reveal">
+            <Image src={p.img} alt={`Portrait ${p.name}`} widths={[320, 480, 640]} sizes="(max-width:700px) 50vw, 310px" loading="eager" quality={82} format="webp" />
+            <b>{p.name}</b><span>{p.rolle}</span>
+          </li>
+        ))}
       </ul>
     </div>
   </section>
@@ -136,32 +176,10 @@ const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: f
   <!-- KUNDEN -->
   <section class="kun">
     <div class="wrap">
-      <div class="sec-h reveal">
-        <h2>Für jedes Dach die richtige Lösung.</h2>
-        <p class="lead">Vom Einfamilienhaus bis zur Gewerbehalle: Wir planen jede Anlage für das Gebäude, das tatsächlich dasteht.</p>
-      </div>
-      <ul class="kun-grid">
-        {kunden.map((k, i) => <li class="reveal" style={`transition-delay:${i * 60}ms`}><Icon name={k.i} size={36} /><span>{k.t}</span></li>)}
+      <h2 class="reveal">Für jedes Gebäude die passende Energielösung.</h2>
+      <ul class="kun-list">
+        {kunden.map((k) => <li class="reveal"><a href={`/offerte/?kunde=${k.k}`}><Icon name={k.i} size={30} /><span>{k.t}</span><Icon name="pfeil" size={18} /></a></li>)}
       </ul>
-    </div>
-  </section>
-
-  <!-- TEAM -->
-  <section class="tm">
-    <div class="wrap">
-      <div class="sec-h reveal">
-        <h2>Gesichter statt Hotline.</h2>
-        <p class="lead">Bei Halora sprechen Sie mit den Menschen, die Ihre Anlage planen und betreuen. Persönlich, direkt und aus der Region.</p>
-      </div>
-      <ul class="tm-grid">
-        {team.map((p, i) => (
-          <li class="reveal" style={`transition-delay:${i * 70}ms`}>
-            <Image src={p.img} alt={`Portrait ${p.name}`} widths={[320, 480, 640]} sizes="(max-width:700px) 50vw, 300px" loading="eager" quality={82} format="webp" />
-            <b>{p.name}</b>{p.rolle && <span>{p.rolle}</span>}
-          </li>
-        ))}
-      </ul>
-      <a href="/ueber-uns/" class="tm-link reveal">Mehr über uns <Icon name="pfeil" size={18} /></a>
     </div>
   </section>
 
@@ -185,113 +203,154 @@ const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: f
   </section>
 
   <!-- CTA -->
-  <section class="cta">
-    <div class="wrap">
-      <div class="cta-box reveal">
-        <svg class="cta-sun" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="none" stroke="#222" stroke-width="5.5"/><circle cx="20" cy="20" r="6.5" fill="#E8A317"/></svg>
-        <div>
-          <h2>Bereit für eigene Energie?</h2>
-          <p class="lead">In zwei Minuten angefragt. Wir melden uns innert eines Arbeitstags und vereinbaren die kostenlose Erstberatung bei Ihnen vor Ort.</p>
-        </div>
-        <div class="cta-act">
-          <a href="/offerte/" class="btn btn-gold">Offerte anfragen <Icon name="pfeil" size={20} /></a>
-          <p class="cta-info"><Icon name="ort" size={20} />{firma.strasse}, {firma.plz} {firma.ort}</p>
-          <p class="cta-info"><Icon name="uhr" size={20} />Mo–Do 8–12 / 13.30–17 · Fr 8–12</p>
-        </div>
-      </div>
+  <section class="cta dark" data-cta>
+    <div class="wrap cta-in">
+      <svg class="cta-sun" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="none" stroke="#fff" stroke-width="5.5"/><circle cx="20" cy="20" r="6.5" fill="#E8A317"/></svg>
+      <h2 class="reveal">Ihr Zuhause hat Potenzial.<br />Finden wir heraus, wie viel.</h2>
+      <p class="lead reveal">Ob Solarstrom, neue Heizung, Dachsanierung oder Klimaanlage: Wir kommen zu Ihnen, prüfen Ihre Möglichkeiten und besprechen die passende Lösung.</p>
+      <a href="/offerte/" class="btn btn-gold reveal">Kostenlose Erstberatung anfragen <Icon name="pfeil" size={20} /></a>
+      <p class="cta-small reveal">Unverbindlich · Persönlich · Antwort innert eines Arbeitstags</p>
     </div>
   </section>
+
+  <!-- Mobile Sticky -->
+  <div class="stick" data-stick><a href="/offerte/" class="btn btn-gold">Kostenlose Beratung anfragen</a></div>
 </Base>
 
+<script>
+  const st = document.querySelector('[data-stick]') as HTMLElement;
+  const hero = document.querySelector('[data-hero]') as HTMLElement;
+  const end = document.querySelector('[data-cta]') as HTMLElement;
+  let pastHero = false, atEnd = false;
+  const upd = () => st.classList.toggle('on', pastHero && !atEnd && !document.querySelector('.hd.m-open'));
+  new IntersectionObserver(([e]) => { pastHero = !e.isIntersecting; upd(); }).observe(hero);
+  new IntersectionObserver(([e]) => { atEnd = e.isIntersecting; upd(); }, { rootMargin: '0px 0px 200px 0px' }).observe(end);
+  document.addEventListener('focusin', (e) => { if ((e.target as HTMLElement).matches('input,select,textarea')) st.classList.remove('on'); });
+  document.addEventListener('focusout', upd);
+</script>
+
 <style>
-.hero{padding:clamp(24px,4vw,56px) 0 clamp(64px,8vw,110px)}
-.hero-in{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:center}
-.hero h1{margin-bottom:24px}
-.hero .lead{margin-bottom:32px}
-.hero-art{position:relative}
-.promise{list-style:none;padding:0;margin:24px 0 0;display:flex;flex-wrap:wrap;gap:10px 22px;font-size:15px;font-weight:500;color:var(--ink2)}
-.promise li{display:flex;align-items:center;gap:8px}
-.promise .ic{color:var(--gold-d)}
-@media (max-width:960px){.hero-in{grid-template-columns:1fr}.hero-art{order:-1;max-width:560px;margin:0 auto -10px;width:100%}}
+/* HERO */
+.hero{padding:clamp(40px,6vw,96px) 0 clamp(64px,8vw,120px);position:relative;overflow:hidden}
+.hero-in{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-areas:'txt art' 'card art';column-gap:clamp(32px,5vw,80px);row-gap:36px;align-items:start}
+.hero-txt{grid-area:txt}
+.hero-art{grid-area:art;align-self:center}
+.hero-card{grid-area:card;max-width:600px}
+.hero h1{margin-bottom:28px;font-size:clamp(46px,6.1vw,92px)}
+.hero .lead{color:#cfcfcf}
+.trust{list-style:none;padding:0;margin:28px 0 0;display:flex;flex-wrap:wrap;gap:10px 26px;font-size:15.5px;font-weight:500;color:#e8e8e8}
+.trust li{display:flex;align-items:center;gap:10px}
+.trust .ring{font-size:16px;color:#fff}
+@media (max-width:1000px){
+  .hero-in{grid-template-columns:1fr;grid-template-areas:'txt' 'card' 'art'}
+  .hero-art{max-width:460px;width:100%;margin:0 auto}
+}
 
-.sec-h{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 64px;align-items:end;margin-bottom:clamp(40px,5vw,64px)}
-.sec-h .kicker{grid-column:1/-1;margin-bottom:-8px}
-@media (max-width:860px){.sec-h{grid-template-columns:1fr}}
+/* Section heads */
+.sec-h{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px 72px;align-items:end;margin-bottom:clamp(44px,6vw,80px)}
+.sec-h .kicker{grid-column:1/-1;margin-bottom:-6px}
+@media (max-width:900px){.sec-h{grid-template-columns:1fr}}
 
-.lst{background:var(--soft)}
-.lst-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-.lst-card{background:#fff;border-radius:var(--r);padding:30px 26px 26px;text-decoration:none;display:flex;flex-direction:column;gap:12px;min-height:330px;transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
-.lst-card:hover{transform:translateY(-4px);box-shadow:0 26px 50px -24px rgba(0,0,0,.22)}
-.lst-ic{width:64px;height:64px;border-radius:18px;background:var(--soft);display:grid;place-items:center;transition:background .3s}
-.lst-card:hover .lst-ic{background:var(--gold)}
-.lst-card h3{margin-top:52px}
-.lst-card p{color:var(--mut);font-size:15.5px;line-height:1.55}
-.lst-more{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;margin-top:auto;padding-top:8px}
-.lst-card:hover .lst-more .ic{transform:translateX(4px)}
-.lst-more .ic{transition:transform .25s}
-.lst-serv{display:flex;align-items:center;gap:20px;margin-top:16px;background:#fff;border-radius:var(--r);padding:18px 26px 18px 18px;text-decoration:none;color:var(--mut);font-size:15.5px;transition:box-shadow .3s}
-.lst-serv b{color:var(--ink);font-weight:600;margin-right:6px}
-.lst-serv .lst-ic{margin:0;flex:none;width:56px;height:56px}
-.lst-serv>.ic:last-child{margin-left:auto;flex:none}
-.lst-serv:hover{box-shadow:0 20px 40px -24px rgba(0,0,0,.22)}
-@media (max-width:1060px){.lst-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:560px){.lst-grid{grid-template-columns:1fr}.lst-card{min-height:0}.lst-card h3{margin-top:10px}.lst-serv{align-items:flex-start}.lst-serv>.ic:last-child{display:none}}
+/* LEISTUNGEN – Zeilen */
+.rows{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+.row{display:grid;grid-template-columns:72px minmax(0,1.05fr) minmax(0,1.3fr) 64px auto;gap:28px;align-items:center;padding:34px 0;border-bottom:1px solid var(--line);text-decoration:none;position:relative;transition:padding .35s var(--ease)}
+.row::after{content:'';position:absolute;left:0;bottom:-1px;height:2px;width:0;background:var(--gold);transition:width .5s var(--ease)}
+.row:hover::after,.row:focus-visible::after{width:100%}
+.row-n{font:500 18px var(--f-h);color:var(--gold-d);letter-spacing:.02em}
+.row-t{font:400 clamp(32px,4vw,56px)/1 var(--f-h);letter-spacing:-.03em;transition:transform .35s var(--ease)}
+.row:hover .row-t{transform:translateX(8px)}
+.row-d{color:var(--ink2);font-size:16.5px;line-height:1.5}
+.row-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.row-tags span{font-size:13px;font-weight:500;padding:5px 10px;border-radius:999px;border:1px solid var(--line);color:var(--ink2)}
+.row-ic{display:grid;place-items:center;width:64px;height:64px;color:var(--ink);opacity:.9}
+.row-go{display:flex;align-items:center;gap:14px;justify-self:end}
+.row-cta{font-weight:600;font-size:15px;white-space:nowrap;opacity:0;transform:translateX(8px);transition:opacity .3s,transform .3s var(--ease)}
+.row:hover .row-cta,.row:focus-visible .row-cta{opacity:1;transform:none}
+.go-ring{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;border:1.5px solid var(--ink);flex:none;transition:background .3s,color .3s,border-color .3s}
+.row:hover .go-ring,.serv:hover .go-ring{background:var(--ink);color:var(--gold)}
+.serv{display:flex;align-items:center;gap:18px;margin-top:28px;padding:22px 24px;border-radius:var(--r);background:var(--soft);text-decoration:none;color:var(--ink2);font-size:16px}
+.serv b{color:var(--ink);font-weight:600;margin-right:6px}
+.serv .go-ring{margin-left:auto;width:44px;height:44px}
+@media (max-width:1100px){.row{grid-template-columns:56px minmax(0,1fr) auto;grid-template-areas:'n t go' 'n d d'}.row-n{grid-area:n;align-self:start;padding-top:12px}.row-t{grid-area:t}.row-d{grid-area:d}.row-go{grid-area:go}.row-ic{display:none}.row-cta{display:none}}
+@media (max-width:560px){.row{grid-template-columns:40px minmax(0,1fr) auto;gap:14px 12px;padding:26px 0}.row-n{font-size:15px;padding-top:8px}.go-ring{width:44px;height:44px}.serv{align-items:flex-start}.serv .go-ring{display:none}}
 
-.abl-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;counter-reset:s}
-.abl-list li{padding:28px 24px 0 0;border-top:1.5px solid var(--line);position:relative}
-.abl-list li::before{content:'';position:absolute;top:-1.5px;left:0;width:48px;height:1.5px;background:var(--gold)}
-.abl-n{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#111;color:#fff;font:500 17px var(--f-h);margin-bottom:22px}
-.abl-list h3{margin-bottom:10px}
-.abl-list p{color:var(--mut);font-size:15.5px}
-.abl-cta{margin-top:56px}
-@media (max-width:1000px){.abl-list{grid-template-columns:1fr}.abl-list li{display:grid;grid-template-columns:56px minmax(0,1fr);padding:24px 0;column-gap:8px}.abl-n{grid-row:span 2;margin:0}.abl-list h3{margin-bottom:6px}}
+/* STATEMENT */
+.stmt{padding:clamp(40px,7vw,96px) 0 0;overflow:hidden}
+.stmt p{font:400 clamp(40px,7.3vw,124px)/.95 var(--f-h);letter-spacing:-.045em;display:flex;flex-wrap:wrap;column-gap:.18em}
+.stmt span{white-space:nowrap}
+.stmt span::after{content:'';display:inline-block;width:.15em;height:.15em;border-radius:50%;background:var(--gold);margin-left:.04em}
 
-.foe{background:var(--gold-l)}
-.foe-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:center}
-.foe .lead{margin:24px 0 32px}
-.foe .kicker::before{box-shadow:0 0 0 4px #fff}
-.foe-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.foe-list li{background:#fff;border-radius:16px;padding:20px 24px;display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px;align-items:center}
-.foe-list b{font:500 21px var(--f-h)}
-.foe-list span{color:var(--ink2);font-size:15.5px}
-@media (max-width:860px){.foe-in{grid-template-columns:1fr}}
-@media (max-width:440px){.foe-list li{grid-template-columns:1fr;gap:4px}}
+/* ABLAUF */
+.abl{padding-top:clamp(64px,8vw,112px)}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;position:relative}
+.steps::before{content:'';position:absolute;left:0;right:0;top:27px;height:2px;background:var(--line)}
+.steps li{padding:0 28px 0 0;position:relative}
+.step-n{position:relative;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;border:2px solid var(--ink);background:#fff;margin-bottom:28px;font:500 18px var(--f-h)}
+.step-n::after{content:'';position:absolute;right:-4px;top:-4px;width:14px;height:14px;border-radius:50%;background:var(--gold);border:3px solid #fff}
+.steps h3{margin-bottom:10px}
+.steps p{color:var(--mut);font-size:15.5px}
+.step-e{margin-top:14px;color:var(--ink)!important;font-size:15px!important;border-top:1px solid var(--line);padding-top:14px}
+.step-e b{font-weight:600}
+@media (max-width:1000px){.steps{grid-template-columns:1fr}.steps::before{left:27px;right:auto;top:0;bottom:0;width:2px;height:auto}.steps li{display:grid;grid-template-columns:56px minmax(0,1fr);column-gap:22px;padding:0 0 34px}.step-n{grid-row:span 3;margin:0}.steps h3{margin-top:12px}}
 
-.kun-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
-.kun-grid li{border:1px solid var(--line);border-radius:var(--r);padding:26px 22px;display:flex;flex-direction:column;gap:40px;font-weight:500;font-size:16.5px;line-height:1.35;min-height:190px;justify-content:space-between}
-.kun-grid .ic{color:var(--ink)}
-@media (max-width:1000px){.kun-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.kun-grid li{min-height:0;gap:22px}}
+/* FÖRDERUNG */
+.foe{padding-top:0}
+.foe-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:center;border-top:1px solid var(--line);padding-top:clamp(64px,8vw,120px)}
+.foe .lead{margin-top:24px}
+.foe-panel{background:var(--gold);color:#111;border-radius:24px;padding:clamp(24px,3.5vw,44px)}
+@media (max-width:900px){.foe-in{grid-template-columns:1fr}}
 
-.tm{padding-top:0}
-.tm-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-.tm-grid img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:var(--r);background:var(--soft);margin-bottom:16px}
-.tm-grid b{display:block;font:500 19px/1.3 var(--f-h)}
-.tm-grid span{display:block;color:var(--mut);font-size:15px}
-.tm-link{display:inline-flex;align-items:center;gap:8px;margin-top:36px;font-weight:600;text-decoration:none}
-@media (max-width:860px){.tm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* VERTRAUEN */
+.tr{padding-top:0}
+.tr-list{list-style:none;margin:0 0 clamp(48px,6vw,80px);padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,4vw,56px)}
+.tr-list .ring{font-size:34px;margin-bottom:22px}
+.tr-list h3{margin-bottom:12px}
+.tr-list p{color:var(--ink2);font-size:16.5px}
+.tm-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.tm-grid img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:var(--r);background:var(--soft);margin-bottom:16px;filter:grayscale(.15)}
+.tm-grid b{display:block;font:500 20px/1.25 var(--f-h)}
+.tm-grid span{display:block;color:var(--mut);font-size:15px;margin-top:2px}
+@media (max-width:900px){.tr-list{grid-template-columns:1fr}.tm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-.faq{background:var(--soft)}
+/* KUNDEN */
+.kun{background:var(--soft);padding:clamp(56px,7vw,96px) 0}
+.kun h2{font-size:clamp(28px,3.4vw,44px);margin-bottom:32px;max-width:20ch}
+.kun-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.kun-list a{display:flex;flex-direction:column;gap:28px;height:100%;padding:22px;border-radius:var(--r);background:#fff;text-decoration:none;font-weight:600;font-size:16px;line-height:1.3;transition:background .25s,color .25s}
+.kun-list a .ic:last-child{margin-top:auto;transition:transform .25s}
+.kun-list a:hover{background:var(--ink);color:#fff}
+.kun-list a:hover .ic:first-child{color:var(--gold)}
+.kun-list a:hover .ic:last-child{transform:translateX(4px)}
+@media (max-width:1000px){.kun-list{grid-template-columns:1fr}.kun-list a{flex-direction:row;align-items:center;gap:16px}.kun-list a .ic:last-child{margin:0 0 0 auto}}
+
+/* FAQ */
 .faq-in{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(32px,6vw,96px)}
-.faq .lead{margin:20px 0 16px}
+.faq .lead{margin:22px 0 16px}
 .faq-mail{font-weight:600;font-size:18px;text-decoration-color:var(--gold);text-underline-offset:5px;text-decoration-thickness:2px}
-.faq-list details{background:#fff;border-radius:16px;margin-bottom:10px}
-.faq-list summary{list-style:none;cursor:pointer;padding:22px 64px 22px 24px;font:500 18.5px/1.35 var(--f-h);position:relative}
+.faq-list{border-top:2px solid var(--ink)}
+.faq-list details{border-bottom:1px solid var(--line)}
+.faq-list summary{list-style:none;cursor:pointer;padding:26px 64px 26px 0;font:500 clamp(18px,1.6vw,21px)/1.35 var(--f-h);position:relative}
 .faq-list summary::-webkit-details-marker{display:none}
-.faq-list summary span{position:absolute;right:22px;top:50%;width:28px;height:28px;margin-top:-14px;border-radius:50%;background:var(--soft)}
-.faq-list summary span::before,.faq-list summary span::after{content:'';position:absolute;left:8px;right:8px;top:13.25px;height:1.5px;background:#111;transition:transform .3s var(--ease)}
+.faq-list summary span{position:absolute;right:4px;top:50%;width:36px;height:36px;margin-top:-18px;border-radius:50%;border:1.5px solid var(--ink);transition:background .25s}
+.faq-list summary span::before,.faq-list summary span::after{content:'';position:absolute;left:10px;right:10px;top:16.25px;height:1.5px;background:currentColor;transition:transform .3s var(--ease)}
 .faq-list summary span::after{transform:rotate(90deg)}
+.faq-list details[open] summary span{background:var(--ink);color:var(--gold)}
 .faq-list details[open] summary span::after{transform:rotate(0)}
-.faq-list details[open] summary span{background:var(--gold)}
-.faq-list details p{padding:0 24px 24px;color:var(--ink2);font-size:16px;max-width:64ch}
-@media (max-width:860px){.faq-in{grid-template-columns:1fr}}
+.faq-list details p{padding:0 0 26px;color:var(--ink2);max-width:64ch}
+@media (max-width:900px){.faq-in{grid-template-columns:1fr}}
 
-.cta{padding-bottom:clamp(72px,9vw,120px)}
-.cta-box{background:#111;color:#fff;border-radius:28px;padding:clamp(32px,6vw,80px);display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:40px;align-items:end;position:relative;overflow:hidden}
-.cta-box>*{position:relative;z-index:2}
-.cta-box .lead{color:#c9c9c9;margin-top:20px}
-.cta-act{display:flex;flex-direction:column;gap:14px;align-items:flex-start}
-.cta-act .btn{margin-bottom:10px}
-.cta-info{display:flex;gap:10px;align-items:center;color:#c9c9c9;font-size:15.5px}
-@media (max-width:860px){.cta-box{grid-template-columns:1fr}.cta-sun{width:200px;right:-70px;top:-70px}}
-.cta-box .cta-sun{position:absolute;right:-50px;top:-50px;width:280px;height:280px;z-index:1!important}
+/* CTA */
+.cta{text-align:center;position:relative;overflow:hidden;padding:clamp(96px,12vw,176px) 0}
+.cta-in{display:flex;flex-direction:column;align-items:center;position:relative}
+.cta-sun{width:72px;height:72px;margin-bottom:36px;filter:drop-shadow(0 0 30px rgba(232,163,23,.45))}
+.cta .lead{margin:28px auto 40px;color:#cfcfcf}
+.cta-small{margin-top:20px;color:#8d8d8d;font-size:14.5px}
+
+/* Sticky mobil */
+.stick{display:none}
+@media (max-width:760px){
+  .stick{display:block;position:fixed;left:12px;right:12px;bottom:12px;z-index:40;transform:translateY(140%);transition:transform .35s var(--ease)}
+  .stick.on{transform:none}
+  .stick .btn{width:100%;box-shadow:0 14px 30px -10px rgba(0,0,0,.45)}
+}
 </style>

@@ -3,7 +3,7 @@
 ---
 <div class="sc" data-sc>
   <form class="sc-form" role="search" data-sc-form>
-    <label for="sc-q" class="sc-label">Wie viel Sonne hat Ihr Dach? <span>Adresse eingeben – Resultat in Sekunden.</span></label>
+    <label for="sc-q" class="sc-label">Wie viel Sonne hat Ihr Dach? <span>Adresse eingeben – erste Einschätzung in Sekunden.</span></label>
     <div class="sc-row">
       <svg class="sc-pin" width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 29s9-8.5 9-15a9 9 0 0 0-18 0c0 6.5 9 15 9 15z"/><circle cx="16" cy="14" r="3"/></svg>
       <input id="sc-q" name="q" type="text" inputmode="search" autocomplete="off" placeholder="z. B. Bahnhofstrasse 1, Muri" role="combobox" aria-expanded="false" aria-controls="sc-list" aria-autocomplete="list" />
@@ -76,24 +76,27 @@
       const kwp = area * 0.7 * 0.215;
       const kwh = use.reduce((s: number, a: any) => s + a.flaeche * 0.7 * 0.215 * a.mstrahlung * 0.82, 0);
       const best = Math.max(...roofs.map((a: any) => a.klasse));
-      const word = ['', 'gering', 'mittel', 'gut', 'sehr gut', 'hervorragend'][best] || '–';
-      const homes = kwh / 4500;
+      const word = ['', 'wenig', 'mässig', 'gut', 'sehr gut', 'hervorragend'][best] || 'teilweise';
+      const data = { adresse: h.label, x: h.x, y: h.y, building: b, kwp: Math.round(kwp * 10) / 10, kwh: Math.round(kwh), flaeche: Math.round(area), klasse: best };
+      try { sessionStorage.setItem('halora-dach', JSON.stringify(data)); } catch {}
+      const qs = `adresse=${encodeURIComponent(h.label)}&kwp=${data.kwp}&kwh=${data.kwh}`;
       show(`
         <div class="sc-card">
           <p class="sc-addr">${esc(h.label)}</p>
+          <p class="sc-verdict">Ihr Dach ist <b>${word}</b> für Solarstrom geeignet.</p>
           <div class="sc-grid">
-            <div><span>Eignung</span><b>${word}</b></div>
-            <div><span>Mögliche Leistung</span><b>${kwp >= 1 ? '≈ ' + fmt(kwp) + ' kWp' : '–'}</b></div>
-            <div><span>Solarstrom pro Jahr</span><b>≈ ${fmt(Math.round(kwh / 100) * 100)} kWh</b></div>
+            <div><span>Mögliche Anlagenleistung</span><b>${kwp >= 1 ? '≈ ' + fmt(kwp) + ' kWp' : '–'}</b></div>
+            <div><span>Geschätzter Jahresertrag</span><b>≈ ${fmt(Math.round(kwh / 100) * 100)} kWh</b></div>
           </div>
-          <p class="sc-note">Das reicht rechnerisch für ${homes >= 1 ? 'den Jahresverbrauch von rund ' + fmt(homes) + ' Haushalt' + (Math.round(homes) === 1 ? '' : 'en') : 'einen grossen Teil eines Haushalts'}. Grobe Schätzung auf Basis der Dachdaten des Bundes (sonnendach.ch), ${use.length} ${use.length === 1 ? 'Dachfläche' : 'Dachflächen'}, ${fmt(area)} m².</p>
-          <div class="sc-cta"><a class="btn btn-dark" href="/offerte/?leistung=photovoltaik&adresse=${encodeURIComponent(h.label)}">Fixpreis-Offerte anfragen</a><a class="btn btn-line" href="/solarrechner/?adresse=${encodeURIComponent(h.label)}">Genauer rechnen</a></div>
+          <p class="sc-q">Wie viel davon nutzen Sie selbst – und was sparen Sie?</p>
+          <div class="sc-cta"><a class="btn btn-dark" href="/solarrechner/?${qs}">Meine Ersparnis berechnen</a><a class="btn btn-line" href="/offerte/?leistung=photovoltaik&${qs}">Kostenlose Beratung</a></div>
+          <p class="sc-note">Erste, unverbindliche Schätzung aus den Dachdaten des Bundes (sonnendach.ch, BFE): ${use.length} ${use.length === 1 ? 'Dachfläche' : 'Dachflächen'}, ${fmt(area)} m². Nutzbare Fläche, Statik und Verschattung prüfen wir bei Ihnen vor Ort.</p>
         </div>`);
     } catch { fail(); }
   }
 </script>
 <style is:global>
-.sc{background:#fff;border:1px solid var(--line);border-radius:24px;padding:22px;box-shadow:0 30px 60px -30px rgba(17,17,17,.18);position:relative}
+.sc{position:relative}
 .sc-label{display:block;font:500 19px/1.3 var(--f-h);letter-spacing:-.01em;margin-bottom:14px}
 .sc-label span{display:block;font:400 15px var(--f-b);color:var(--mut);margin-top:3px}
 .sc-row{display:flex;gap:10px;align-items:center;background:var(--soft);border-radius:999px;padding:6px 6px 6px 18px;border:1.5px solid transparent;transition:border-color .2s}
@@ -101,7 +104,7 @@
 .sc-pin{flex:none;color:var(--mut)}
 .sc-row input{flex:1;border:0;background:none;font:400 16px var(--f-b);color:var(--ink);padding:12px 0;outline:none}
 .sc-go{min-height:48px;padding:0 22px;flex:none}
-.sc-list{position:absolute;left:22px;right:22px;z-index:20;list-style:none;margin:8px 0 0;padding:6px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 40px -12px rgba(0,0,0,.18)}
+.sc-list{position:absolute;left:0;right:0;z-index:20;list-style:none;margin:8px 0 0;padding:6px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 40px -12px rgba(0,0,0,.18)}
 .sc-list li{padding:12px 14px;border-radius:10px;cursor:pointer;font-size:15.5px}
 .sc-list li:hover,.sc-list li[aria-selected=true]{background:var(--soft)}
 .sc-res{margin-top:18px}
@@ -110,13 +113,16 @@
 .sc-load{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:15px}
 .sc-load span{width:18px;height:18px;border-radius:50%;border:2.5px solid var(--soft2);border-top-color:var(--gold);animation:scspin .8s linear infinite}
 @keyframes scspin{to{transform:rotate(360deg)}}
-.sc-addr{font-weight:600;margin-bottom:12px}
-.sc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sc-addr{font-size:14px;color:var(--mut);margin-bottom:4px}
+.sc-verdict{font:500 22px/1.25 var(--f-h);letter-spacing:-.01em;margin-bottom:14px}
+.sc-verdict b{font-weight:500;box-shadow:inset 0 -.32em 0 var(--gold-l)}
+.sc-q{font-weight:600;font-size:15.5px;margin:16px 0 10px}
+.sc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .sc-grid div{background:var(--soft);border-radius:14px;padding:12px 14px}
 .sc-grid span{display:block;font-size:13px;color:var(--mut)}
 .sc-grid b{display:block;font:500 clamp(18px,2vw,22px)/1.2 var(--f-h);margin-top:4px}
-.sc-note{font-size:14px;color:var(--mut);margin:12px 0 16px}
+.sc-note{font-size:13.5px;color:var(--mut);margin-top:14px;line-height:1.5}
 .sc-cta{display:flex;gap:10px;flex-wrap:wrap}
 .sc-cta .btn{min-height:48px;font-size:15px}
-@media (max-width:560px){.sc{padding:16px;border-radius:20px}.sc-row{flex-wrap:wrap;border-radius:18px;padding:6px}.sc-pin{display:none}.sc-row input{padding:10px 12px}.sc-go{width:100%}.sc-grid{grid-template-columns:1fr}.sc-list{left:16px;right:16px}}
+@media (max-width:560px){.sc-row{flex-wrap:wrap;border-radius:18px;padding:6px}.sc-pin{display:none}.sc-row input{padding:10px 12px}.sc-go{width:100%}}
 </style>

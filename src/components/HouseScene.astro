@@ -1,4 +1,6 @@
 ---
+interface Props { dark?: boolean }
+const { dark = false } = Astro.props;
 // Illustration: Haus mit Solardach, Speicher, Wärmepumpe, Ladestation, Klimagerät.
 const T = 140, B = 262, rl = 210, rr = 470, ov = 62; // Dach: First y=T, Traufe y=B
 const slope = ov / (B - T);
@@ -20,64 +22,74 @@ for (let r = 0; r < rows; r++) {
   }
 }
 ---
-<svg class="scene" viewBox="0 0 700 520" role="img" aria-labelledby="scene-t">
+<svg class:list={["scene", { dark }]} viewBox="0 0 700 520" role="img" aria-labelledby="scene-t">
   <title id="scene-t">Einfamilienhaus mit Solaranlage auf dem Dach, Batteriespeicher, Wärmepumpe, Klimagerät und Ladestation für das Elektroauto</title>
   <defs>
-    <linearGradient id="pvg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b2b2b"/><stop offset="1" stop-color="#0d0d0d"/></linearGradient>
+    <linearGradient id="pvg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--hs-pv1)"/><stop offset="1" stop-color="var(--hs-pv2)"/></linearGradient>
   </defs>
-  <circle cx="370" cy="300" r="250" fill="#f7f6f3"/>
-  <g class="sun"><circle cx="600" cy="92" r="40" fill="none" stroke="#111" stroke-width="13"/><circle cx="600" cy="92" r="16" fill="#E8A317"/></g>
+  <defs><radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#E8A317" stop-opacity=".55"/><stop offset=".45" stop-color="#E8A317" stop-opacity=".14"/><stop offset="1" stop-color="#E8A317" stop-opacity="0"/></radialGradient></defs>
+  <circle cx="370" cy="300" r="250" fill="var(--hs-disc)"/>
+  <circle class="glow" cx="600" cy="92" r="150" fill="url(#glow)"/>
+  <g class="sun"><circle cx="600" cy="92" r="40" fill="none" stroke="var(--hs-ink)" stroke-width="13"/><circle cx="600" cy="92" r="16" fill="#E8A317"/></g>
   <g class="rays" stroke="#E8A317" stroke-width="2.4" stroke-linecap="round" fill="none">
     <path d="M552 126 L478 176"/><path d="M566 142 L506 214"/><path d="M540 110 L440 150"/>
   </g>
-  <path d="M40 436 H660" stroke="#111" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M40 436 H660" stroke="var(--hs-ink)" stroke-width="2.2" stroke-linecap="round"/>
   <!-- Haus -->
   <g data-part="dach">
-    <rect x="186" y="262" width="308" height="174" fill="#fff" stroke="#111" stroke-width="2.4"/>
-    <polygon points={`${rl},${T} ${rr},${T} ${rr + ov},${B} ${rl - ov},${B}`} fill="#fff" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/>
-    <path d={`M${rl - ov - 8} ${B} H${rr + ov + 8}`} stroke="#111" stroke-width="5" stroke-linecap="round"/>
+    <rect x="186" y="262" width="308" height="174" fill="var(--hs-bg)" stroke="var(--hs-ink)" stroke-width="2.4"/>
+    <polygon points={`${rl},${T} ${rr},${T} ${rr + ov},${B} ${rl - ov},${B}`} fill="var(--hs-bg)" stroke="var(--hs-ink)" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d={`M${rl - ov - 8} ${B} H${rr + ov + 8}`} stroke="var(--hs-ink)" stroke-width="5" stroke-linecap="round"/>
   </g>
-  <g data-part="pv">{panels.map((p) => <polygon points={p} fill="url(#pvg)"/>)}
+  <g data-part="pv">{panels.map((p, i) => <polygon class="pnl" style={`--d:${(i % 7) * 60 + Math.floor(i / 7) * 120}ms`} points={p} fill="url(#pvg)" stroke="var(--hs-pvl)" stroke-width=".8"/>)}
     <path d={`M${xl(y0)+4} ${y0+3} L${xl(y0)+40} ${y0+3}`} stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>
   </g>
   <!-- Fenster und Tür -->
-  <g fill="none" stroke="#111" stroke-width="2">
+  <g fill="none" stroke="var(--hs-ink)" stroke-width="2">
     <rect x="216" y="300" width="64" height="74" rx="2"/><path d="M248 300v74M216 337h64"/>
-    <rect x="306" y="336" width="54" height="100" rx="2"/><circle cx="348" cy="388" r="2.6" fill="#111"/>
+    <rect x="306" y="336" width="54" height="100" rx="2"/><circle cx="348" cy="388" r="2.6" fill="var(--hs-ink)"/>
   </g>
   <!-- Klimagerät innen -->
   <g data-part="klima">
-    <rect x="392" y="286" width="80" height="22" rx="7" fill="#fff" stroke="#111" stroke-width="2"/>
-    <path d="M400 300 H464" stroke="#111" stroke-width="1.6"/>
+    <rect x="392" y="286" width="80" height="22" rx="7" fill="var(--hs-bg)" stroke="var(--hs-ink)" stroke-width="2"/>
+    <path d="M400 300 H464" stroke="var(--hs-ink)" stroke-width="1.6"/>
     <path class="air" d="M410 318c0 6-5 6-5 12M432 318c0 6-5 6-5 12M454 318c0 6-5 6-5 12" stroke="#7fb3d5" stroke-width="2" fill="none" stroke-linecap="round"/>
   </g>
   <!-- Speicher -->
   <g data-part="speicher">
-    <rect x="430" y="358" width="44" height="78" rx="5" fill="#fff" stroke="#111" stroke-width="2.2"/>
+    <rect x="430" y="358" width="44" height="78" rx="5" fill="var(--hs-bg)" stroke="var(--hs-ink)" stroke-width="2.2"/>
     <rect x="441" y="372" width="22" height="9" rx="2" fill="#E8A317"/><rect x="441" y="386" width="22" height="9" rx="2" fill="#E8A317"/><rect x="441" y="400" width="22" height="9" rx="2" fill="#E8A317" class="blink"/><rect x="441" y="414" width="22" height="9" rx="2" fill="#efede8"/>
   </g>
   <!-- Wärmepumpe -->
   <g data-part="wp">
-    <rect x="522" y="362" width="104" height="74" rx="6" fill="#fff" stroke="#111" stroke-width="2.4"/>
-    <circle cx="560" cy="399" r="24" fill="none" stroke="#111" stroke-width="2"/>
-    <g class="fan"><path d="M560 399 L560 379 M560 399 L577 409 M560 399 L543 409" stroke="#111" stroke-width="2.4" stroke-linecap="round"/></g>
-    <path d="M598 378h16M598 390h16M598 402h16M598 414h16" stroke="#111" stroke-width="1.6"/>
-    <path d="M494 420 H522" stroke="#111" stroke-width="2"/>
+    <rect x="522" y="362" width="104" height="74" rx="6" fill="var(--hs-bg)" stroke="var(--hs-ink)" stroke-width="2.4"/>
+    <circle cx="560" cy="399" r="24" fill="none" stroke="var(--hs-ink)" stroke-width="2"/>
+    <g class="fan"><path d="M560 399 L560 379 M560 399 L577 409 M560 399 L543 409" stroke="var(--hs-ink)" stroke-width="2.4" stroke-linecap="round"/></g>
+    <path d="M598 378h16M598 390h16M598 402h16M598 414h16" stroke="var(--hs-ink)" stroke-width="1.6"/>
+    <path d="M494 420 H522" stroke="var(--hs-ink)" stroke-width="2"/>
   </g>
   <!-- Ladestation + Auto -->
   <g data-part="auto">
-    <rect x="160" y="352" width="18" height="32" rx="4" fill="#fff" stroke="#111" stroke-width="2"/>
+    <rect x="160" y="352" width="18" height="32" rx="4" fill="var(--hs-bg)" stroke="var(--hs-ink)" stroke-width="2"/>
     <circle cx="169" cy="363" r="3" fill="#E8A317"/>
-    <path d="M169 384 C169 410 150 404 140 404" stroke="#111" stroke-width="1.8" fill="none"/>
-    <path d="M30 422 V404 c0-6 4-10 10-11 l20-3 18-15 c4-3 8-5 14-5 h30 c6 0 10 2 14 6 l14 15 8 2 c4 1 6 4 6 8 v20 z" fill="#fff" stroke="#111" stroke-width="2.2" stroke-linejoin="round"/>
-    <path d="M70 391 l15-13 h24 l14 13 z" fill="none" stroke="#111" stroke-width="1.8" stroke-linejoin="round"/>
-    <circle cx="62" cy="424" r="12" fill="#fff" stroke="#111" stroke-width="2.4"/><circle cx="128" cy="424" r="12" fill="#fff" stroke="#111" stroke-width="2.4"/>
+    <path d="M169 384 C169 410 150 404 140 404" stroke="var(--hs-ink)" stroke-width="1.8" fill="none"/>
+    <path d="M30 422 V404 c0-6 4-10 10-11 l20-3 18-15 c4-3 8-5 14-5 h30 c6 0 10 2 14 6 l14 15 8 2 c4 1 6 4 6 8 v20 z" fill="var(--hs-bg)" stroke="var(--hs-ink)" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M70 391 l15-13 h24 l14 13 z" fill="none" stroke="var(--hs-ink)" stroke-width="1.8" stroke-linejoin="round"/>
+    <circle cx="62" cy="424" r="12" fill="var(--hs-bg)" stroke="var(--hs-ink)" stroke-width="2.4"/><circle cx="128" cy="424" r="12" fill="var(--hs-bg)" stroke="var(--hs-ink)" stroke-width="2.4"/>
   </g>
   <!-- Pflanze -->
-  <path d="M664 436 c0-22 -6-34 -16-44 M664 436 c0-16 6-26 14-32" stroke="#111" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+  <path d="M664 436 c0-22 -6-34 -16-44 M664 436 c0-16 6-26 14-32" stroke="var(--hs-ink)" stroke-width="1.8" fill="none" stroke-linecap="round"/>
 </svg>
 <style>
-.scene{width:100%;height:auto;overflow:visible}
+.scene{width:100%;height:auto;overflow:visible;--hs-ink:#111;--hs-bg:#fff;--hs-disc:#f2f2f2;--hs-pv1:#2b2b2b;--hs-pv2:#0d0d0d;--hs-pvl:transparent}
+.scene.dark{--hs-ink:#f5f5f5;--hs-bg:#0b0b0b;--hs-disc:#141414;--hs-pv1:#3a3220;--hs-pv2:#16130c;--hs-pvl:#E8A317}
+.scene:not(.dark) .glow{opacity:.5}
+.glow{animation:glow 6s ease-in-out infinite;transform-origin:600px 92px}
+@keyframes glow{50%{opacity:.7;transform:scale(1.08)}}
+.pnl{animation:pnl 3.2s ease-in-out infinite;animation-delay:var(--d)}
+.dark .pnl{animation-name:pnld}
+@keyframes pnl{0%,70%,100%{opacity:1}35%{opacity:.82}}
+@keyframes pnld{0%,100%{fill-opacity:1}30%{fill-opacity:.55}}
 .rays path{stroke-dasharray:6 10;animation:flow 2.4s linear infinite}
 .fan{transform-origin:560px 399px;animation:spin 3s linear infinite}
 .blink{animation:blink 2.4s ease-in-out infinite}
