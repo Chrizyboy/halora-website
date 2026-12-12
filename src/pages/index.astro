@@ -22,6 +22,7 @@ const warum = [
   { t: 'Ein fester Ansprechpartner', d: 'Von der ersten Frage bis zur Übergabe sprechen Sie mit derselben Person. Kein Callcenter, keine Weiterleitung.' },
   { t: 'Alles schriftlich, bevor Sie entscheiden', d: 'Sie wissen vorher, was gemacht wird, was es kostet und welche Förderung möglich ist. Die Offerte gilt zum Fixpreis.' },
   { t: 'Klare Verantwortung', d: 'Wir koordinieren alle Gewerke – auch die Arbeiten unseres festen Dachpartners und der Elektro-Partnerfirma. Sie haben einen Vertragspartner.' },
+  { t: 'Auch nach der Übergabe für Sie da', d: 'Gesetzliche Mängelrechte, transparente Garantiebedingungen in der Offerte und ein persönlicher Kontakt, wenn später etwas ist.' },
 ];
 const kunden = [
   { i: 'haus', t: 'Einfamilienhäuser', k: 'efh', d: 'Solarstrom, Heizung und Dach aus einer Hand.' },
@@ -37,6 +38,7 @@ const faq = [
   { q: 'Welche Förderbeiträge gibt es?', a: 'Für Solaranlagen die Einmalvergütung des Bundes (Pronovo). Für den Heizungsersatz und die Dämmung Beiträge von Kantonen und Gemeinden. Zudem sind energetische Investitionen oft vom steuerbaren Einkommen abziehbar. Wir prüfen, was für Sie gilt, und reichen die Gesuche ein.' },
   { q: 'Funktioniert eine Wärmepumpe auch in einem älteren Haus?', a: 'In den meisten Fällen ja. Entscheidend sind Wärmebedarf und Vorlauftemperatur. Wir rechnen das bei der Erstberatung durch und sagen Ihnen ehrlich, ob vorher zum Beispiel eine Dachsanierung oder Dämmung sinnvoll ist.' },
   { q: 'Lohnt sich ein Batteriespeicher?', a: 'Das hängt davon ab, wie viel Strom Sie abends brauchen und wie hoch die Rückliefervergütung Ihres Netzbetreibers ist. Wir rechnen beide Varianten – mit und ohne Speicher – offen gegeneinander.' },
+  { q: 'Welche Gewährleistung habe ich auf meine Anlage?', a: 'Für fest mit dem Gebäude verbundene Anlagen und Arbeiten am Dach gilt nach Schweizer Obligationenrecht grundsätzlich eine Frist von fünf Jahren ab Abnahme für Mängelansprüche. Mängel melden Sie uns innert 60 Tagen, nachdem Sie sie entdeckt haben. Über zusätzliche Herstellergarantien, etwa auf Module oder Wechselrichter, informieren wir Sie transparent in der Offerte.' },
   { q: 'Wie schnell melden Sie sich?', a: 'Innert eines Arbeitstags. Wir vereinbaren dann einen Termin für die kostenlose Erstberatung bei Ihnen vor Ort.' },
 ];
 ---
@@ -100,15 +102,6 @@ const faq = [
     </div>
   </section>
 
-  <!-- STATEMENT -->
-  <div class="stmt" aria-hidden="true">
-    <div class="wrap"><p><span>Sonne</span> <span>Wärme</span> <span>Dach</span> <span>Klima</span></p></div>
-  </div>
-
-  <Steps />
-
-  <Foerderung />
-
   <!-- VERTRAUEN + TEAM -->
   <section class="tr">
     <div class="wrap">
@@ -122,6 +115,15 @@ const faq = [
       <Team />
     </div>
   </section>
+
+  <!-- STATEMENT -->
+  <div class="stmt" aria-hidden="true">
+    <div class="wrap"><p><span>Sonne</span> <span>Wärme</span> <span>Dach</span> <span>Klima</span></p></div>
+  </div>
+
+  <Steps />
+
+  <Foerderung />
 
   <!-- KUNDEN -->
   <section class="kun">

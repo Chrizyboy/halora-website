@@ -31,14 +31,18 @@ for (let r = 0; r < rows; r++) {
   <circle cx="370" cy="300" r="250" fill="var(--hs-disc)"/>
   <circle class="glow" cx="600" cy="92" r="150" fill="url(#glow)"/>
   <g class="sun"><circle cx="600" cy="92" r="40" fill="none" stroke="var(--hs-ink)" stroke-width="13"/><circle cx="600" cy="92" r="16" fill="#E8A317"/></g>
-  <g class="rays" stroke="#E8A317" stroke-width="2.4" stroke-linecap="round" fill="none">
+  <g class="rays" stroke="#E8A317" stroke-width="2.2" stroke-linecap="round" fill="none">
     <path d="M552 126 L478 176"/><path d="M566 142 L506 214"/><path d="M540 110 L440 150"/>
   </g>
   <path d="M40 436 H660" stroke="var(--hs-ink)" stroke-width="2.2" stroke-linecap="round"/>
   <!-- Haus -->
   <g data-part="dach">
-    <rect x="186" y="262" width="308" height="174" fill="var(--hs-bg)" stroke="var(--hs-ink)" stroke-width="2.4"/>
-    <polygon points={`${rl},${T} ${rr},${T} ${rr + ov},${B} ${rl - ov},${B}`} fill="var(--hs-bg)" stroke="var(--hs-ink)" stroke-width="2.4" stroke-linejoin="round"/>
+    <rect x="404" y="104" width="26" height="44" fill="var(--hs-bg)" stroke="var(--hs-ink)" stroke-width="2.2"/>
+    <path d="M400 104 H434" stroke="var(--hs-ink)" stroke-width="4" stroke-linecap="round"/>
+    <rect x="186" y="262" width="308" height="174" fill="var(--hs-bg)" stroke="var(--hs-ink)" stroke-width="2.2"/>
+    <path d="M186 424 H494" stroke="var(--hs-ink)" stroke-width="1.4" stroke-opacity=".5"/>
+    <polygon points={`${rl},${T} ${rr},${T} ${rr + ov},${B} ${rl - ov},${B}`} fill="var(--hs-bg)" stroke="var(--hs-ink)" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d={`M${rl - 6} ${T} H${rr + 6}`} stroke="var(--hs-ink)" stroke-width="4" stroke-linecap="round"/>
     <path d={`M${rl - ov - 8} ${B} H${rr + ov + 8}`} stroke="var(--hs-ink)" stroke-width="5" stroke-linecap="round"/>
   </g>
   <g data-part="pv">{panels.map((p, i) => <polygon class="pnl" style={`--d:${(i % 7) * 60 + Math.floor(i / 7) * 120}ms`} points={p} fill="url(#pvg)" stroke="var(--hs-pvl)" stroke-width=".8"/>)}
@@ -46,8 +50,9 @@ for (let r = 0; r < rows; r++) {
   </g>
   <!-- Fenster und Tür -->
   <g fill="none" stroke="var(--hs-ink)" stroke-width="2">
-    <rect x="216" y="300" width="64" height="74" rx="2"/><path d="M248 300v74M216 337h64"/>
-    <rect x="306" y="336" width="54" height="100" rx="2"/><circle cx="348" cy="388" r="2.6" fill="var(--hs-ink)"/>
+    <rect x="216" y="300" width="64" height="74" rx="2"/><path d="M248 300v74M216 337h64" stroke-width="1.6"/>
+    <path d="M210 378 H286" stroke-width="2.6" stroke-linecap="round"/>
+    <rect x="306" y="336" width="54" height="100" rx="2"/><rect x="314" y="346" width="38" height="34" rx="1.5" stroke-width="1.4"/><circle cx="348" cy="396" r="2.6" fill="var(--hs-ink)"/>
   </g>
   <!-- Klimagerät innen -->
   <g data-part="klima">
@@ -62,11 +67,10 @@ for (let r = 0; r < rows; r++) {
   </g>
   <!-- Wärmepumpe -->
   <g data-part="wp">
-    <rect x="522" y="362" width="104" height="74" rx="6" fill="var(--hs-bg)" stroke="var(--hs-ink)" stroke-width="2.4"/>
+    <rect x="522" y="362" width="104" height="74" rx="6" fill="var(--hs-bg)" stroke="var(--hs-ink)" stroke-width="2.2"/>
     <circle cx="560" cy="399" r="24" fill="none" stroke="var(--hs-ink)" stroke-width="2"/>
-    <g class="fan"><path d="M560 399 L560 379 M560 399 L577 409 M560 399 L543 409" stroke="var(--hs-ink)" stroke-width="2.4" stroke-linecap="round"/></g>
+    <g class="fan"><path d="M560 399 L560 379 M560 399 L577 409 M560 399 L543 409" stroke="var(--hs-ink)" stroke-width="2.2" stroke-linecap="round"/></g>
     <path d="M598 378h16M598 390h16M598 402h16M598 414h16" stroke="var(--hs-ink)" stroke-width="1.6"/>
-    <path d="M494 420 H522" stroke="var(--hs-ink)" stroke-width="2"/>
   </g>
   <!-- Ladestation + Auto -->
   <g data-part="auto">
@@ -75,14 +79,21 @@ for (let r = 0; r < rows; r++) {
     <path d="M169 384 C169 410 150 404 140 404" stroke="var(--hs-ink)" stroke-width="1.8" fill="none"/>
     <path d="M30 422 V404 c0-6 4-10 10-11 l20-3 18-15 c4-3 8-5 14-5 h30 c6 0 10 2 14 6 l14 15 8 2 c4 1 6 4 6 8 v20 z" fill="var(--hs-bg)" stroke="var(--hs-ink)" stroke-width="2.2" stroke-linejoin="round"/>
     <path d="M70 391 l15-13 h24 l14 13 z" fill="none" stroke="var(--hs-ink)" stroke-width="1.8" stroke-linejoin="round"/>
-    <circle cx="62" cy="424" r="12" fill="var(--hs-bg)" stroke="var(--hs-ink)" stroke-width="2.4"/><circle cx="128" cy="424" r="12" fill="var(--hs-bg)" stroke="var(--hs-ink)" stroke-width="2.4"/>
+    <circle cx="62" cy="424" r="12" fill="var(--hs-bg)" stroke="var(--hs-ink)" stroke-width="2.2"/><circle cx="128" cy="424" r="12" fill="var(--hs-bg)" stroke="var(--hs-ink)" stroke-width="2.2"/>
+  </g>
+  <!-- Energiefluss -->
+  <g class="ef-base" fill="none" stroke="var(--hs-line)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M480 266 V342 H452 V358"/><path d="M474 420 H522"/><path d="M186 300 H169 V352"/>
+  </g>
+  <g class="ef" fill="none" stroke="#E8A317" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M480 266 V342 H452 V358"/><path d="M474 420 H522" style="animation-delay:-.6s"/><path d="M186 300 H169 V352" style="animation-delay:-1.1s"/>
   </g>
   <!-- Pflanze -->
   <path d="M664 436 c0-22 -6-34 -16-44 M664 436 c0-16 6-26 14-32" stroke="var(--hs-ink)" stroke-width="1.8" fill="none" stroke-linecap="round"/>
 </svg>
 <style>
-.scene{width:100%;height:auto;overflow:visible;--hs-ink:#111;--hs-bg:#fff;--hs-disc:#efefef;--hs-pv1:#2b2b2b;--hs-pv2:#0d0d0d;--hs-pvl:rgba(232,163,23,.55)}
-.scene.dark{--hs-ink:#f5f5f5;--hs-bg:#0b0b0b;--hs-disc:#141414;--hs-pv1:#3a3220;--hs-pv2:#16130c;--hs-pvl:#E8A317}
+.scene{width:100%;height:auto;overflow:visible;--hs-ink:#111;--hs-bg:#fff;--hs-disc:#efefef;--hs-pv1:#2b2b2b;--hs-pv2:#0d0d0d;--hs-pvl:rgba(232,163,23,.55);--hs-line:#e4e4e4}
+.scene.dark{--hs-ink:#f5f5f5;--hs-bg:#0b0b0b;--hs-disc:#141414;--hs-pv1:#3a3220;--hs-pv2:#16130c;--hs-pvl:#E8A317;--hs-line:#2a2a2a}
 .scene:not(.dark) .glow{opacity:.75}
 .glow{animation:glow 6s ease-in-out infinite;transform-origin:600px 92px}
 @keyframes glow{50%{opacity:.7;transform:scale(1.08)}}
@@ -90,6 +101,9 @@ for (let r = 0; r < rows; r++) {
 .dark .pnl{animation-name:pnld}
 @keyframes pnl{0%,70%,100%{opacity:1}35%{opacity:.82}}
 @keyframes pnld{0%,100%{fill-opacity:1}30%{fill-opacity:.55}}
+.ef path{stroke-dasharray:0 11;animation:efl 1.1s linear infinite}
+@keyframes efl{to{stroke-dashoffset:-22}}
+@media (prefers-reduced-motion:reduce){.scene *{animation:none!important}}
 .rays path{stroke-dasharray:6 10;animation:flow 2.4s linear infinite}
 .fan{transform-origin:560px 399px;animation:spin 3s linear infinite}
 .blink{animation:blink 2.4s ease-in-out infinite}
