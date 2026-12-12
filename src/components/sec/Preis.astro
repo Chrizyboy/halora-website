@@ -1,0 +1,23 @@
+---
+import Icon from '../Icon.astro';
+// Richtpreis-Block: ehrliche Bandbreite + was drin ist + Weg zur Fixpreis-Offerte.
+interface Row { t: string; v: string; s?: string }
+interface Props { title: string; lead: string; beispiel: string; rows: Row[]; inkl: string[]; note: string; cta: { href: string; t: string }; cta2?: { href: string; t: string } }
+const { title, lead, beispiel, rows, inkl, note, cta, cta2 } = Astro.props;
+---
+<section class="pr">
+  <div class="wrap pr-in">
+    <div class="reveal">
+      <p class="kicker">Richtpreise</p>
+      <h2 set:html={title} />
+      <p class="lead">{lead}</p>
+      <ul class="pr-inkl">{inkl.map((x) => <li><Icon name="check" size={20} />{x}</li>)}</ul>
+    </div>
+    <div class="pr-card reveal">
+      <p class="pr-bsp">{beispiel}</p>
+      <dl>{rows.map((r) => <div class:list={[{ minus: r.v.startsWith('–') || r.v.startsWith('-') }]}><dt>{r.t}{r.s && <small>{r.s}</small>}</dt><dd>{r.v}</dd></div>)}</dl>
+      <p class="pr-note">{note}</p>
+      <div class="pr-btns"><a class="btn btn-dark" href={cta.href}>{cta.t}</a>{cta2 && <a class="btn btn-line" href={cta2.href}>{cta2.t}</a>}</div>
+    </div>
+  </div>
+</section>

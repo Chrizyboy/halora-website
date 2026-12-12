@@ -1,0 +1,15 @@
+---
+import FoerderCheck from '../FoerderCheck.astro';
+interface Props { title?: string; lead?: string; massnahme?: string; top?: boolean }
+const { title = 'Welche Beiträge gibt es für Ihr Gebäude?', lead = 'Bund, Kanton und Gemeinde unterstützen Solaranlagen, den Heizungsersatz und die Dämmung. Wir finden heraus, was Ihnen zusteht, rechnen es in die Offerte ein und reichen die Gesuche für Sie ein.', massnahme } = Astro.props;
+---
+  <section class="foe">
+    <div class="wrap foe-in">
+      <div class="reveal">
+        <p class="kicker">Förderung</p>
+        <h2 set:html={title} />
+        <p class="lead">{lead}</p>
+      </div>
+      <div class="foe-panel reveal"><FoerderCheck massnahme={massnahme} /></div>
+    </div>
+  </section>

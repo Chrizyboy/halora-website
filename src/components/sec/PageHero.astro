@@ -1,0 +1,17 @@
+---
+// Heller Seitenkopf für Unterseiten: Text links, Werkzeug/Bild rechts (Slot «side»).
+interface Props { kicker: string; title: string; lead: string; trust?: string[]; cta?: { href: string; t: string }; cta2?: { href: string; t: string } }
+const { kicker, title, lead, trust = ['Erstberatung vor Ort kostenlos', 'Offerte zum Fixpreis', 'Fördergesuche inklusive'], cta, cta2 } = Astro.props;
+---
+<section class="ph" data-hero>
+  <div class="wrap ph-in">
+    <div class="ph-txt">
+      <p class="kicker">{kicker}</p>
+      <h1 set:html={title} />
+      <p class="lead">{lead}</p>
+      {(cta || cta2) && <div class="ph-btns">{cta && <a class="btn btn-gold" href={cta.href}>{cta.t}</a>}{cta2 && <a class="btn btn-line" href={cta2.href}>{cta2.t}</a>}</div>}
+      <ul class="trust">{trust.map((t) => <li><span class="ring"></span>{t}</li>)}</ul>
+    </div>
+    <div class="ph-side"><slot name="side" /></div>
+  </div>
+</section>

@@ -1,0 +1,16 @@
+---
+interface Props { href?: string; label?: string }
+const { href = '/offerte/', label = 'Kostenlose Beratung anfragen' } = Astro.props;
+---
+<div class="stick" data-stick><a href={href} class="btn btn-gold">{label}</a></div>
+<script>
+  const st = document.querySelector('[data-stick]') as HTMLElement;
+  const hero = (document.querySelector('[data-hero]') || document.querySelector('main > section')) as HTMLElement;
+  const end = document.querySelector('[data-cta]') as HTMLElement;
+  let pastHero = false, atEnd = false;
+  const upd = () => st.classList.toggle('on', pastHero && !atEnd && !document.querySelector('.hd.m-open'));
+  new IntersectionObserver(([e]) => { pastHero = !e.isIntersecting; upd(); }).observe(hero);
+  new IntersectionObserver(([e]) => { atEnd = e.isIntersecting; upd(); }, { rootMargin: '0px 0px 200px 0px' }).observe(end);
+  document.addEventListener('focusin', (e) => { if ((e.target as HTMLElement).matches('input,select,textarea')) st.classList.remove('on'); });
+  document.addEventListener('focusout', upd);
+</script>

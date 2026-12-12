@@ -1,0 +1,24 @@
+---
+import { firma } from '../../site';
+interface Props { items: { q: string; a: string }[]; title?: string }
+const { items, title = 'Häufige Fragen.' } = Astro.props;
+const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: items.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
+---
+<section class="faq">
+  <script type="application/ld+json" set:html={JSON.stringify(ld)} />
+  <div class="wrap faq-in">
+    <div class="reveal">
+      <h2 set:html={title} />
+      <p class="lead">Ihre Frage ist nicht dabei? Schreiben Sie uns – wir antworten persönlich.</p>
+      <a class="faq-mail" href={`mailto:${firma.mail}`}>{firma.mail}</a>
+    </div>
+    <div class="faq-list reveal">
+      {items.map((f) => (
+        <details>
+          <summary>{f.q}<span aria-hidden="true"></span></summary>
+          <p>{f.a}</p>
+        </details>
+      ))}
+    </div>
+  </div>
+</section>

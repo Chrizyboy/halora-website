@@ -1,0 +1,26 @@
+---
+import Icon from '../Icon.astro';
+interface Item { i: string; t: string; d: string; tag?: string }
+interface Props { kicker?: string; title: string; lead?: string; items: Item[] }
+const { kicker, title, lead, items } = Astro.props;
+---
+<section class="mod">
+  <div class="wrap">
+    <div class="sec-h reveal">
+      {kicker && <p class="kicker">{kicker}</p>}
+      <h2 set:html={title} />
+      {lead && <p class="lead">{lead}</p>}
+    </div>
+    <ul class="mod-grid">
+      {items.map((m, i) => (
+        <li class="reveal">
+          <span class="mod-n">{String(i + 1).padStart(2, '0')}</span>
+          <span class="mod-ic"><Icon name={m.i} size={34} /></span>
+          <h3>{m.t}</h3>
+          <p>{m.d}</p>
+          {m.tag && <span class="mod-tag">{m.tag}</span>}
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>

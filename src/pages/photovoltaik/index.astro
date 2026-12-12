@@ -1,0 +1,73 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/sec/PageHero.astro';
+import HouseScene from '../../components/HouseScene.astro';
+import SolarCheck from '../../components/SolarCheck.astro';
+import Module from '../../components/sec/Module.astro';
+import Preis from '../../components/sec/Preis.astro';
+import SystemFlow from '../../components/SystemFlow.astro';
+import Steps from '../../components/sec/Steps.astro';
+import Foerderung from '../../components/sec/Foerderung.astro';
+import Faq from '../../components/sec/Faq.astro';
+import Cta from '../../components/sec/Cta.astro';
+import Sticky from '../../components/sec/Sticky.astro';
+
+const module = [
+  { i: 'pv', t: 'Solaranlage auf dem Dach', d: 'Aufdach-Anlage auf Ziegel-, Eternit-, Blech- oder Flachdach – sauber geplant, sauber verlegt.' },
+  { i: 'dach', t: 'Indach und Fassade', d: 'Die Module ersetzen Ziegel oder Fassadenplatten. Ideal bei Neubau, Dachsanierung oder heiklen Ortsbildern.', tag: 'Höhere Förderung' },
+  { i: 'akku', t: 'Batteriespeicher', d: 'Sonnenstrom vom Mittag für den Abend. Wir rechnen offen, ob sich ein Speicher für Sie lohnt.' },
+  { i: 'auto', t: 'Ladestation', d: 'Das E-Auto mit dem eigenen Strom laden – auf Wunsch gesteuert, wenn die Sonne scheint.' },
+  { i: 'netz', t: 'Energiemanagement', d: 'Steuert Wärmepumpe, Boiler, Speicher und Ladestation so, dass möglichst viel Sonnenstrom im Haus bleibt.' },
+  { i: 'mfh', t: 'ZEV für Mehrparteienhäuser', d: 'Zusammenschluss zum Eigenverbrauch: Alle Parteien nutzen den Strom vom gemeinsamen Dach. Inklusive Abrechnungslösung.' },
+];
+
+const faq = [
+  { q: 'Wie gross sollte meine Solaranlage sein?', a: 'In der Regel nutzen wir die gut geeigneten Dachflächen möglichst vollständig. Eine grössere Anlage kostet pro kWp weniger, und Wärmepumpe oder E-Auto kommen oft später dazu. Wir rechnen Ihnen Varianten durch.' },
+  { q: 'Wie viel Strom produziert eine Anlage im Jahr?', a: 'Im Mittelland rechnet man mit rund 900 bis 1’100 kWh pro kWp und Jahr – je nach Ausrichtung, Neigung und Verschattung. Der Dach-Check oben zeigt eine erste Schätzung für Ihre Adresse.' },
+  { q: 'Braucht es eine Baubewilligung?', a: 'Gut angepasste Solaranlagen auf Dächern in Bau- und Landwirtschaftszonen sind meist nur meldepflichtig. Bei Schutzobjekten oder in Kernzonen braucht es eine Bewilligung. Wir klären das mit Ihrer Gemeinde und übernehmen die Meldung.' },
+  { q: 'Was passiert mit dem Strom, den ich nicht selbst brauche?', a: 'Er fliesst ins Netz, und Ihr Netzbetreiber vergütet ihn. Die Höhe der Rückliefervergütung ist je nach Gemeinde verschieden – wir berücksichtigen sie in der Berechnung.' },
+  { q: 'Lohnt sich ein Batteriespeicher?', a: 'Das hängt davon ab, wie viel Strom Sie abends brauchen und wie hoch die Rückliefervergütung ist. Wir rechnen beide Varianten – mit und ohne Speicher – offen gegeneinander.' },
+  { q: 'Wie lange dauert die Montage?', a: 'Bei einem Einfamilienhaus meist zwei bis drei Tage auf dem Dach, dazu der elektrische Anschluss durch unsere Elektro-Partnerfirma. Vom Auftrag bis zur Inbetriebnahme vergehen je nach Bewilligung und Liefertermin einige Wochen.' },
+  { q: 'Welche Gewährleistung habe ich?', a: 'Für fest eingebaute Anlagen gilt nach Schweizer Werkvertragsrecht eine Gewährleistung von fünf Jahren ab Abnahme. Dazu kommen die Garantien der Hersteller auf Module und Wechselrichter, die wir für Sie abwickeln.' },
+];
+---
+<Base title="Photovoltaik und Solaranlagen | Halora Energie AG, Muri AG" description="Solaranlage mit Speicher, Ladestation und Energiemanagement – geplant und gebaut von Halora aus Muri AG. Dach-Check für Ihre Adresse, Richtpreise, Fixpreis-Offerte und Förderung inklusive.">
+  <PageHero kicker="Photovoltaik" title='Strom vom<br /><span class="u">eigenen Dach.</span>' lead="Wir planen Ihre Solaranlage so, dass möglichst viel Sonnenstrom im eigenen Haus bleibt – mit Speicher, Ladestation und Wärmepumpe, wenn es sich für Sie lohnt.">
+    <Fragment slot="side"><div class="ph-art"><HouseScene /></div><div class="ph-card"><SolarCheck /></div></Fragment>
+  </PageHero>
+
+  <Module kicker="Was wir für Sie bauen" title="Eine Anlage, die zu<br />Ihrem Haus passt." lead="Vom kleinen Einfamilienhaus bis zum Gewerbedach: Wir kombinieren nur, was bei Ihnen Sinn ergibt." items={module} />
+
+  <Preis
+    title="Was kostet eine<br />Solaranlage?"
+    lead="Ehrliche Richtwerte statt Lockvogel-Preise. Ihren genauen Preis erhalten Sie nach der Besichtigung als Fixpreis-Offerte."
+    beispiel="Beispiel: Einfamilienhaus, 10 kWp Aufdach-Anlage"
+    rows={[
+      { t: 'Solaranlage komplett montiert', s: 'inkl. Wechselrichter, Anschluss und MWST', v: 'CHF 21’000–27’000' },
+      { t: 'Einmalvergütung des Bundes', s: 'Pronovo, ca. CHF 360 pro kWp', v: '– ca. CHF 3’600' },
+      { t: 'Batteriespeicher, ca. 10 kWh', s: 'optional', v: '+ CHF 6’000–9’000' },
+      { t: 'Ladestation', s: 'optional, je nach Leitungsweg', v: '+ CHF 2’000–3’500' },
+    ]}
+    inkl={['Planung, Gerüst und Montage', 'Anmeldung bei Gemeinde und Netzbetreiber', 'Förder-Gesuch bei Pronovo', 'Elektrischer Anschluss durch unsere Elektro-Partnerfirma', 'Inbetriebnahme, Einführung und Dokumentation']}
+    note="Richtwerte Stand Dezember 2026. Investitionen in Solaranlagen sind in vielen Kantonen vom steuerbaren Einkommen abziehbar."
+    cta={{ href: '/solarrechner/', t: 'Ersparnis berechnen' }}
+    cta2={{ href: '/offerte/?leistung=photovoltaik', t: 'Fixpreis-Offerte anfragen' }}
+  />
+
+  <section class="dark sys">
+    <div class="wrap">
+      <div class="sec-h reveal">
+        <p class="kicker">Mehr Eigenverbrauch</p>
+        <h2>Sonnenstrom dort,<br />wo er gebraucht wird.</h2>
+        <p class="lead">Je mehr Strom Sie selbst nutzen, desto schneller rechnet sich die Anlage. Ein Energiemanager verteilt den Sonnenstrom automatisch – auf Haushalt, Wärmepumpe, Speicher und E-Auto.</p>
+      </div>
+      <SystemFlow />
+    </div>
+  </section>
+
+  <Steps />
+  <Foerderung title="Förderung für Ihre Solaranlage." lead="Der Bund zahlt eine Einmalvergütung, manche Kantone und Gemeinden legen etwas drauf. Wir prüfen, was Ihnen zusteht, rechnen es in die Offerte ein und reichen das Gesuch ein." massnahme="pv" />
+  <Faq items={faq} title="Fragen zur<br />Solaranlage." />
+  <Cta title="Wie viel Sonne hat<br />Ihr Dach?" lead="Wir kommen vorbei, schauen uns Dach und Zähler an und rechnen Ihnen ehrlich vor, was eine Solaranlage bringt." href="/offerte/?leistung=photovoltaik" />
+  <Sticky href="/offerte/?leistung=photovoltaik" />
+</Base>

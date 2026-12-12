@@ -1,13 +1,15 @@
 ---
+interface Props { massnahme?: string }
+const { massnahme = 'pv' } = Astro.props;
 ---
 <form class="fc" data-fc>
   <label for="fc-plz">Ihre Postleitzahl</label>
   <div class="fc-row">
     <input id="fc-plz" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="z. B. 5630" autocomplete="postal-code" required />
     <select id="fc-m" aria-label="Geplante Massnahme">
-      <option value="pv">Solaranlage</option>
-      <option value="wp">Wärmepumpe</option>
-      <option value="dach">Dach / Dämmung</option>
+      <option value="pv" selected={massnahme === 'pv'}>Solaranlage</option>
+      <option value="wp" selected={massnahme === 'wp'}>Wärmepumpe</option>
+      <option value="dach" selected={massnahme === 'dach'}>Dach / Dämmung</option>
     </select>
     <button class="btn btn-dark" type="submit">Prüfen</button>
   </div>
