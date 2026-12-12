@@ -1,101 +1,211 @@
 ---
 import Base from '../../layouts/Base.astro';
-import SolarCheck from '../../components/SolarCheck.astro';
+import 'leaflet/dist/leaflet.css';
 import Faq from '../../components/sec/Faq.astro';
 import Cta from '../../components/sec/Cta.astro';
+import { PRONOVO } from '../../lib/foerder';
+import { ANNAHMEN as A } from '../../lib/solar';
+const c = (n: number) => Math.round(n).toLocaleString('de-CH').replace(/['’]/g, '’');
 const faq = [
   { q: 'Wie genau ist der Rechner?', a: 'Er gibt eine gute erste Orientierung. Ertrag, Eigenverbrauch und Preise hängen von Ihrem Dach, Ihrem Verbrauchsprofil und Ihrem Netzbetreiber ab. Verbindlich rechnen wir nach der Besichtigung.' },
-  { q: 'Woher stammen die Dachdaten?', a: 'Aus sonnendach.ch, dem Solarkataster des Bundesamts für Energie. Es zählen nur gut geeignete Dachflächen.' },
+  { q: 'Was ist der Unterschied zwischen Eigenverbrauch und Autarkie?', a: 'Der Eigenverbrauch sagt, welcher Anteil Ihres Solarstroms im Haus bleibt. Die Autarkie sagt, welcher Anteil Ihres Strombedarfs vom eigenen Dach kommt. Eine grosse Anlage hat oft einen tiefen Eigenverbrauch, aber eine hohe Autarkie.' },
+  { q: 'Welche Förderung ist eingerechnet?', a: 'Die Einmalvergütung des Bundes für angebaute Anlagen. Für Anlagen, die ab dem 1. April 2027 in Betrieb gehen, hat der Bundesrat höhere Ansätze beschlossen: neu CHF 400 statt 360 pro kWp bis 30 kWp. Kantonale Beiträge und Steuerabzüge sind nicht eingerechnet.' },
+  { q: 'Woher stammen die Dachdaten?', a: 'Die Dachflächen, ihre Neigung und Ausrichtung stammen aus sonnendach.ch, dem Solarkataster des Bundesamts für Energie. Das Luftbild ist von swisstopo. Darauf erkennen wir Kamine, Dachfenster und andere Hindernisse und lassen dort Platz.' },
+  { q: 'Woher kommen die Preise?', a: 'Aus realen Offerten für Solaranlagen in der Deutschschweiz aus den Jahren 2025 und 2026, ausgewertet nach Anlagengrösse. Grosse Anlagen kosten pro kWp deutlich weniger als kleine. Ihr Dach, das Gerüst und der Elektroanschluss können den Preis nach oben oder unten verschieben.' },
   { q: 'Welchen Strompreis soll ich eintragen?', a: 'Den Preis pro Kilowattstunde aus Ihrer Stromrechnung, inklusive Netznutzung und Abgaben. Die Tarife Ihrer Gemeinde finden Sie auch auf strompreis.elcom.admin.ch.' },
 ];
 ---
-<Base title="Solarrechner: Was bringt eine Solaranlage auf Ihrem Dach? | Halora" description="Berechnen Sie in einer Minute, was eine Solaranlage auf Ihrem Dach kostet, was sie spart und wann sie sich bezahlt macht – mit Daten von sonnendach.ch.">
+<Base title="Solarrechner mit Dachbelegung: Was bringt eine Solaranlage auf Ihrem Dach? | Halora" description="Adresse eingeben, Module auf dem eigenen Dach sehen und rechnen: Kosten, Förderung 2027, Eigenverbrauch und Amortisation – mit offen gelegten Annahmen.">
   <section class="rc">
     <div class="wrap">
-      <p class="kicker">Solarrechner</p>
-      <h1>Was bringt eine Solaranlage<br /><span class="u">auf Ihrem Dach?</span></h1>
-      <div class="rc-in">
-        <div class="rc-f">
-          <div class="rc-addr" data-addr>
-            <SolarCheck />
+      <h1>Was bringt eine Solaranlage<br />auf Ihrem Dach?</h1>
+      <p class="rc-intro">Geben Sie Ihre Adresse ein. Wir legen die Module auf Ihr Dach und rechnen mit Preisen aus realen Offerten.</p>
+
+      <div class="dp" data-dp>
+        <div class="dp-search">
+          <label class="dp-l" for="dp-q"><b>1</b> Ihre Adresse</label>
+          <div class="dp-row">
+            <input id="dp-q" type="text" autocomplete="off" placeholder="z. B. Bahnhofstrasse 1, Muri" role="combobox" aria-expanded="false" aria-controls="dp-list" aria-autocomplete="list" />
           </div>
-          <form class="rc-g" data-rc>
-            <label class="f"><span>Anlagengrösse <output data-o="kwp"></output></span><input type="range" name="kwp" min="3" max="50" step="0.5" value="10" /></label>
-            <label class="f"><span>Jahresertrag <output data-o="kwh"></output></span><input type="range" name="kwh" min="2000" max="55000" step="100" value="10000" /></label>
-            <label class="f"><span>Ihr Stromverbrauch pro Jahr <output data-o="verbrauch"></output></span><input type="range" name="verbrauch" min="1500" max="30000" step="100" value="5000" /></label>
-            <div class="lf-g">
-              <label class="f"><span>Strompreis (Rp./kWh)</span><input type="number" name="preis" min="10" max="60" step="0.5" value="30" /></label>
-              <label class="f"><span>Rückliefertarif (Rp./kWh)</span><input type="number" name="rueck" min="0" max="30" step="0.5" value="8" /></label>
-            </div>
-            <fieldset class="ow-sub"><legend>Was gehört dazu?</legend>
-              <div class="hc-opts">
-                <label><input type="checkbox" name="speicher" /><span>Batteriespeicher</span></label>
-                <label><input type="checkbox" name="wp" /><span>Wärmepumpe</span></label>
-                <label><input type="checkbox" name="auto" /><span>E-Auto</span></label>
-              </div>
-            </fieldset>
-          </form>
+          <ul id="dp-list" class="dp-list" role="listbox" hidden></ul>
+          <button type="button" class="dp-ohne" data-ohne>Ohne Adresse rechnen</button>
         </div>
+        <div class="dp-stage" data-stage hidden>
+          <div class="dp-map" data-map role="application" aria-label="Luftbild Ihres Dachs mit möglicher Modulbelegung"></div>
+          <div class="dp-facts" data-facts></div>
+          <p class="dp-note" data-note role="status"></p>
+        </div>
+        <p class="dp-msg" data-msg role="status" hidden></p>
+      </div>
+
+      <div class="rc-in">
+        <form class="rc-f rc-g" data-rc>
+          <p class="dp-l"><b>2</b> Anlage und Verbrauch</p>
+          <label class="f"><span>Anlagengrösse <output data-o="kwp"></output></span><input type="range" name="kwp" min="3" max="60" step="0.5" value="10" /></label>
+          <label class="f"><span>Solarstrom pro Jahr <output data-o="kwh"></output></span><input type="range" name="kwh" min="2000" max="70000" step="100" value="10500" /></label>
+          <label class="f"><span>Haushaltsstrom heute <output data-o="haushalt"></output></span><input type="range" name="haushalt" min="1500" max="30000" step="100" value="4500" /></label>
+          <fieldset class="ow-sub"><legend>Kommt neu dazu?</legend>
+            <div class="hc-opts">
+              <label><input type="checkbox" name="wp" /><span>Wärmepumpe</span></label>
+              <label><input type="checkbox" name="auto" /><span>E-Auto</span></label>
+            </div>
+          </fieldset>
+          <fieldset class="ow-sub"><legend>Batteriespeicher</legend>
+            <div class="hc-opts">
+              {[['0', 'Ohne'], ['7', 'ca. 7 kWh'], ['10', 'ca. 10 kWh'], ['14', 'ca. 14 kWh']].map(([v, t]) => <label><input type="radio" name="speicher" value={v} checked={v === '0'} /><span>{t}</span></label>)}
+            </div>
+          </fieldset>
+          <div class="lf-g">
+            <label class="f"><span>Strompreis (Rp./kWh)</span><input type="number" name="preis" min="10" max="60" step="0.5" value={Math.round(A.strompreis * 1000) / 10} /></label>
+            <label class="f"><span>Rückliefertarif (Rp./kWh)</span><input type="number" name="rueck" min="0" max="30" step="0.5" value={Math.round(A.rueck * 1000) / 10} /></label>
+          </div>
+          <div class="lf-g">
+            <label class="f"><span>Inbetriebnahme</span><select name="periode"><option value="ab" selected>ab 1. April 2027</option><option value="bis">bis 31. März 2027</option></select></label>
+            <label class="f"><span>Strompreis künftig</span><select name="teuerung"><option value="0" selected>bleibt gleich</option><option value="0.021">steigt 2,1 % pro Jahr</option></select></label>
+          </div>
+          <label class="lf-c"><input type="checkbox" name="steuer" /><span>Steuerabzug einrechnen (bestehendes Gebäude, Grenzsteuersatz ca. 25 %)</span></label>
+        </form>
 
         <div class="rc-res" aria-live="polite">
-          <p class="rc-l">Ersparnis pro Jahr</p>
-          <p class="rc-big" data-r="spar">–</p>
-          <dl class="rc-kpi">
-            <div><dt>Investition nach Förderung</dt><dd data-r="netto">–</dd></div>
-            <div><dt>Bezahlt sich nach</dt><dd data-r="amort">–</dd></div>
-            <div><dt>Eigenverbrauch</dt><dd data-r="ev">–</dd></div>
-            <div><dt>Gewinn nach 25 Jahren</dt><dd data-r="gewinn">–</dd></div>
+          <p class="rc-l">Ihr Vorteil im ersten Jahr</p>
+          <p class="rc-big" data-r="jahr1">–</p>
+          <dl class="rc-split">
+            <div><dt>Stromkosten gespart</dt><dd data-r="gespart">–</dd></div>
+            <div><dt>Vergütung für eingespeisten Strom</dt><dd data-r="verguetung">–</dd></div>
+            <div><dt>Unterhalt (1 % der Investition)</dt><dd data-r="unterhalt">–</dd></div>
           </dl>
+          <dl class="rc-kpi">
+            <div><dt>Investition</dt><dd data-r="invest">–</dd></div>
+            <div><dt>nach Förderung<span data-r="steuerhint"></span></dt><dd data-r="netto">–</dd></div>
+            <div><dt>Eigenverbrauch</dt><dd data-r="ev">–</dd></div>
+            <div><dt>Strombedarf selbst gedeckt</dt><dd data-r="aut">–</dd></div>
+          </dl>
+          <p class="rc-l">Kumulierter Überschuss über 25 Jahre</p>
           <svg class="rc-ch" viewBox="0 0 500 160" preserveAspectRatio="none" aria-hidden="true" data-ch></svg>
-          <p class="rc-chl"><span>Jahr 1</span><span>Kumulierter Saldo</span><span>Jahr 25</span></p>
-          <p class="rc-note">Schätzung: Anlage inkl. MWST ca. <span data-r="brutto">–</span>, abzüglich Einmalvergütung ca. <span data-r="eiv">–</span>. Ohne Steuerabzug, Strompreise konstant, 0,5 % Leistungsverlust pro Jahr.</p>
-          <a class="btn btn-gold" href="/offerte/?leistung=photovoltaik" data-cta>Genau rechnen lassen – kostenlos</a>
+          <p class="rc-chl"><span>Jahr 1</span><span data-r="amort">–</span><span>Jahr 25</span></p>
+          <table class="rc-var">
+            <caption>Mit oder ohne Speicher (ca. 10 kWh)?</caption>
+            <thead><tr><th></th><th>Ohne</th><th>Mit</th></tr></thead>
+            <tbody>
+              <tr><th>Investition nach Förderung</th><td data-v="0-netto"></td><td data-v="1-netto"></td></tr>
+              <tr><th>Strombedarf selbst gedeckt</th><td data-v="0-aut"></td><td data-v="1-aut"></td></tr>
+              <tr><th>Bezahlt gemacht</th><td data-v="0-amort"></td><td data-v="1-amort"></td></tr>
+              <tr><th>Überschuss nach 25 Jahren</th><td data-v="0-cum"></td><td data-v="1-cum"></td></tr>
+            </tbody>
+          </table>
+          <a class="btn btn-gold" href="/offerte/?leistung=photovoltaik" data-cta>Anlage persönlich planen lassen</a>
         </div>
       </div>
+
+      <details class="rc-ann">
+        <summary>So rechnen wir – alle Annahmen</summary>
+        <div class="rc-ann-in">
+          <dl>
+            <div><dt>Dach und Module</dt><dd>Dachflächen aus sonnendach.ch (BFE), Luftbild von swisstopo. Module mit 480 W (1,76 × 1,13 m). Schrägdach dachparallel mit 30 cm Randabstand, Flachdach Ost-West aufgeständert mit 1 m Abstand zur Attika und Wartungsgängen. Erkannte Hindernisse bleiben frei, für Unerkanntes rechnen wir 10 % Reserve.</dd></div>
+            <div><dt>Investition</dt><dd>Preis pro kWp nach Anlagengrösse aus rund 85 realen Offerten 2025/2026, zum Beispiel ca. CHF {c(A.preisPunkte[2][1] * 1.081)} pro kWp bei 10 kWp und ca. CHF {c(A.preisPunkte[6][1] * 1.081)} bei 30 kWp, inklusive Montage, Elektroanschluss und MWST. Speicher: CHF {c(A.speicherFix)} plus CHF {A.speicherProKwh} pro kWh.</dd></div>
+            <div><dt>Förderung</dt><dd>Einmalvergütung des Bundes für angebaute Anlagen: bis 31. März 2027 CHF {PRONOVO.bis.auf}/kWp bis 30 kWp und CHF {PRONOVO.bis.gross}/kWp bis 100 kWp; ab 1. April 2027 CHF {PRONOVO.ab.auf} bzw. {PRONOVO.ab.gross}/kWp. Massgebend ist das Datum der Inbetriebnahme. Kantonale Beiträge sind nicht eingerechnet.</dd></div>
+            <div><dt>Eigenverbrauch</dt><dd>Erfahrungswerte für Einfamilienhäuser: Der Direktverbrauch steigt mit dem Verhältnis von Verbrauch zu Produktion. Wärmepumpe ({c(A.wpStrom)} kWh) und E-Auto ({c(A.autoStrom)} kWh) erhöhen den Verbrauch und verschieben einen Teil in den Tag. Ein Speicher macht bis zu 250 volle Ladezyklen im Jahr, mit 10 % Verlust.</dd></div>
+            <div><dt>Laufende Kosten</dt><dd>Unterhalt jährlich 1 % der Investition. Ersatz des Wechselrichters im 13. Jahr (ca. CHF {c(A.wechselrichter.kosten)} je 20 kW). Mit Speicher: Ersatz im 16. Jahr zu 70 % des heutigen Preises.</dd></div>
+            <div><dt>Über 25 Jahre</dt><dd>Leistung nimmt jährlich um 0,4 % ab. Rückliefertarif bleibt gleich. Keine Finanzierungskosten.</dd></div>
+          </dl>
+          <p>Die verbindliche Rechnung machen wir nach der Besichtigung, mit Ihrem Verbrauchsprofil und dem Tarif Ihres Netzbetreibers.</p>
+        </div>
+      </details>
     </div>
   </section>
-  <Faq items={faq} title="Fragen zum<br />Rechner." />
-  <Cta title="Zahlen sind gut.<br />Ein Besuch ist besser." lead="Wir rechnen Ihre Anlage mit Ihrem echten Verbrauch und Ihrem Dach – kostenlos und unverbindlich." href="/offerte/?leistung=photovoltaik" />
+  <Faq items={faq} title="Fragen zum Rechner" />
+  <Cta title="Von der ersten Rechnung<br />zur passenden Anlage." lead="Bei der kostenlosen Erstberatung prüfen wir Dach, Zähler und Verbrauch und rechnen Ihre Anlage verbindlich." href="/offerte/?leistung=photovoltaik" />
 </Base>
 
 <script>
+  import { rechne, type Eingabe } from '../../lib/solar';
+  import type { Periode } from '../../lib/foerder';
+  import { sucheAdresse, planeDach, pruefeLuftbild, karte, summe, hindernisM2, type Plan, type Treffer } from '../../lib/dach/planer';
+
   const f = document.querySelector('[data-rc]') as HTMLFormElement;
   const $ = (n: string) => f.elements.namedItem(n) as HTMLInputElement;
   const r = (k: string) => document.querySelector(`[data-r="${k}"]`) as HTMLElement;
-  const chf = (n: number) => 'CHF ' + (Math.round(n / 100) * 100).toLocaleString('de-CH').replace(/'/g, '’');
-  const num = (n: number) => Math.round(n).toLocaleString('de-CH').replace(/'/g, '’');
-  const q = new URLSearchParams(location.search);
-  let auto = true; // Ertrag folgt der Anlagengrösse, bis man ihn selbst verschiebt
-  if (q.get('kwp')) { $('kwp').value = q.get('kwp')!; }
-  if (q.get('kwh')) { $('kwh').value = q.get('kwh')!; auto = false; }
-  const sync = () => { if (auto) $('kwh').value = String(Math.round(+$('kwp').value * 1000 / 100) * 100); };
-  if (!q.get('kwh')) sync();
+  const chf = (n: number) => (n < 0 ? '– ' : '') + 'CHF ' + (Math.round(Math.abs(n) / 10) * 10).toLocaleString('de-CH').replace(/['’]/g, '’');
+  const num = (n: number) => Math.round(n).toLocaleString('de-CH').replace(/['’]/g, '’');
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+  let autoKwh = true, plan: Plan | null = null;
+  const sync = () => { if (autoKwh) $('kwh').value = String(Math.round(+$('kwp').value * (plan ? plan.sum.yieldPerKwp || 1050 : 1050) / 100) * 100); };
 
+  const eingabe = (speicher?: number): Eingabe => ({
+    kwp: +$('kwp').value, kwh: +$('kwh').value, haushalt: +$('haushalt').value, wp: $('wp').checked, auto: $('auto').checked,
+    speicher: speicher ?? +((f.querySelector('[name=speicher]:checked') as HTMLInputElement)?.value || 0),
+    preis: +$('preis').value / 100, rueck: +$('rueck').value / 100, teuerung: +$('teuerung').value, periode: $('periode').value as Periode, steuer: $('steuer').checked ? 0.25 : 0,
+  });
+  const am = (a: number | null) => (a === null ? 'nicht innert 25 Jahren' : `nach ${a.toFixed(1).replace('.', ',').replace(',0', '')} Jahren`);
   function calc() {
-    const kwp = +$('kwp').value, kwh = +$('kwh').value, v0 = +$('verbrauch').value;
-    const wp = $('wp').checked, au = $('auto').checked, sp = $('speicher').checked;
-    const v = v0 + (wp ? 4500 : 0) + (au ? 2500 : 0);
-    let ev = Math.min(0.8, 0.3 * Math.pow(v / kwh, 0.5)) + (wp ? 0.05 : 0) + (au ? 0.05 : 0) + (sp ? 0.22 : 0);
-    ev = Math.min(ev, 0.9, v / kwh);
-    const brutto = 6000 + 1800 * kwp + (sp ? 7500 : 0);
-    const eiv = Math.min(kwp, 30) * 360 + Math.max(0, Math.min(kwp, 100) - 30) * 300;
-    const netto = brutto - eiv;
-    const p = +$('preis').value / 100, rk = +$('rueck').value / 100;
-    let cum = -netto, amort = 0; const pts: number[] = [];
-    for (let y = 1; y <= 25; y++) { const e = kwh * Math.pow(0.995, y - 1); const s = e * ev * p + e * (1 - ev) * rk - 0.01 * brutto * 0.4; cum += s; pts.push(cum); if (!amort && cum >= 0) amort = y; }
-    const spar = kwh * ev * p + kwh * (1 - ev) * rk;
-    r('spar').textContent = chf(spar); r('netto').textContent = chf(netto); r('amort').textContent = amort ? `${amort} Jahren` : 'über 25 Jahren';
-    r('ev').textContent = Math.round(ev * 100) + ' %'; r('gewinn').textContent = chf(Math.max(0, cum)); r('brutto').textContent = chf(brutto); r('eiv').textContent = chf(eiv);
-    (document.querySelector('[data-o="kwp"]') as HTMLElement).textContent = kwp.toFixed(1).replace('.0', '') + ' kWp';
-    (document.querySelector('[data-o="kwh"]') as HTMLElement).textContent = num(kwh) + ' kWh';
-    (document.querySelector('[data-o="verbrauch"]') as HTMLElement).textContent = num(v0) + ' kWh';
-    const min = Math.min(...pts, 0), max = Math.max(...pts, 1), H = 160, z = (x: number) => H - ((x - min) / (max - min)) * H;
-    (document.querySelector('[data-ch]') as SVGElement).innerHTML = `<line x1="0" x2="500" y1="${z(0)}" y2="${z(0)}" stroke="#d8d8d8" stroke-width="1"/>` + pts.map((x, i) => { const y0 = z(0), y1 = z(x); return `<rect x="${i * 20 + 2}" width="16" y="${Math.min(y0, y1)}" height="${Math.max(1, Math.abs(y1 - y0))}" rx="3" fill="${x >= 0 ? '#E8A317' : '#cfcfcf'}"/>`; }).join('');
-    (document.querySelector('[data-cta]') as HTMLAnchorElement).href = `/offerte/?leistung=photovoltaik&kwp=${kwp}&kwh=${kwh}${sp ? '&pv_extra=Batteriespeicher' : ''}`;
+    const x = rechne(eingabe());
+    r('jahr1').textContent = chf(x.jahr1); r('gespart').textContent = chf(x.gespart); r('verguetung').textContent = chf(x.verguetung); r('unterhalt').textContent = chf(-x.unterhalt);
+    r('invest').textContent = chf(x.invest); r('netto').textContent = chf(x.netto); r('steuerhint').textContent = x.steuer ? ' und Steuern' : '';
+    r('ev').textContent = Math.round(x.evQuote * 100) + ' %'; r('aut').textContent = Math.round(x.autarkie * 100) + ' %';
+    r('amort').textContent = (x.amort === null ? 'Bezahlt ' : 'Bezahlt gemacht ') + am(x.amort);
+    [0, 10].forEach((sp, i) => {
+      const y = rechne(eingabe(sp));
+      (document.querySelector(`[data-v="${i}-netto"]`) as HTMLElement).textContent = chf(y.netto);
+      (document.querySelector(`[data-v="${i}-aut"]`) as HTMLElement).textContent = Math.round(y.autarkie * 100) + ' %';
+      (document.querySelector(`[data-v="${i}-amort"]`) as HTMLElement).textContent = am(y.amort);
+      (document.querySelector(`[data-v="${i}-cum"]`) as HTMLElement).textContent = chf(y.cum);
+    });
+    (document.querySelector('[data-o="kwp"]') as HTMLElement).textContent = (+$('kwp').value).toFixed(1).replace('.0', '').replace('.', ',') + ' kWp';
+    (document.querySelector('[data-o="kwh"]') as HTMLElement).textContent = num(+$('kwh').value) + ' kWh';
+    (document.querySelector('[data-o="haushalt"]') as HTMLElement).textContent = num(+$('haushalt').value) + ' kWh';
+    const pts = x.reihe, min = Math.min(...pts, 0), max = Math.max(...pts, 1), H = 160, z = (v: number) => H - ((v - min) / (max - min)) * H;
+    (document.querySelector('[data-ch]') as SVGElement).innerHTML = `<line x1="0" x2="500" y1="${z(0)}" y2="${z(0)}" stroke="#3a3a3a" stroke-width="1"/>` + pts.map((v, i) => { const y0 = z(0), y1 = z(v); return `<rect x="${i * 20 + 2}" width="16" y="${Math.min(y0, y1)}" height="${Math.max(1, Math.abs(y1 - y0))}" rx="2" fill="${v >= 0 ? '#E8A317' : '#4a4a4a'}"/>`; }).join('');
+    const qs = new URLSearchParams({ leistung: 'photovoltaik', kwp: String(+$('kwp').value), kwh: String(+$('kwh').value) });
+    if (plan) qs.set('adresse', plan.hit.label);
+    (document.querySelector('[data-cta]') as HTMLAnchorElement).href = '/offerte/?' + qs;
   }
-  f.addEventListener('input', (e) => { const t = e.target as HTMLInputElement; if (t.name === 'kwh') auto = false; if (t.name === 'kwp') sync(); calc(); });
-  // Dach-Check übernimmt Werte
-  const obs = new MutationObserver(() => { try { const d = JSON.parse(sessionStorage.getItem('halora-dach') || 'null'); if (d?.kwp && d.kwp !== +$('kwp').dataset.from!) { $('kwp').value = String(Math.min(50, Math.max(3, Math.round(d.kwp * 2) / 2))); $('kwh').value = String(Math.round(d.kwh / 100) * 100); $('kwp').dataset.from = String(d.kwp); auto = false; calc(); } } catch {} });
-  obs.observe(document.querySelector('[data-addr]')!, { childList: true, subtree: true });
+  f.addEventListener('input', (e) => { const t = e.target as HTMLInputElement; if (t.name === 'kwh') autoKwh = false; if (t.name === 'kwp') sync(); calc(); });
+  f.addEventListener('change', calc);
+
+  // ---------- Dachplaner ----------
+  const q = document.querySelector('#dp-q') as HTMLInputElement, list = document.querySelector('#dp-list') as HTMLUListElement;
+  const stage = document.querySelector('[data-stage]') as HTMLElement, msg = document.querySelector('[data-msg]') as HTMLElement;
+  const facts = document.querySelector('[data-facts]') as HTMLElement, note = document.querySelector('[data-note]') as HTMLElement;
+  let hits: Treffer[] = [], active = -1, timer: number | undefined, ctrl: AbortController | undefined, zeichne: (() => void) | null = null;
+  const render = () => { list.innerHTML = hits.map((h, i) => `<li role="option" id="dp-o${i}" aria-selected="${i === active}" data-i="${i}">${esc(h.label)}</li>`).join(''); list.hidden = !hits.length; q.setAttribute('aria-expanded', String(!!hits.length)); };
+  q.addEventListener('input', () => { clearTimeout(timer); const v = q.value.trim(); if (v.length < 3) { hits = []; render(); return; } timer = window.setTimeout(async () => { ctrl?.abort(); ctrl = new AbortController(); try { hits = await sucheAdresse(v, ctrl.signal); active = -1; render(); } catch {} }, 180); });
+  q.addEventListener('keydown', (e) => { if (!hits.length) return; if (e.key === 'ArrowDown') { active = (active + 1) % hits.length; render(); e.preventDefault(); } else if (e.key === 'ArrowUp') { active = (active - 1 + hits.length) % hits.length; render(); e.preventDefault(); } else if (e.key === 'Enter') { e.preventDefault(); waehle(hits[Math.max(0, active)]); } });
+  list.addEventListener('mousedown', (e) => { const li = (e.target as HTMLElement).closest('li'); if (li) { e.preventDefault(); waehle(hits[+li.dataset.i!]); } });
+  document.querySelector('[data-ohne]')!.addEventListener('click', () => { document.querySelector('.rc-in')!.scrollIntoView({ behavior: 'smooth' }); $('kwp').focus(); });
+
+  const zeigeFakten = () => {
+    if (!plan) return;
+    const s = plan.sum;
+    facts.innerHTML = `<div><b>${num(s.modules)}</b><span>Module</span></div><div><b>${s.kwp.toFixed(1).replace('.', ',')} kWp</b><span>Leistung</span></div><div><b>${num(Math.round(s.kwh / 100) * 100)} kWh</b><span>Solarstrom pro Jahr</span></div><div><b>${num(s.roofArea)} m²</b><span>${s.count === 1 ? 'Dachfläche' : s.count + ' Dachflächen'}</span></div>`;
+    const m2 = hindernisM2(plan);
+    note.textContent = plan.scan.status === 'loading' ? 'Luftbild wird auf Kamine, Dachfenster und Aufbauten geprüft …'
+      : plan.scan.status === 'ok' ? (m2 >= 0.5 ? `Im Luftbild erkannt und frei gelassen: ${num(m2)} m² Hindernisse. Tippen Sie auf eine Dachfläche, um sie an- oder abzuwählen.` : 'Im Luftbild keine Hindernisse erkannt. Tippen Sie auf eine Dachfläche, um sie an- oder abzuwählen.')
+      : 'Tippen Sie auf eine Dachfläche, um sie an- oder abzuwählen. Hindernisse sind pauschal berücksichtigt.';
+    $('kwp').max = String(Math.max(60, Math.ceil(s.kwp))); $('kwh').max = String(Math.max(70000, Math.ceil(s.kwh / 100) * 100 + 1000));
+    $('kwp').value = String(Math.round(s.kwp * 2) / 2); $('kwh').value = String(Math.round(s.kwh / 100) * 100); autoKwh = false;
+    try { sessionStorage.setItem('halora-dach', JSON.stringify({ adresse: plan.hit.label, kwp: Math.round(s.kwp * 10) / 10, kwh: Math.round(s.kwh), module: s.modules })); } catch {}
+    calc();
+  };
+  async function waehle(h: Treffer) {
+    if (!h) return;
+    q.value = h.label; hits = []; render();
+    msg.hidden = false; msg.innerHTML = '<span class="dp-spin"></span>Dach wird geladen und belegt …'; stage.hidden = true;
+    try {
+      const p = await planeDach(h);
+      if (!p) { msg.innerHTML = 'Für dieses Gebäude gibt es noch keine Dachdaten des Bundes. Rechnen Sie unten mit einer geschätzten Grösse, oder <a href="/offerte/?leistung=photovoltaik">lassen Sie uns vorbeikommen</a>.'; return; }
+      plan = p; msg.hidden = true; stage.hidden = false;
+      const el = document.querySelector('[data-map]') as HTMLElement; el.innerHTML = ''; delete (el as any)._leaflet_id;
+      const k = await karte(el, p, (id) => { p.selected.has(id) ? p.selected.delete(id) : p.selected.add(id); p.sum = summe(p); zeichne?.(); zeigeFakten(); });
+      zeichne = k.zeichne; zeigeFakten();
+      await pruefeLuftbild(p); if (plan === p) { zeichne(); zeigeFakten(); }
+    } catch { msg.hidden = false; msg.textContent = 'Die Dachdaten des Bundes sind gerade nicht erreichbar. Sie können unten trotzdem rechnen.'; }
+  }
+
+  // Vorbelegung: ?kwp=&kwh= oder Adresse aus dem Dach-Check
+  const qp = new URLSearchParams(location.search);
+  if (qp.get('kwp')) { $('kwp').value = qp.get('kwp')!; }
+  if (qp.get('kwh')) { $('kwh').value = qp.get('kwh')!; autoKwh = false; } else sync();
   calc();
+  const adr = qp.get('adresse');
+  if (adr) { q.value = adr; sucheAdresse(adr).then((h) => h[0] && waehle(h[0])).catch(() => {}); }
 </script>

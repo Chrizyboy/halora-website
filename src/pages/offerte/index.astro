@@ -18,8 +18,8 @@ const det: Record<string, { n: string; l: string; o: string[] }[]> = {
     { n: 'pv_extra', l: 'Interessiert Sie auch …', o: ['Batteriespeicher', 'Ladestation', 'Indach-Lösung', 'Nichts davon'] },
   ],
   waermepumpe: [
-    { n: 'heizung', l: 'Wie heizen Sie heute?', o: ['Öl', 'Gas', 'Elektro', 'Andere'] },
-    { n: 'flaeche', l: 'Beheizte Wohnfläche', o: ['bis 150 m²', '150–250 m²', 'über 250 m²'] },
+    { n: 'heizung', l: 'Wie heizen Sie heute?', o: ['Öl', 'Gas', 'Elektro', 'Holz/Pellets', 'Andere'] },
+    { n: 'flaeche', l: 'Beheizte Wohnfläche', o: ['bis 150 m²', '150–250 m²', 'über 250 m²', 'Weiss nicht'] },
   ],
   dachsanierung: [
     { n: 'dachtyp', l: 'Was für ein Dach haben Sie?', o: ['Steildach', 'Flachdach', 'Weiss nicht'] },
@@ -28,9 +28,11 @@ const det: Record<string, { n: string; l: string; o: string[] }[]> = {
   klimaanlage: [
     { n: 'raeume', l: 'Wie viele Räume?', o: ['1 Raum', '2 Räume', '3 oder mehr'] },
     { n: 'objekt', l: 'Wo?', o: ['Wohnung', 'Haus', 'Büro/Gewerbe'] },
+    { n: 'groesse', l: 'Ungefähre Grösse pro Raum', o: ['bis 20 m²', '20–35 m²', 'über 35 m²', 'Weiss nicht'] },
+    { n: 'miete', l: 'Wohnen Sie zur Miete?', o: ['Nein, Eigentum', 'Ja, Zustimmung nötig'] },
   ],
   service: [
-    { n: 'anlage', l: 'Welche Anlage?', o: ['Solaranlage', 'Wärmepumpe', 'Klimaanlage'] },
+    { n: 'anlage', l: 'Welche Anlage?', o: ['Solaranlage', 'Wärmepumpe', 'Klimaanlage', 'Mehrere'] },
     { n: 'service_art', l: 'Was brauchen Sie?', o: ['Wartung / Abo', 'Störung', 'Reinigung', 'Monitoring'] },
   ],
 };
@@ -98,6 +100,7 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
             </div>
             <label class="f"><span>Möchten Sie uns noch etwas sagen?</span><textarea name="nachricht" rows="4"></textarea></label>
             <label class="lf-c"><input type="checkbox" name="datenschutz" value="ja" required /><span>Ich habe die <a href="/datenschutz/" target="_blank">Datenschutzerklärung</a> gelesen und bin einverstanden, dass Halora meine Angaben zur Bearbeitung der Anfrage verwendet. *</span></label>
+            <p class="ow-next-who"><b>So geht es weiter:</b> <span data-who>Jemand aus unserem Team in Muri ruft Sie innert eines Arbeitstags an oder schreibt Ihnen und vereinbart einen Termin für die kostenlose Erstberatung bei Ihnen vor Ort.</span></p>
           </fieldset>
 
           <p class="lf-msg" role="status" aria-live="polite"></p>
@@ -106,19 +109,28 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
             <button type="button" class="btn btn-dark" data-next>Weiter</button>
             <button type="submit" class="btn btn-gold" data-send hidden>Anfrage senden</button>
           </div>
+          <p class="ow-foot"><span>Kostenlos und unverbindlich</span><span>Ihre Angaben bleiben bei uns</span></p>
         </form>
       </div>
 
       <aside class="ow-side">
-        <div class="ow-card">
+        <div class="ow-card" data-card-std>
           <p class="ow-ct">Das erhalten Sie</p>
           <ul>
             <li><span class="ring"></span><div><b>Antwort innert eines Arbeitstags</b><small>persönlich, nicht automatisch</small></div></li>
             <li><span class="ring"></span><div><b>Kostenlose Erstberatung vor Ort</b><small>wir schauen uns alles an</small></div></li>
             <li><span class="ring"></span><div><b>Offerte zum Fixpreis</b><small>inklusive Förderung</small></div></li>
           </ul>
-          <p class="ow-sum" data-sum hidden></p>
         </div>
+        <div class="ow-card" data-card-svc hidden>
+          <p class="ow-ct">Für Ihren Serviceauftrag</p>
+          <ul>
+            <li><span class="ring"></span><div><b>Rückmeldung innert eines Arbeitstags</b><small>mit einem Terminvorschlag</small></div></li>
+            <li><span class="ring"></span><div><b>Preise vorab bekannt</b><small>siehe <a href="/service/" style="color:#fff">Service und Wartung</a></small></div></li>
+            <li><span class="ring"></span><div><b>Auch für Anlagen anderer Firmen</b><small>sofern wir das Fabrikat betreuen können</small></div></li>
+          </ul>
+        </div>
+        <p class="ow-sum" data-sum hidden></p>
       </aside>
     </div>
   </section>
@@ -157,6 +169,11 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
     ps.forEach((p) => (p.hidden = +p.dataset.p! !== n));
     f.querySelectorAll<HTMLElement>('.ow-det').forEach((d) => (d.hidden = !sel().includes(d.dataset.for!)));
     back.hidden = n === 1; next.hidden = n === 5; send.hidden = n !== 5;
+    const nx = ['', 'Weiter zum Gebäude', 'Weiter zu den Details', 'Weiter zu den Fotos', 'Weiter zum Kontakt'];
+    next.textContent = n === 4 && !files.length ? 'Ohne Fotos weiter' : nx[n] || 'Weiter';
+    const onlySvc = sel().length > 0 && sel().every((v) => v === 'service');
+    (document.querySelector('[data-card-std]') as HTMLElement).hidden = onlySvc; (document.querySelector('[data-card-svc]') as HTMLElement).hidden = !onlySvc;
+    (f.querySelector('[data-who]') as HTMLElement).textContent = onlySvc ? 'Wir melden uns innert eines Arbeitstags mit einem Terminvorschlag für den Serviceeinsatz.' : 'Jemand aus unserem Team in Muri ruft Sie innert eines Arbeitstags an oder schreibt Ihnen und vereinbart einen Termin für die kostenlose Erstberatung bei Ihnen vor Ort.';
     nEl.textContent = String(n); bar.style.width = (n / 5) * 100 + '%';
     msg.textContent = ''; msg.className = 'lf-msg';
     const labels = (name: string) => [...f.querySelectorAll<HTMLInputElement>(`[name=${name}]:checked`)].map((i) => i.closest('label')!.textContent!.trim());
@@ -170,7 +187,7 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
     save(); show(step + 1);
   });
   back.addEventListener('click', () => show(step - 1));
-  f.addEventListener('change', save);
+  f.addEventListener('change', (e) => { save(); if ((e.target as HTMLInputElement).name === 'leistung') { const onlySvc = sel().length > 0 && sel().every((v) => v === 'service'); (document.querySelector('[data-card-std]') as HTMLElement).hidden = onlySvc; (document.querySelector('[data-card-svc]') as HTMLElement).hidden = !onlySvc; } });
 
   // Fotos: verkleinern auf max. 1800 px, als JPEG
   const thumbs = f.querySelector('[data-thumbs]') as HTMLElement; const inp = f.querySelector('[name=fotos_in]') as HTMLInputElement;
@@ -178,7 +195,7 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
     if (!file.type.startsWith('image/') || /heic|heif/i.test(file.type) || file.size < 900_000) return res(file);
     const img = new Image(); img.onload = () => { const s = Math.min(1, 1800 / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = img.width * s; c.height = img.height * s; c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height); c.toBlob((b) => res(b ? new File([b], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file), 'image/jpeg', 0.82); URL.revokeObjectURL(img.src); }; img.onerror = () => res(file); img.src = URL.createObjectURL(file);
   });
-  const render = () => { thumbs.innerHTML = ''; files.forEach((fl, i) => { const li = document.createElement('li'); li.innerHTML = fl.type.startsWith('image/') ? `<img alt="" src="${URL.createObjectURL(fl)}">` : `<span>PDF</span>`; const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Foto entfernen'); b.textContent = '×'; b.onclick = () => { files.splice(i, 1); render(); }; li.append(b); thumbs.append(li); }); };
+  const render = () => { if (step === 4) next.textContent = files.length ? 'Weiter zum Kontakt' : 'Ohne Fotos weiter'; thumbs.innerHTML = ''; files.forEach((fl, i) => { const li = document.createElement('li'); li.innerHTML = fl.type.startsWith('image/') ? `<img alt="" src="${URL.createObjectURL(fl)}">` : `<span>PDF</span>`; const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Foto entfernen'); b.textContent = '×'; b.onclick = () => { files.splice(i, 1); render(); }; li.append(b); thumbs.append(li); }); };
   const add = async (list: FileList | null) => { for (const fl of [...(list || [])].slice(0, 8 - files.length)) files.push(await shrink(fl)); render(); inp.value = ''; };
   inp.addEventListener('change', () => add(inp.files));
   const drop = f.querySelector('.ow-drop') as HTMLElement;

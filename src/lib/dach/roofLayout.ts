@@ -1,0 +1,354 @@
+// Modulbelegung für Flach- und Schrägdächer auf Basis der Dachflächen-Geometrie (sonnendach.ch).
+// Flachdach: gewählte Teilflächen derselben Ebene (gleicher Gebäudeteil) als ein Dach, Randabstand 1 m zur Attika,
+// 0,5 m an Stufen zwischen Ebenen, Ost-West-Reihen mit Wartungsgängen.
+// Schrägdach: pro Dachebene (angrenzende Flächen gleicher Neigung und Ausrichtung zusammengefasst) Module parallel
+// zur Traufe, im Grundriss um die Dachneigung verkürzt.
+// Optional: Hindernismaske aus dem Luftbild (roofImage.ts) – Module halten dann einen Sicherheitsabstand zu
+// Kaminen, Dachfenstern, Lüftungen, Aufbauten usw. Ohne Maske: Hindernisse nur pauschal (LAYOUT.obstacleReserve).
+
+import { lv95ToWgs84, type RoofFace } from './roof';
+
+type Ring = [number, number][];
+type Rect = [number, number][]; // WGS84-Rechteck für die Karte
+
+/** Hindernis an einem LV95-Punkt? (true = dort kein Modul) */
+export type Blocked = (x: number, y: number) => boolean;
+
+export const LAYOUT = {
+  module: { long: 1.762, short: 1.134, wp: 480 }, // Standardmodul unserer Offerten 2026 (54 Zellen, 480–485 W; Masse in m)
+  tilt: 10, // Grad, Ost-West-Aufständerung auf Flachdächern
+  edge: 1.0, // m Abstand zur Attika / Dachkante (Flachdach)
+  innerEdge: 0.5, // m Abstand an Stufen zwischen zwei Dachebenen (Flachdach)
+  pitchedEdge: 0.3, // m Randabstand auf Schrägdächern
+  obstacleMargin: 0, // m zusätzlicher Abstand um erkannte Hindernisse (die Maske enthält Schatten und geschlossene Lücken bereits)
+  aisleEvery: 4, // Flachdach: nach so vielen Doppelreihen ein Wartungsgang
+  aisle: 0.6, // m
+  gap: 0.02, // m zwischen Modulen
+  cell: 0.25, // m Rasterauflösung
+  closeGaps: 1, // Zellen: Fugen bis 2 × 0,25 m zwischen Teilflächen derselben Ebene schliessen
+  eastWestFactor: 0.88, // Ost-West-Ertrag im Verhältnis zur sonnendach-Fläche (optimale Ausrichtung)
+  obstacleReserve: 0.8, // ohne Luftbild: 20 % weniger Module für Hindernisse und Vorschriften
+  obstacleReserveMasked: 0.9, // mit Luftbild-Hindernissen: nur noch 10 % für Unerkanntes (Statik, Vorschriften)
+  planeTolerance: { azimuth: 12, tilt: 5, touch: 0.6 }, // Schrägdach: Flächen gelten als eine Dachebene
+  maxCells: 400_000, // Schutz vor sehr grossen Hallen (Raster wird dann gröber)
+};
+
+const KWP_PER_MODULE = LAYOUT.module.wp / 1000;
+
+function pointInRing(px: number, py: number, ring: Ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/** Punkt in einer Fläche mit Löchern (gerade/ungerade über alle Ringe der Fläche). */
+const inPart = (px: number, py: number, rings: Ring[]) => rings.reduce((n, r) => n + (pointInRing(px, py, r) ? 1 : 0), 0) % 2 === 1;
+
+/** Richtung der längsten Kante – daran richten wir die Flachdach-Reihen aus. */
+function longestEdgeAngle(rings: Ring[]) {
+  let best = 0, ang = 0;
+  for (const r of rings) for (let i = 0; i < r.length - 1; i++) {
+    const dx = r[i + 1][0] - r[i][0], dy = r[i + 1][1] - r[i][1], len = Math.hypot(dx, dy);
+    if (len > best) { best = len; ang = Math.atan2(dy, dx); }
+  }
+  return ang;
+}
+
+/** 2D-Präfixsumme für schnelle Rechteck-Abfragen auf dem Raster. */
+function prefix(mask: Uint8Array, w: number, h: number) {
+  const P = new Int32Array((w + 1) * (h + 1));
+  for (let y = 0; y < h; y++) {
+    let row = 0;
+    for (let x = 0; x < w; x++) {
+      row += mask[y * w + x];
+      P[(y + 1) * (w + 1) + (x + 1)] = P[y * (w + 1) + (x + 1)] + row;
+    }
+  }
+  return (x0: number, y0: number, x1: number, y1: number) => { // Summe über [x0,x1) × [y0,y1), ausserhalb = 0
+    x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(w, x1); y1 = Math.min(h, y1);
+    if (x1 <= x0 || y1 <= y0) return 0;
+    return P[y1 * (w + 1) + x1] - P[y0 * (w + 1) + x1] - P[y1 * (w + 1) + x0] + P[y0 * (w + 1) + x0];
+  };
+}
+
+/** Morphologisches Schliessen (Dilatation, dann Erosion) mit Quadrat ±r – schliesst schmale Fugen. */
+function closeMask(m: Uint8Array, w: number, h: number, r: number) {
+  if (r <= 0) return m;
+  const s1 = prefix(m, w, h), dil = new Uint8Array(w * h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) dil[j * w + i] = s1(i - r, j - r, i + r + 1, j + r + 1) > 0 ? 1 : 0;
+  const s2 = prefix(dil, w, h), out = new Uint8Array(w * h), n = (2 * r + 1) ** 2;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) out[j * w + i] = s2(i - r, j - r, i + r + 1, j + r + 1) === n ? 1 : 0;
+  // nie Zellen wegnehmen, die vorher Dach waren
+  for (let k = 0; k < out.length; k++) out[k] |= m[k];
+  return out;
+}
+
+/** Teilfläche für die Belegung: Ringe einer Dachfläche (mit Löchern), group = Dachebene. */
+export interface LayoutPart { rings: Ring[]; group?: number }
+interface Unit { len: number; depth: number; split: number } // Masse im Grundriss, split = Module pro Einheit (quer)
+interface GridResult { modules: Rect[]; count: number; usableArea: number; blockedArea: number }
+interface GridOpts { aisle?: { every: number; width: number }; blocked?: Blocked; margin?: number; innerEdge?: number }
+
+/**
+ * Setzt Moduleinheiten in einem um `angle` gedrehten Raster auf die Fläche (Vereinigung aller Teilflächen).
+ * Reihen laufen entlang u (Achse der Winkelrichtung), Tiefe entlang v.
+ * Randabstand `edge` zum Aussenrand der Vereinigung, `innerEdge` an Grenzen zwischen verschiedenen Gruppen (Ebenen),
+ * `margin` um Zellen, die `blocked` als Hindernis meldet.
+ */
+function gridLayout(parts: LayoutPart[], angle: number, edge: number, units: Unit[], opts: GridOpts = {}): GridResult {
+  const empty = { modules: [], count: 0, usableArea: 0, blockedArea: 0 };
+  const first = parts.find((p) => p.rings.length && p.rings[0].length);
+  if (!first) return empty;
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  const [ox, oy] = first.rings[0][0];
+  const toUV = ([x, y]: [number, number]): [number, number] => [(x - ox) * cos + (y - oy) * sin, -(x - ox) * sin + (y - oy) * cos];
+  const toXY = (u: number, v: number): [number, number] => [ox + u * cos - v * sin, oy + u * sin + v * cos];
+  const uvParts = parts.map((p) => ({ rings: p.rings.map((r) => r.map(toUV)), group: p.group ?? 0 }));
+
+  let umin = Infinity, vmin = Infinity, umax = -Infinity, vmax = -Infinity;
+  for (const p of uvParts) for (const r of p.rings) for (const [u, v] of r) { umin = Math.min(umin, u); vmin = Math.min(vmin, v); umax = Math.max(umax, u); vmax = Math.max(vmax, v); }
+  let cell = LAYOUT.cell;
+  while (((umax - umin) / cell) * ((vmax - vmin) / cell) > LAYOUT.maxCells) cell *= 1.5;
+  const pad = 2; // Rand, damit Schliessen/Erosion am Rasterrand korrekt arbeiten
+  umin -= pad * cell; vmin -= pad * cell;
+  const w = Math.ceil((umax - umin) / cell) + 1 + pad, h = Math.ceil((vmax - vmin) / cell) + 1 + pad;
+
+  // 1. Fläche rastern, je Ebene eine Maske; schmale Fugen zwischen Teilflächen derselben Ebene schliessen
+  const groups = [...new Set(uvParts.map((p) => p.group))];
+  const gMasks = groups.map((g) => {
+    const m = new Uint8Array(w * h);
+    const mine = uvParts.filter((p) => p.group === g);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const u = umin + (i + 0.5) * cell, v = vmin + (j + 0.5) * cell;
+      if (mine.some((p) => inPart(u, v, p.rings))) m[j * w + i] = 1;
+    }
+    return closeMask(m, w, h, LAYOUT.closeGaps);
+  });
+  const inside = new Uint8Array(w * h);
+  const cellGroup = new Int16Array(w * h).fill(-1);
+  for (let gi = 0; gi < groups.length; gi++) {
+    const m = gMasks[gi];
+    for (let k = 0; k < m.length; k++) if (m[k] && cellGroup[k] < 0) { inside[k] = 1; cellGroup[k] = gi; }
+  }
+  // Fugen zwischen Ebenen gehören zu keiner Ebene → eine Zelle ist Dach, wenn sie in irgendeiner Ebene liegt
+  // 2. Hindernisse aus dem Luftbild (Zellmittelpunkt in LV95 prüfen)
+  const blocked = new Uint8Array(w * h);
+  let blockedCells = 0;
+  if (opts.blocked) {
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      if (!inside[j * w + i]) continue;
+      const [x, y] = toXY(umin + (i + 0.5) * cell, vmin + (j + 0.5) * cell);
+      if (opts.blocked(x, y)) { blocked[j * w + i] = 1; blockedCells++; }
+    }
+  }
+  // 3. Nutzbare Zellen: Umgebung ± edge ganz auf dem Dach, ± innerEdge in derselben Ebene, ± margin hindernisfrei
+  const k = Math.max(0, Math.round(edge / cell));
+  const ki = Math.min(k, Math.max(0, Math.round((opts.innerEdge ?? LAYOUT.innerEdge) / cell)));
+  const kb = Math.max(0, Math.ceil((opts.margin ?? LAYOUT.obstacleMargin) / cell));
+  const sumIn = prefix(inside, w, h);
+  const sumG = groups.length > 1 ? gMasks.map((m, gi) => {
+    const own = new Uint8Array(w * h);
+    for (let q = 0; q < own.length; q++) own[q] = cellGroup[q] === gi ? 1 : 0;
+    return prefix(own, w, h);
+  }) : null;
+  const sumB = blockedCells ? prefix(blocked, w, h) : null;
+  const usable = new Uint8Array(w * h);
+  let usableCells = 0;
+  const n = (2 * k + 1) ** 2, ni = (2 * ki + 1) ** 2;
+  for (let j = k; j < h - k; j++) for (let i = k; i < w - k; i++) {
+    const q = j * w + i;
+    if (!inside[q] || sumIn(i - k, j - k, i + k + 1, j + k + 1) !== n) continue;
+    if (sumG && (cellGroup[q] < 0 || sumG[cellGroup[q]](i - ki, j - ki, i + ki + 1, j + ki + 1) !== ni)) continue;
+    if (sumB && sumB(i - kb, j - kb, i + kb + 1, j + kb + 1) > 0) continue;
+    usable[q] = 1; usableCells++;
+  }
+
+  // 4. Module auf einem streng regelmässigen Gitter: ein gemeinsamer Ursprung und eine feste Teilung pro Fläche
+  //    (Ost-West-Doppelreihen mit Wartungsgang alle n Reihen). Das Raster entscheidet nur, WELCHE Gitterplätze frei sind;
+  //    die Modulecken werden analytisch berechnet (Ursprung + i · Teilung · u + j · Teilung · v), nie aus Rasterzellen.
+  const aisle = opts.aisle;
+  const sumUse = prefix(usable, w, h);
+  type Slot = { l: number; d: number }; // Gitterplatz in Zellen-Einheiten (nicht gerundet)
+  const place = (unit: Unit, alongU: boolean, l0: number, d0: number) => {
+    const out: Slot[] = [];
+    const L = alongU ? w : h, D = alongU ? h : w;
+    const lenC = unit.len / cell, depC = unit.depth / cell, aisleC = aisle ? aisle.width / cell : 0;
+    for (let row = 0, d = d0; d + depC <= D; row++) {
+      for (let l = l0; l + lenC <= L; l += lenC) {
+        const [i0, j0, i1, j1] = alongU
+          ? [Math.floor(l), Math.floor(d), Math.ceil(l + lenC), Math.ceil(d + depC)]
+          : [Math.floor(d), Math.floor(l), Math.ceil(d + depC), Math.ceil(l + lenC)];
+        if (i1 <= w && j1 <= h && sumUse(i0, j0, i1, j1) === (i1 - i0) * (j1 - j0)) out.push({ l, d });
+      }
+      d += depC + (aisle && (row + 1) % aisle.every === 0 ? aisleC : 0);
+    }
+    return out;
+  };
+  // Varianten: Format, Reihenrichtung und gemeinsamer Gitterursprung (je Fläche ein Ursprung, keine Versätze pro Reihe)
+  let best: { unit: Unit; alongU: boolean; slots: Slot[] } = { unit: units[0], alongU: true, slots: [] };
+  const offs = [0, 0.25, 0.5, 0.75];
+  for (const unit of units) for (const alongU of [true, false]) for (const fl of offs) for (const fd of offs) {
+    const slots = place(unit, alongU, (fl * unit.len) / cell, (fd * unit.depth) / cell);
+    if (slots.length * unit.split > best.slots.length * best.unit.split) best = { unit, alongU, slots };
+  }
+  // Modulrechtecke analytisch (Modulmass ohne Fuge, Teilung = Modul + Fuge)
+  const rects: [number, number, number, number][] = [];
+  const { unit, alongU } = best, g2 = LAYOUT.gap / 2, part = unit.depth / unit.split;
+  for (const { l, d } of best.slots) for (let m = 0; m < unit.split; m++) {
+    const along0 = l * cell, across0 = d * cell + m * part;
+    const [a0, a1] = [along0 + g2, along0 + unit.len - g2], [c0, c1] = [across0 + g2, across0 + part - g2];
+    rects.push(alongU ? [umin + a0, vmin + c0, umin + a1, vmin + c1] : [umin + c0, vmin + a0, umin + c1, vmin + a1]);
+  }
+  return {
+    modules: rects.map(([u0, v0, u1, v1]) => [toXY(u0, v0), toXY(u1, v0), toXY(u1, v1), toXY(u0, v1), toXY(u0, v0)].map(([x, y]) => lv95ToWgs84(x, y))),
+    count: rects.length,
+    usableArea: usableCells * cell * cell,
+    blockedArea: blockedCells * cell * cell,
+  };
+}
+
+const toParts = (input: Ring[] | LayoutPart[]): LayoutPart[] =>
+  (input as any[]).map((p) => (Array.isArray(p) ? { rings: [p as Ring], group: 0 } : (p as LayoutPart)));
+
+export interface FlatLayout {
+  modules: Rect[];
+  count: number; countLow: number;
+  kwp: number; kwpLow: number;
+  roofArea: number; usableArea: number; blockedArea: number;
+}
+
+export interface LayoutOpts { blocked?: Blocked; imageShift?: [number, number] }
+
+/**
+ * Flachdach: Ost-West-Doppelreihen (je ein Modul nach Osten und Westen) mit Wartungsgängen.
+ * `input`: einfache Ringe (alle eine Ebene) oder Teilflächen mit Ebene (group) – an Ebenengrenzen 0,5 m Abstand.
+ */
+export function layoutFlat(input: Ring[] | LayoutPart[], roofArea: number, opts: LayoutOpts = {}): FlatLayout {
+  const parts = toParts(input);
+  // Ost-West: je Doppelreihe ein Modul nach Osten und eines nach Westen, über die lange Seite um 10° geneigt
+  // → Grundriss je Modul cos(10°) · 1,762 × 1,134 m (keine Verkürzung der Breite)
+  const proj = LAYOUT.module.long * Math.cos((LAYOUT.tilt * Math.PI) / 180);
+  const unit = { len: LAYOUT.module.short + LAYOUT.gap, depth: 2 * proj + LAYOUT.gap, split: 2 };
+  const ang = longestEdgeAngle(parts.flatMap((p) => p.rings));
+  const run = (a: number) => gridLayout(parts, a, LAYOUT.edge, [unit], { aisle: { every: LAYOUT.aisleEvery, width: LAYOUT.aisle }, blocked: opts.blocked });
+  let g = run(ang);
+  if (opts.blocked) { const g2 = run(ang + Math.PI / 2); if (g2.count > g.count) g = g2; } // mit Hindernissen passt quer manchmal besser
+  const reserve = opts.blocked ? LAYOUT.obstacleReserveMasked : LAYOUT.obstacleReserve;
+  const countLow = Math.floor(g.count * reserve);
+  return {
+    modules: g.modules, count: g.count, countLow, kwp: g.count * KWP_PER_MODULE, kwpLow: countLow * KWP_PER_MODULE,
+    roofArea, usableArea: g.usableArea, blockedArea: g.blockedArea,
+  };
+}
+
+/** Schrägdach: Module dachparallel, Reihen parallel zur Traufe; Hoch- oder Querformat je nach mehr Modulen. */
+export function layoutPitched(face: Pick<RoofFace, 'rings' | 'ausrichtung' | 'neigung'> & { parts?: LayoutPart[] }, opts: LayoutOpts = {}) {
+  // sonnendach: Ausrichtung 0 = Süd, +90 = West, -90 = Ost. Traufe steht quer zur Fallrichtung.
+  const angle = (-face.ausrichtung * Math.PI) / 180;
+  const foreshort = Math.cos((face.neigung * Math.PI) / 180); // Grundriss-Verkürzung in Fallrichtung
+  const { long, short } = LAYOUT.module, gap = LAYOUT.gap;
+  const portrait = { len: short + gap, depth: long * foreshort + gap, split: 1 };
+  const landscape = { len: long + gap, depth: short * foreshort + gap, split: 1 };
+  const parts = face.parts ?? [{ rings: face.rings, group: 0 }];
+  return gridLayout(parts, angle, LAYOUT.pitchedEdge, [portrait, landscape], { blocked: opts.blocked });
+}
+
+// ---------- Dachebenen ----------
+
+function distPointSeg(px: number, py: number, [ax, ay]: [number, number], [bx, by]: [number, number]) {
+  const dx = bx - ax, dy = by - ay;
+  const t = dx || dy ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy))) : 0;
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+/** Berühren sich zwei Flächen (ein Eckpunkt liegt höchstens tol vom Rand der anderen entfernt)? */
+export function touches(a: Ring[], b: Ring[], tol: number) {
+  const near = (p: [number, number], rings: Ring[]) => rings.some((r) => r.some((q, i) => i > 0 && distPointSeg(p[0], p[1], r[i - 1], q) <= tol));
+  return a.some((r) => r.some((p) => near(p, b))) || b.some((r) => r.some((p) => near(p, a)));
+}
+
+/** Schrägdach: angrenzende Flächen mit gleicher Neigung und Ausrichtung zu einer Dachebene zusammenfassen. */
+export function pitchedPlanes<F extends Pick<RoofFace, 'rings' | 'ausrichtung' | 'neigung' | 'flaeche'>>(faces: F[]): F[][] {
+  const T = LAYOUT.planeTolerance;
+  const parent = faces.map((_, i) => i);
+  const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  for (let i = 0; i < faces.length; i++) for (let j = i + 1; j < faces.length; j++) {
+    const a = faces[i], b = faces[j];
+    const dAz = Math.abs((((a.ausrichtung - b.ausrichtung) % 360) + 540) % 360 - 180);
+    if (dAz > T.azimuth || Math.abs(a.neigung - b.neigung) > T.tilt) continue;
+    if (touches(a.rings, b.rings, T.touch)) parent[find(i)] = find(j);
+  }
+  const out = new Map<number, F[]>();
+  faces.forEach((f, i) => { const r = find(i); out.set(r, [...(out.get(r) ?? []), f]); });
+  return [...out.values()];
+}
+
+// ---------- Gesamtauswertung für die gewählten Dachflächen ----------
+
+export interface RoofSummary {
+  count: number; flatCount: number; pitchedCount: number;
+  roofArea: number; // m² Dachfläche laut Bund (gewählte Flächen)
+  usableArea: number; // m² nutzbar nach Randabständen und Hindernissen
+  blockedArea: number; // m² als Hindernis erkannt (Luftbild), 0 ohne Maske
+  modules: number; modulesLow: number;
+  kwp: number; kwpLow: number; // wahrscheinlich / konservativ
+  kwh: number; kwhLow: number;
+  yieldPerKwp: number;
+  moduleRects: Rect[]; // alle Module für die Karte
+  layout: FlatLayout | null;
+  masked: boolean; // Hindernisse aus dem Luftbild berücksichtigt
+  imageShift: [number, number]; // m – Lage des Dachs im Luftbild relativ zum Polygon (nur zum Zeichnen)
+}
+
+export function summarizeRoof(faces: RoofFace[], selected: Set<string>, opts: LayoutOpts = {}): RoofSummary {
+  const sel = faces.filter((f) => selected.has(f.id));
+  const flat = sel.filter((f) => f.flat), pitched = sel.filter((f) => !f.flat);
+
+  // Flachdach: alle gewählten Teilflächen gemeinsam belegen; Gebäudeteile (building_id) = Ebenen
+  const levels = [...new Set(flat.map((f) => f.building))];
+  const layout = flat.length
+    ? layoutFlat(flat.map((f) => ({ rings: f.rings, group: levels.indexOf(f.building) })), flat.reduce((s, f) => s + f.flaeche, 0), opts)
+    : null;
+  const flatSpecific = flat.length
+    ? (flat.reduce((s, f) => s + f.specific * f.flaeche, 0) / flat.reduce((s, f) => s + f.flaeche, 0)) * LAYOUT.eastWestFactor
+    : 0;
+
+  // Schrägdach: jede Dachebene einzeln (eigene Neigung und Ausrichtung), Teilflächen derselben Ebene vereint
+  let pModules = 0, pKwh = 0, pUsable = 0, pBlocked = 0;
+  const rects: Rect[] = [...(layout?.modules ?? [])];
+  for (const plane of pitchedPlanes(pitched)) {
+    const main = plane.reduce((a, b) => (b.flaeche > a.flaeche ? b : a));
+    const area = plane.reduce((s, f) => s + f.flaeche, 0);
+    const specific = plane.reduce((s, f) => s + f.specific * f.flaeche, 0) / (area || 1);
+    const g = layoutPitched({ rings: main.rings, ausrichtung: main.ausrichtung, neigung: main.neigung, parts: plane.map((f) => ({ rings: f.rings, group: 0 })) }, opts);
+    pModules += g.count;
+    pKwh += g.count * KWP_PER_MODULE * specific;
+    const slope = 1 / Math.cos((main.neigung * Math.PI) / 180); // geneigte Fläche statt Grundriss
+    pUsable += g.usableArea * slope;
+    pBlocked += g.blockedArea * slope;
+    rects.push(...g.modules);
+  }
+  const pKwp = pModules * KWP_PER_MODULE;
+  const R = opts.blocked ? LAYOUT.obstacleReserveMasked : LAYOUT.obstacleReserve;
+
+  const kwp = (layout?.kwp ?? 0) + pKwp;
+  const kwh = (layout?.kwp ?? 0) * flatSpecific + pKwh;
+  return {
+    count: sel.length, flatCount: flat.length, pitchedCount: pitched.length,
+    roofArea: sel.reduce((s, f) => s + f.flaeche, 0),
+    usableArea: (layout?.usableArea ?? 0) + pUsable,
+    blockedArea: (layout?.blockedArea ?? 0) + pBlocked,
+    modules: (layout?.count ?? 0) + pModules,
+    modulesLow: (layout?.countLow ?? 0) + Math.floor(pModules * R),
+    kwp, kwpLow: (layout?.kwpLow ?? 0) + pKwp * R,
+    kwh, kwhLow: (layout?.kwpLow ?? 0) * flatSpecific + pKwh * R,
+    yieldPerKwp: kwp ? kwh / kwp : 0,
+    moduleRects: rects,
+    layout,
+    masked: !!opts.blocked,
+    imageShift: opts.imageShift ?? [0, 0],
+  };
+}

@@ -1,5 +1,6 @@
 ---
-// Adresse eingeben → Daten des Bundes (sonnendach.ch, BFE) → Potenzial des Dachs.
+// Adresse eingeben → Dachflächen (sonnendach.ch), Modulbelegung und Luftbild → Potenzial des Dachs.
+import 'leaflet/dist/leaflet.css';
 ---
 <div class="sc" data-sc>
   <form class="sc-form" role="search" data-sc-form>
@@ -14,13 +15,14 @@
   <div class="sc-res" data-sc-res hidden aria-live="polite"></div>
 </div>
 <script>
+  import { sucheAdresse, planeDach, pruefeLuftbild, karte, hindernisM2, type Treffer, type Plan } from '../lib/dach/planer';
   const root = document.querySelector('[data-sc]') as HTMLElement;
   const form = root.querySelector('[data-sc-form]') as HTMLFormElement;
   const q = root.querySelector('#sc-q') as HTMLInputElement;
   const list = root.querySelector('#sc-list') as HTMLUListElement;
   const res = root.querySelector('[data-sc-res]') as HTMLElement;
   const API = 'https://api3.geo.admin.ch/rest/services/api';
-  type Hit = { label: string; x: number; y: number };
+  type Hit = Treffer;
   let hits: Hit[] = [], active = -1, t: number | undefined, ctrl: AbortController | undefined;
   const strip = (s: string) => s.replace(/<[^>]+>/g, '');
   const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -28,10 +30,7 @@
 
   async function search(text: string) {
     ctrl?.abort(); ctrl = new AbortController();
-    const u = `${API}/SearchServer?type=locations&origins=address&limit=6&sr=2056&searchText=${encodeURIComponent(text)}`;
-    const r = await fetch(u, { signal: ctrl.signal }); const d = await r.json();
-    // SearchServer liefert x = Nord, y = Ost (LV95)
-    hits = (d.results || []).map((h: any) => ({ label: strip(h.attrs.label), x: h.attrs.y, y: h.attrs.x }));
+    hits = await sucheAdresse(text, ctrl.signal);
     active = -1; render();
   }
   function render() {
@@ -65,41 +64,44 @@
       requestAnimationFrame(tick);
     });
   }
-  function fail() { show(`<p class="sc-msg">Die Dachdaten des Bundes sind gerade nicht erreichbar. <a href="/solarrechner/">Zum Solarrechner</a> oder <a href="/offerte/">direkt eine Beratung anfragen</a>.</p>`); }
+  function fail() { show(`<p class="sc-msg">Die Dachdaten des Bundes konnten gerade nicht geladen werden. Bitte versuchen Sie es in einem Moment nochmals, <a href="/solarrechner/">rechnen Sie ohne Adresse</a> oder <a href="/offerte/?leistung=photovoltaik">fragen Sie direkt eine Beratung an</a>.</p>`); }
 
+  let laufend: Plan | null = null;
   async function pick(h: Hit) {
     q.value = h.label; hits = []; render();
-    show('<div class="sc-load"><span></span>Dach wird mit den Daten von sonnendach.ch analysiert …</div>');
+    show('<div class="sc-load"><span></span>Dach wird geladen und mit Modulen belegt …</div>');
     try {
-      const id = `${API}/MapServer/identify?geometryType=esriGeometryPoint&geometry=${h.x},${h.y}&sr=2056&layers=all:ch.bfe.solarenergie-eignung-daecher&tolerance=6&mapExtent=${h.x - 50},${h.y - 50},${h.x + 50},${h.y + 50}&imageDisplay=100,100,96&returnGeometry=false`;
-      const d = await (await fetch(id)).json();
-      const b = (d.results || []).find((r: any) => r.attributes?.building_id)?.attributes?.building_id;
-      if (!b) return show(`<p class="sc-msg">Für dieses Gebäude gibt es noch keine Dachdaten. Wir schauen es uns gern vor Ort an – kostenlos. <a href="/offerte/?leistung=photovoltaik">Erstberatung anfragen</a></p>`);
-      const f = await (await fetch(`${API}/MapServer/find?layer=ch.bfe.solarenergie-eignung-daecher&searchField=building_id&searchText=${b}&contains=false&returnGeometry=false`)).json();
-      const roofs = (f.results || []).map((r: any) => r.attributes).filter((a: any) => a.building_id === b);
-      const good = roofs.filter((a: any) => a.klasse >= 3 && a.flaeche >= 8);
-      const use = good.length ? good : roofs;
-      const area = use.reduce((s: number, a: any) => s + a.flaeche, 0);
-      // Annahmen: 70 % der Fläche belegbar, 0.215 kWp/m² Modulfläche, Performance Ratio 0.82
-      const kwp = area * 0.7 * 0.215;
-      const kwh = use.reduce((s: number, a: any) => s + a.flaeche * 0.7 * 0.215 * a.mstrahlung * 0.82, 0);
-      const best = Math.max(...roofs.map((a: any) => a.klasse));
+      const p = await planeDach(h); laufend = p;
+      if (!p) return show(`<p class="sc-msg">Für dieses Gebäude gibt es noch keine Dachdaten des Bundes. Wir schauen es uns gern vor Ort an, kostenlos. <a href="/offerte/?leistung=photovoltaik">Erstberatung anfragen</a></p>`);
+      const own = p.roof.faces.filter((f) => f.ownBuilding);
+      const best = Math.max(...own.map((f) => f.klasse));
       const word = ['', 'wenig', 'mässig', 'gut', 'sehr gut', 'hervorragend'][best] || 'teilweise';
-      const data = { adresse: h.label, x: h.x, y: h.y, building: b, kwp: Math.round(kwp * 10) / 10, kwh: Math.round(kwh), flaeche: Math.round(area), klasse: best };
-      try { sessionStorage.setItem('halora-dach', JSON.stringify(data)); } catch {}
-      const qs = `adresse=${encodeURIComponent(h.label)}&kwp=${data.kwp}&kwh=${data.kwh}`;
+      const s = p.sum;
+      const qs = `adresse=${encodeURIComponent(h.label)}`;
       show(`
         <div class="sc-card">
+          <div class="sc-map" data-sc-map></div>
           <p class="sc-addr">${esc(h.label)}</p>
           <p class="sc-verdict">Ihr Dach ist <b>${word}</b> für Solarstrom geeignet.</p>
           <div class="sc-grid">
-            <div><span>Mögliche Anlagenleistung</span><b>${kwp >= 1 ? '≈ <i data-to="' + Math.round(kwp) + '">' + fmt(Math.round(kwp)) + '</i> kWp' : '–'}</b></div>
-            <div><span>Geschätzter Jahresertrag</span><b>≈ <i data-to="${Math.round(kwh / 100) * 100}">${fmt(Math.round(kwh / 100) * 100)}</i> kWh</b></div>
+            <div><span>Platz für</span><b><i data-k="mod">${fmt(s.modules)}</i> Module</b></div>
+            <div><span>Leistung</span><b>≈ <i data-k="kwp">${fmt(Math.round(s.kwp))}</i> kWp</b></div>
+            <div><span>Solarstrom pro Jahr</span><b>≈ <i data-k="kwh">${fmt(Math.round(s.kwh / 100) * 100)}</i> kWh</b></div>
           </div>
-          <p class="sc-q">Wie viel davon nutzen Sie selbst – und was sparen Sie?</p>
-          <div class="sc-cta"><a class="btn btn-dark" href="/solarrechner/?${qs}">Meine Ersparnis berechnen</a><a class="btn btn-line" href="/offerte/?leistung=photovoltaik&${qs}">Kostenlose Beratung</a></div>
-          <p class="sc-note">Erste, unverbindliche Schätzung aus den Dachdaten des Bundes (sonnendach.ch, BFE): ${use.length} ${use.length === 1 ? 'Dachfläche' : 'Dachflächen'}, ${fmt(area)} m². Nutzbare Fläche, Statik und Verschattung prüfen wir bei Ihnen vor Ort.</p>
+          <p class="sc-q">Was kostet das, und was bringt es Ihnen?</p>
+          <div class="sc-cta"><a class="btn btn-dark" href="/solarrechner/?${qs}">Kosten und Ertrag berechnen</a><a class="btn btn-line" href="/offerte/?leistung=photovoltaik&${qs}&kwp=${Math.round(s.kwp * 10) / 10}&kwh=${Math.round(s.kwh)}">Kostenlose Beratung</a></div>
+          <p class="sc-note" data-sc-note>Luftbild wird auf Kamine und Dachfenster geprüft …</p>
         </div>`);
+      const save = () => { try { sessionStorage.setItem('halora-dach', JSON.stringify({ adresse: h.label, kwp: Math.round(p.sum.kwp * 10) / 10, kwh: Math.round(p.sum.kwh), module: p.sum.modules })); } catch {} };
+      save();
+      const k = await karte(res.querySelector('[data-sc-map]') as HTMLElement, p, () => {}, { interaktiv: false });
+      await pruefeLuftbild(p);
+      if (laufend !== p) return;
+      k.zeichne(); save();
+      const set = (key: string, v: number) => { const el = res.querySelector(`[data-k="${key}"]`); if (el) el.textContent = fmt(v); };
+      set('mod', p.sum.modules); set('kwp', Math.round(p.sum.kwp)); set('kwh', Math.round(p.sum.kwh / 100) * 100);
+      const m2 = hindernisM2(p);
+      (res.querySelector('[data-sc-note]') as HTMLElement).textContent = `Erste Schätzung aus den Dachdaten des Bundes (sonnendach.ch) und dem Luftbild von swisstopo${m2 >= 0.5 ? `, ${fmt(m2)} m² Hindernisse frei gelassen` : ''}. Statik, Leitungsweg und Verschattung prüfen wir bei Ihnen vor Ort.`;
     } catch { fail(); }
   }
 </script>
@@ -121,11 +123,13 @@
 .sc-load{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:15px}
 .sc-load span{width:18px;height:18px;border-radius:50%;border:2.5px solid var(--soft2);border-top-color:var(--gold);animation:scspin .8s linear infinite}
 @keyframes scspin{to{transform:rotate(360deg)}}
+.sc-map{height:220px;border-radius:16px;overflow:hidden;background:#d9d9d9;margin-bottom:16px}
+.sc-map .leaflet-control-attribution{font-size:9px}
 .sc-addr{font-size:14px;color:var(--mut);margin-bottom:4px}
 .sc-verdict{font:500 22px/1.25 var(--f-h);letter-spacing:-.01em;margin-bottom:14px}
 .sc-verdict b{font-weight:500;box-shadow:inset 0 -.32em 0 var(--gold-l)}
 .sc-q{font-weight:600;font-size:15.5px;margin:16px 0 10px}
-.sc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .sc-grid div{background:var(--soft);border-radius:14px;padding:12px 14px}
 .sc-grid span{display:block;font-size:13px;color:var(--mut)}
 .sc-grid i{font-style:normal;font-variant-numeric:tabular-nums}
@@ -133,5 +137,6 @@
 .sc-note{font-size:13.5px;color:var(--mut);margin-top:14px;line-height:1.5}
 .sc-cta{display:flex;gap:10px;flex-wrap:wrap}
 .sc-cta .btn{min-height:48px;font-size:15px}
-@media (max-width:560px){.sc-row{flex-wrap:wrap;border-radius:18px;padding:6px}.sc-pin{display:none}.sc-row input{padding:10px 12px}.sc-go{width:100%}}
+.sc-grid b{font-size:clamp(17px,1.8vw,21px)}
+@media (max-width:560px){.sc-grid{grid-template-columns:1fr 1fr}.sc-grid div:last-child{grid-column:1/-1}.sc-row{flex-wrap:wrap;border-radius:18px;padding:6px}.sc-pin{display:none}.sc-row input{padding:10px 12px}.sc-go{width:100%}}
 </style>
