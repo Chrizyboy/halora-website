@@ -1,0 +1,72 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/sec/PageHero.astro';
+import FoerderCheck from '../../components/FoerderCheck.astro';
+import Icon from '../../components/Icon.astro';
+import Faq from '../../components/sec/Faq.astro';
+import Cta from '../../components/sec/Cta.astro';
+import Sticky from '../../components/sec/Sticky.astro';
+
+const arten = [
+  { i: 'pv', t: 'Solaranlage', wer: 'Bund (Pronovo)', was: 'Einmalvergütung: rund CHF 360 pro kWp bei Aufdach-Anlagen, rund CHF 400 pro kWp bei Indach-Anlagen (bis 30 kWp). Grössere Anlagen nach Staffel.', wann: 'Gesuch nach der Inbetriebnahme', link: { href: 'https://pronovo.ch', t: 'pronovo.ch' } },
+  { i: 'wp', t: 'Heizungsersatz', wer: 'Kanton und Gemeinde', was: 'Beiträge für den Ersatz von Öl-, Gas- und Elektroheizungen durch eine Wärmepumpe. Höhe je nach Kanton, Leistung und Wärmepumpen-Typ.', wann: 'Gesuch meist vor Baubeginn', link: { href: 'https://www.dasgebaeudeprogramm.ch', t: 'dasgebaeudeprogramm.ch' } },
+  { i: 'dach', t: 'Wärmedämmung', wer: 'Kanton (Gebäudeprogramm)', was: 'Beiträge pro Quadratmeter gedämmter Fläche für Dach, Fassade und Estrichboden – abhängig vom erreichten Dämmwert.', wann: 'Gesuch vor Baubeginn', link: { href: 'https://www.dasgebaeudeprogramm.ch', t: 'dasgebaeudeprogramm.ch' } },
+  { i: 'netz', t: 'Gemeinde und Energieversorger', wer: 'Lokal', was: 'Viele Gemeinden und Elektrizitätswerke haben eigene Programme, etwa für Speicher, Ladestationen oder Beratungen.', wann: 'je nach Programm', link: { href: 'https://www.energiefranken.ch', t: 'energiefranken.ch' } },
+  { i: 'check', t: 'Steuerabzug', wer: 'Bund und Kanton', was: 'Investitionen, die in bestehenden Gebäuden Energie sparen, sind in den meisten Kantonen vom steuerbaren Einkommen abziehbar – teils verteilt auf mehrere Jahre.', wann: 'mit der Steuererklärung', link: null },
+];
+
+const faq = [
+  { q: 'Muss ich die Förderung selbst beantragen?', a: 'Nein. Wir prüfen, welche Programme für Ihre Adresse gelten, rechnen die Beiträge in die Offerte ein und reichen die Gesuche für Sie ein. Sie unterschreiben nur.' },
+  { q: 'Warum ist der Zeitpunkt so wichtig?', a: 'Viele kantonale Programme zahlen nur, wenn das Gesuch vor Baubeginn bewilligt ist. Wer zu früh bestellt oder beginnt, kann den Beitrag verlieren. Darum planen wir die Gesuche fest im Ablauf ein.' },
+  { q: 'Sind die Beträge garantiert?', a: 'Nein, Förderprogramme können sich ändern und haben teils begrenzte Budgets. Verbindlich ist die Zusage der Förderstelle. Wir sagen Ihnen offen, was gesichert ist und was nicht.' },
+  { q: 'Gehört die Einmalvergütung mir?', a: 'Ja. Die Einmalvergütung von Pronovo wird an die Eigentümerin oder den Eigentümer der Anlage ausbezahlt.' },
+];
+---
+<Base title="Förderung für Solaranlage, Wärmepumpe und Dämmung | Halora" description="Welche Förderbeiträge gibt es für Solaranlagen, Wärmepumpen und Dämmung in der Schweiz? Übersicht über Bund, Kantone, Gemeinden und Steuerabzug. Halora reicht die Gesuche für Sie ein.">
+  <PageHero kicker="Förderung" title='Geld, das Ihnen<br /><span class="u">zusteht.</span>' lead="Bund, Kantone und Gemeinden unterstützen Solaranlagen, Wärmepumpen und Dämmungen. Wir finden heraus, was für Ihr Gebäude gilt, und kümmern uns um die Gesuche." trust={['Prüfung für Ihre Adresse', 'Gesuche inklusive', 'Beiträge in der Offerte']}>
+    <div slot="side" class="foe-panel"><FoerderCheck /></div>
+  </PageHero>
+
+  <section class="fa">
+    <div class="wrap">
+      <div class="sec-h reveal">
+        <p class="kicker">Übersicht</p>
+        <h2>Wer was bezahlt.</h2>
+        <p class="lead">Die wichtigsten Förderstellen auf einen Blick. Die genauen Beträge hängen von Kanton, Gemeinde und Projekt ab – wir klären sie für Sie verbindlich ab.</p>
+      </div>
+      <ul class="fa-list">
+        {arten.map((a) => (
+          <li class="reveal">
+            <span class="fa-ic"><Icon name={a.i} size={30} /></span>
+            <div class="fa-t"><h3>{a.t}</h3><span>{a.wer}</span></div>
+            <p>{a.was}</p>
+            <div class="fa-w"><b>{a.wann}</b>{a.link && <a href={a.link.href} target="_blank" rel="noopener">{a.link.t} ↗</a>}</div>
+          </li>
+        ))}
+      </ul>
+      <p class="fa-note reveal">Stand Dezember 2026. Förderprogramme ändern sich regelmässig. Massgebend sind die Bedingungen der jeweiligen Förderstelle.</p>
+    </div>
+  </section>
+
+  <section class="dark fz">
+    <div class="wrap fz-in">
+      <div class="reveal">
+        <p class="kicker">Wichtig</p>
+        <h2>Erst das Gesuch,<br />dann der Bau.</h2>
+      </div>
+      <div class="reveal">
+        <p class="lead">Viele Kantone zahlen nur, wenn das Gesuch vor Baubeginn eingereicht und bewilligt ist. Wer zu früh beginnt, verliert den Beitrag. Darum ist die Förderung bei uns fester Teil des Ablaufs – nicht etwas, woran man am Schluss denkt.</p>
+        <ol class="fz-steps">
+          <li><b>Prüfen</b><span>Welche Programme gelten für Ihre Adresse?</span></li>
+          <li><b>Einrechnen</b><span>Die Beiträge stehen in Ihrer Offerte.</span></li>
+          <li><b>Einreichen</b><span>Wir stellen die Gesuche – rechtzeitig.</span></li>
+          <li><b>Auszahlen</b><span>Nach Abschluss erhalten Sie das Geld.</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <Faq items={faq} title="Fragen zur<br />Förderung." />
+  <Cta title="Holen Sie heraus,<br />was Ihnen zusteht." lead="In der kostenlosen Erstberatung prüfen wir auch die Förderung für Ihr Gebäude." />
+  <Sticky />
+</Base>
