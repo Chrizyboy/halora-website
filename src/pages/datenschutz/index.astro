@@ -1,0 +1,43 @@
+---
+import Base from '../../layouts/Base.astro';
+import Legal from '../../components/sec/Legal.astro';
+import { firma } from '../../site';
+---
+<Base title="Datenschutzerklärung | Halora Energie AG" description="Wie die Halora Energie AG Personendaten auf dieser Website und bei Anfragen bearbeitet – nach dem Schweizer Datenschutzgesetz (DSG).">
+  <Legal title="Datenschutzerklärung" stand="Stand: Dezember 2026">
+    <p class="lg-entwurf">Entwurf – vor der Veröffentlichung juristisch prüfen lassen.</p>
+    <p>In dieser Datenschutzerklärung erklären wir, wie wir Personendaten bearbeiten, wenn Sie unsere Website besuchen, unsere Werkzeuge nutzen oder uns eine Anfrage senden. Massgebend ist das Schweizer Bundesgesetz über den Datenschutz (DSG).</p>
+
+    <h2>1. Verantwortliche Stelle</h2>
+    <p>{firma.name}, {firma.strasse}, {firma.plz} {firma.ort}<br />E-Mail: <a href={`mailto:${firma.mail}`}>{firma.mail}</a></p>
+    <p>Fragen zum Datenschutz richten Sie bitte an diese Adresse.</p>
+
+    <h2>2. Besuch der Website</h2>
+    <p>Beim Aufruf unserer Website speichert unser Hosting-Anbieter technische Angaben in Server-Protokollen: IP-Adresse, Datum und Uhrzeit, aufgerufene Seite, Browser und Betriebssystem. Diese Daten brauchen wir, um die Website sicher und stabil zu betreiben. Die Website wird in der Schweiz gehostet. Die Protokolle werden nach kurzer Zeit gelöscht.</p>
+    <p>Schriften und Grafiken laden wir von unserem eigenen Server, nicht von Drittanbietern.</p>
+
+    <h2>3. Anfragen, Offert-Assistent und Kontaktformular</h2>
+    <p>Wenn Sie uns eine Anfrage senden, bearbeiten wir die Angaben, die Sie uns geben: Name, E-Mail, Telefon, Adresse, Angaben zu Gebäude und Projekt, Nachricht und allenfalls Fotos oder Dokumente. Wir verwenden diese Daten, um Ihre Anfrage zu beantworten, einen Termin zu vereinbaren und eine Offerte zu erstellen.</p>
+    <p>Die Anfrage wird auf unserem Server gespeichert und per E-Mail an unser Postfach gesendet. Sie erhalten eine Bestätigung per E-Mail. Für E-Mails nutzen wir Microsoft 365 (Microsoft Ireland Operations Ltd.). Dabei können Daten in Rechenzentren in der EU oder in anderen Ländern bearbeitet werden; Microsoft verpflichtet sich vertraglich zu einem angemessenen Datenschutz.</p>
+    <p>Wir bewahren Anfragen so lange auf, wie es für die Bearbeitung und allfällige gesetzliche Aufbewahrungspflichten nötig ist. Kommt kein Auftrag zustande, löschen wir die Daten spätestens nach zwei Jahren.</p>
+
+    <h2>4. Dach-Check, Förder-Check und Solarrechner</h2>
+    <p>Wenn Sie im Dach-Check eine Adresse oder im Förder-Check eine Postleitzahl eingeben, fragt Ihr Browser diese direkt bei den Geodiensten des Bundes ab (api3.geo.admin.ch, betrieben vom Bundesamt für Landestopografie swisstopo). Dabei werden die Eingabe und Ihre IP-Adresse an diesen Dienst übermittelt. Wir selbst speichern diese Eingaben nicht, solange Sie keine Anfrage senden. Das Ergebnis wird nur in Ihrem Browser zwischengespeichert, damit Sie es in die Anfrage übernehmen können.</p>
+
+    <h2>5. Cookies, lokaler Speicher und Google Analytics</h2>
+    <p>Wir speichern in Ihrem Browser nur, was für die Funktion nötig ist: Ihre Cookie-Wahl, den Fortschritt im Offert-Assistenten und das Ergebnis des Dach-Checks.</p>
+    <p>Nur wenn Sie im Cookie-Banner einwilligen, nutzen wir Google Analytics 4 (Google Ireland Ltd.), um anonymisiert zu verstehen, wie unsere Website genutzt wird. Dabei setzt Google Cookies und bearbeitet Nutzungsdaten, auch in den USA. Google ist unter dem Swiss-U.S. Data Privacy Framework zertifiziert. Sie können Ihre Einwilligung jederzeit über «Cookie-Einstellungen» am Ende jeder Seite widerrufen.</p>
+
+    <h2>6. Weitergabe an Dritte</h2>
+    <p>Wir geben Personendaten nur weiter, wenn es für Ihr Projekt nötig ist – zum Beispiel an unsere Partnerfirmen für Elektro- und Dacharbeiten, an Behörden und Netzbetreiber für Bewilligungen und Meldungen oder an Förderstellen für Gesuche. Wir verkaufen keine Daten.</p>
+
+    <h2>7. Ihre Rechte</h2>
+    <p>Sie können jederzeit Auskunft über Ihre bei uns gespeicherten Daten verlangen und deren Berichtigung oder Löschung beantragen, soweit keine gesetzliche Aufbewahrungspflicht besteht. Sie können eine Einwilligung jederzeit widerrufen. Schreiben Sie uns dazu an <a href={`mailto:${firma.mail}`}>{firma.mail}</a>. Sie haben zudem das Recht, sich beim Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten (EDÖB) zu beschweren.</p>
+
+    <h2>8. Datensicherheit</h2>
+    <p>Die Verbindung zu unserer Website ist verschlüsselt (HTTPS). Wir schützen Ihre Daten mit angemessenen technischen und organisatorischen Massnahmen.</p>
+
+    <h2>9. Änderungen</h2>
+    <p>Wir passen diese Datenschutzerklärung an, wenn sich unsere Website oder die Rechtslage ändert. Es gilt die jeweils hier veröffentlichte Fassung.</p>
+  </Legal>
+</Base>

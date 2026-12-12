@@ -6,6 +6,7 @@ import '../styles/global.css';
 import '../styles/sections.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import CookieConsent from '../components/CookieConsent.astro';
 import { firma } from '../site';
 interface Props { title: string; description: string; noindex?: boolean }
 const { title, description, noindex = true } = Astro.props;
@@ -45,6 +46,7 @@ const ld = {
 <Header />
 <main id="inhalt"><slot /></main>
 <Footer />
+<CookieConsent />
 <script>
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
   document.querySelectorAll('.reveal').forEach((el) => io.observe(el));

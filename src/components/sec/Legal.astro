@@ -1,0 +1,12 @@
+---
+interface Props { title: string; stand: string }
+const { title, stand } = Astro.props;
+---
+<section class="lg">
+  <div class="wrap lg-in">
+    <p class="kicker">Rechtliches</p>
+    <h1>{title}</h1>
+    <p class="lg-stand">{stand}</p>
+    <div class="lg-body"><slot /></div>
+  </div>
+</section>

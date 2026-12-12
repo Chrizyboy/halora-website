@@ -1,0 +1,33 @@
+---
+// Cookie-Banner: Google Analytics 4 lädt erst nach Einwilligung. Mess-ID über PUBLIC_GA_ID (leer = kein Tracking).
+const GA = import.meta.env.PUBLIC_GA_ID || '';
+---
+<div class="cc" data-cc data-ga={GA} hidden role="dialog" aria-labelledby="cc-t" aria-describedby="cc-d">
+  <p class="cc-t" id="cc-t">Cookies und Statistik</p>
+  <p class="cc-d" id="cc-d">Wir möchten mit Google Analytics anonym messen, wie unsere Website genutzt wird, um sie zu verbessern. Das geschieht nur mit Ihrer Einwilligung. Mehr in der <a href="/datenschutz/">Datenschutzerklärung</a>.</p>
+  <div class="cc-b"><button type="button" class="btn btn-line" data-cc-no>Nur notwendige</button><button type="button" class="btn btn-dark" data-cc-yes>Statistik erlauben</button></div>
+</div>
+<script>
+  const cc = document.querySelector('[data-cc]') as HTMLElement; const GA = cc.dataset.ga || ''; const KEY = 'halora-consent';
+  const load = () => {
+    if (!GA || (window as any).__ga) return; (window as any).__ga = 1;
+    const s = document.createElement('script'); s.async = true; s.src = `https://www.googletagmanager.com/gtag/js?id=${GA}`; document.head.append(s);
+    const w = window as any; w.dataLayer = w.dataLayer || []; w.gtag = function () { w.dataLayer.push(arguments); };
+    w.gtag('js', new Date()); w.gtag('config', GA, { anonymize_ip: true });
+  };
+  const set = (v: 'ja' | 'nein') => { localStorage.setItem(KEY, JSON.stringify({ v, t: Date.now() })); cc.hidden = true; if (v === 'ja') load(); };
+  const st = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (!st || Date.now() - st.t > 365 * 864e5) { if (GA) cc.hidden = false; } else if (st.v === 'ja') load();
+  cc.querySelector('[data-cc-yes]')!.addEventListener('click', () => set('ja'));
+  cc.querySelector('[data-cc-no]')!.addEventListener('click', () => set('nein'));
+  document.querySelectorAll('[data-cookie-settings]').forEach((b) => b.addEventListener('click', () => { cc.hidden = false; (cc.querySelector('[data-cc-yes]') as HTMLElement).focus(); }));
+</script>
+<style is:global>
+.cc{position:fixed;left:16px;bottom:16px;z-index:60;max-width:440px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 30px 70px -20px rgba(0,0,0,.35)}
+.cc-t{font:500 19px var(--f-h);margin-bottom:6px}
+.cc-d{font-size:14.5px;color:var(--ink2)}
+.cc-d a{text-decoration-color:var(--gold);text-underline-offset:3px}
+.cc-b{display:flex;gap:8px;margin-top:16px}
+.cc-b .btn{flex:1;min-height:46px;padding:0 14px;font-size:15px}
+@media (max-width:520px){.cc{left:8px;right:8px;bottom:8px;max-width:none}}
+</style>

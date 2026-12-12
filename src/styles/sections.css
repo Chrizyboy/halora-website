@@ -372,3 +372,16 @@
 .rc .sc-label{color:var(--ink)}
 @media (max-width:1000px){.rc-in{grid-template-columns:1fr}.rc-res{position:static}}
 .rc .sc-q,.rc .sc-cta{display:none}
+/* RECHTLICHES */
+.lg{padding:clamp(40px,6vw,88px) 0 clamp(72px,8vw,120px)}
+.lg-in{max-width:820px}
+.lg h1{font-size:clamp(38px,4.6vw,64px);letter-spacing:-.03em;margin-bottom:10px}
+.lg-stand{color:var(--mut);font-size:14.5px;margin-bottom:40px}
+.lg-body h2{font-size:clamp(22px,2vw,28px);letter-spacing:-.01em;margin:40px 0 12px}
+.lg-body h3{font-size:18px;margin:22px 0 8px}
+.lg-body p,.lg-body li{color:var(--ink2);font-size:16.5px}
+.lg-body p+p{margin-top:10px}
+.lg-body ul{padding-left:20px;margin:10px 0}
+.lg-body li+li{margin-top:6px}
+.lg-body a{text-decoration-color:var(--gold);text-underline-offset:3px}
+.lg-entwurf{background:var(--gold-l);border-left:3px solid var(--gold);border-radius:10px;padding:14px 18px;margin-bottom:30px;font-weight:500}
