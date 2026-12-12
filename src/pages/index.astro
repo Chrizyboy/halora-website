@@ -89,7 +89,7 @@ const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: f
               <span class="row-n">0{i + 1}</span>
               <span class="row-t">{l.n}</span>
               <span class="row-d">{l.d}<span class="row-tags">{l.tags.map((t) => <span>{t}</span>)}</span></span>
-              <span class="row-ic" aria-hidden="true"><Icon name={l.icon} size={44} /></span>
+              <span class="row-ic" aria-hidden="true"><Icon name={l.icon} size={52} /></span>
               <span class="row-go"><span class="row-cta">{l.cta}</span><span class="go-ring"><Icon name="pfeil" size={20} /></span></span>
             </a>
           </li>
@@ -257,7 +257,7 @@ const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: f
 
 /* LEISTUNGEN – Zeilen */
 .rows{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
-.row{display:grid;grid-template-columns:72px minmax(0,1.05fr) minmax(0,1.3fr) 64px auto;gap:28px;align-items:center;padding:34px 0;border-bottom:1px solid var(--line);text-decoration:none;position:relative;transition:padding .35s var(--ease)}
+.row{display:grid;grid-template-columns:72px minmax(0,1.05fr) minmax(0,1.3fr) 64px auto;gap:28px;align-items:center;padding:40px 0;border-bottom:1px solid var(--line);text-decoration:none;position:relative;transition:padding .35s var(--ease)}
 .row::after{content:'';position:absolute;left:0;bottom:-1px;height:2px;width:0;background:var(--gold);transition:width .5s var(--ease)}
 .row:hover::after,.row:focus-visible::after{width:100%}
 .row-n{font:500 18px var(--f-h);color:var(--gold-d);letter-spacing:.02em}
@@ -266,7 +266,8 @@ const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: f
 .row-d{color:var(--ink2);font-size:16.5px;line-height:1.5}
 .row-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .row-tags span{font-size:13px;font-weight:500;padding:5px 10px;border-radius:999px;border:1px solid var(--line);color:var(--ink2)}
-.row-ic{display:grid;place-items:center;width:64px;height:64px;color:var(--ink);opacity:.9}
+.row-ic{display:grid;place-items:center;width:64px;height:64px;color:var(--ink);opacity:.9;transition:color .3s,transform .35s var(--ease)}
+.row:hover .row-ic{color:var(--gold-d);transform:scale(1.08)}
 .row-go{display:flex;align-items:center;gap:14px;justify-self:end}
 .row-cta{font-weight:600;font-size:15px;white-space:nowrap;opacity:0;transform:translateX(8px);transition:opacity .3s,transform .3s var(--ease)}
 .row:hover .row-cta,.row:focus-visible .row-cta{opacity:1;transform:none}
