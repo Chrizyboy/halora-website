@@ -1,0 +1,209 @@
+---
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+const lst = [
+  { v: 'photovoltaik', t: 'Solaranlage', i: 'pv' },
+  { v: 'waermepumpe', t: 'Wärmepumpe', i: 'wp' },
+  { v: 'dachsanierung', t: 'Dachsanierung', i: 'dach' },
+  { v: 'klimaanlage', t: 'Klimaanlage', i: 'klima' },
+  { v: 'service', t: 'Service und Wartung', i: 'service' },
+];
+const kunden = [
+  { v: 'efh', t: 'Einfamilienhaus', i: 'haus' }, { v: 'mfh', t: 'Mehrfamilienhaus / STWEG', i: 'mfh' },
+  { v: 'gewerbe', t: 'Gewerbe / Industrie', i: 'gewerbe' }, { v: 'landwirtschaft', t: 'Landwirtschaft', i: 'hof' }, { v: 'gemeinde', t: 'Gemeinde', i: 'gemeinde' },
+];
+const det: Record<string, { n: string; l: string; o: string[] }[]> = {
+  photovoltaik: [
+    { n: 'verbrauch', l: 'Stromverbrauch pro Jahr (ungefähr)', o: ['unter 4’000 kWh', '4’000–8’000 kWh', 'über 8’000 kWh', 'Weiss nicht'] },
+    { n: 'pv_extra', l: 'Interessiert Sie auch …', o: ['Batteriespeicher', 'Ladestation', 'Indach-Lösung', 'Nichts davon'] },
+  ],
+  waermepumpe: [
+    { n: 'heizung', l: 'Wie heizen Sie heute?', o: ['Öl', 'Gas', 'Elektro', 'Andere'] },
+    { n: 'flaeche', l: 'Beheizte Wohnfläche', o: ['bis 150 m²', '150–250 m²', 'über 250 m²'] },
+  ],
+  dachsanierung: [
+    { n: 'dachtyp', l: 'Was für ein Dach haben Sie?', o: ['Steildach', 'Flachdach', 'Weiss nicht'] },
+    { n: 'anliegen', l: 'Was ist Ihr Anliegen?', o: ['Dach ist alt oder undicht', 'Besser dämmen', 'Neues Dach mit Solaranlage', 'Nur Spenglerarbeiten'] },
+  ],
+  klimaanlage: [
+    { n: 'raeume', l: 'Wie viele Räume?', o: ['1 Raum', '2 Räume', '3 oder mehr'] },
+    { n: 'objekt', l: 'Wo?', o: ['Wohnung', 'Haus', 'Büro/Gewerbe'] },
+  ],
+  service: [
+    { n: 'anlage', l: 'Welche Anlage?', o: ['Solaranlage', 'Wärmepumpe', 'Klimaanlage'] },
+    { n: 'service_art', l: 'Was brauchen Sie?', o: ['Wartung / Abo', 'Störung', 'Reinigung', 'Monitoring'] },
+  ],
+};
+const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe: 'Wärmepumpe', dachsanierung: 'Dach', klimaanlage: 'Klimaanlage', service: 'Service' };
+---
+<Base title="Kostenlose Beratung und Offerte anfragen | Halora Energie AG" description="In fünf kurzen Schritten zur kostenlosen Erstberatung vor Ort und zur Fixpreis-Offerte für Solaranlage, Wärmepumpe, Dach oder Klimaanlage.">
+  <section class="ow">
+    <div class="wrap ow-in">
+      <div class="ow-main">
+        <p class="kicker">Kostenlose Erstberatung</p>
+        <h1>Erzählen Sie uns<br />von Ihrem Projekt.</h1>
+        <div class="ow-prog" aria-hidden="true"><i></i></div>
+        <p class="ow-step" aria-live="polite">Schritt <b data-n>1</b> von 5</p>
+
+        <form class="ow-form" data-ow novalidate>
+          <div class="lf-hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off" /></label></div>
+          <input type="hidden" name="quelle" value="offert-assistent" />
+          <input type="hidden" name="details" />
+
+          <fieldset class="ow-p" data-p="1">
+            <legend>Was planen Sie?</legend>
+            <p class="ow-h">Mehrfachauswahl möglich.</p>
+            <div class="ow-tiles">
+              {lst.map((l) => <label class="ow-tile"><input type="checkbox" name="leistung" value={l.v} /><span><Icon name={l.i} size={34} /><b>{l.t}</b></span></label>)}
+            </div>
+          </fieldset>
+
+          <fieldset class="ow-p" data-p="2" hidden>
+            <legend>Um welches Gebäude geht es?</legend>
+            <div class="ow-tiles sm">
+              {kunden.map((k) => <label class="ow-tile"><input type="radio" name="kunde" value={k.v} /><span><Icon name={k.i} size={28} /><b>{k.t}</b></span></label>)}
+            </div>
+            <label class="f"><span>Strasse und Nummer</span><input name="adresse" autocomplete="street-address" /></label>
+            <div class="lf-g"><label class="f"><span>PLZ</span><input name="plz" inputmode="numeric" maxlength="4" autocomplete="postal-code" /></label><label class="f"><span>Ort</span><input name="ort" autocomplete="address-level2" /></label></div>
+            <fieldset class="ow-sub"><legend>Sind Sie Eigentümerin oder Eigentümer?</legend><div class="hc-opts">{['Ja', 'Nein', 'Wir planen den Kauf'].map((o) => <label><input type="radio" name="eigentum" value={o} /><span>{o}</span></label>)}</div></fieldset>
+          </fieldset>
+
+          <fieldset class="ow-p" data-p="3" hidden>
+            <legend>Ein paar Details</legend>
+            <p class="ow-h">Damit wir uns gut vorbereiten können. Alles optional.</p>
+            {Object.entries(det).map(([k, fs]) => (
+              <div class="ow-det" data-for={k} hidden>
+                <p class="ow-dt">{titel[k]}</p>
+                {fs.map((f) => <fieldset class="ow-sub"><legend>{f.l}</legend><div class="hc-opts">{f.o.map((o) => <label><input type={f.n === 'pv_extra' ? 'checkbox' : 'radio'} name={f.n} value={o} /><span>{o}</span></label>)}</div></fieldset>)}
+              </div>
+            ))}
+            <div class="ow-dach" data-dach hidden></div>
+          </fieldset>
+
+          <fieldset class="ow-p" data-p="4" hidden>
+            <legend>Fotos hochladen</legend>
+            <p class="ow-h">Optional, aber sehr hilfreich: So können wir Ihnen schon vor dem Termin mehr sagen.</p>
+            <ul class="ow-tips"><li>Dach oder Hausansicht</li><li>Elektroverteiler und Zähler</li><li>Heizung oder Heizraum</li><li>Stelle für Aussengerät</li></ul>
+            <label class="ow-drop"><input type="file" name="fotos_in" accept="image/*,application/pdf" multiple /><span><Icon name="pfeil" size={22} /><b>Fotos auswählen</b><small>oder hierher ziehen · bis 8 Dateien</small></span></label>
+            <ul class="ow-thumbs" data-thumbs></ul>
+          </fieldset>
+
+          <fieldset class="ow-p" data-p="5" hidden>
+            <legend>Wie erreichen wir Sie?</legend>
+            <div class="lf-g">
+              <label class="f"><span>Name *</span><input name="name" autocomplete="name" required /></label>
+              <label class="f"><span>E-Mail *</span><input name="email" type="email" autocomplete="email" required /></label>
+              <label class="f"><span>Telefon</span><input name="telefon" type="tel" autocomplete="tel" /></label>
+              <label class="f"><span>Am besten erreichbar</span><select name="erreichbar"><option>Egal</option><option>Vormittags</option><option>Nachmittags</option><option>Per E-Mail</option></select></label>
+            </div>
+            <label class="f"><span>Möchten Sie uns noch etwas sagen?</span><textarea name="nachricht" rows="4"></textarea></label>
+            <label class="lf-c"><input type="checkbox" name="datenschutz" value="ja" required /><span>Ich habe die <a href="/datenschutz/" target="_blank">Datenschutzerklärung</a> gelesen und bin einverstanden, dass Halora meine Angaben zur Bearbeitung der Anfrage verwendet. *</span></label>
+          </fieldset>
+
+          <p class="lf-msg" role="status" aria-live="polite"></p>
+          <div class="ow-nav">
+            <button type="button" class="btn btn-line" data-back hidden>Zurück</button>
+            <button type="button" class="btn btn-dark" data-next>Weiter</button>
+            <button type="submit" class="btn btn-gold" data-send hidden>Anfrage senden</button>
+          </div>
+        </form>
+      </div>
+
+      <aside class="ow-side">
+        <div class="ow-card">
+          <p class="ow-ct">Das erhalten Sie</p>
+          <ul>
+            <li><span class="ring"></span><div><b>Antwort innert eines Arbeitstags</b><small>persönlich, nicht automatisch</small></div></li>
+            <li><span class="ring"></span><div><b>Kostenlose Erstberatung vor Ort</b><small>wir schauen uns alles an</small></div></li>
+            <li><span class="ring"></span><div><b>Offerte zum Fixpreis</b><small>inklusive Förderung</small></div></li>
+          </ul>
+          <p class="ow-sum" data-sum hidden></p>
+        </div>
+      </aside>
+    </div>
+  </section>
+</Base>
+
+<script>
+  const f = document.querySelector('[data-ow]') as HTMLFormElement;
+  const ps = [...f.querySelectorAll<HTMLElement>('.ow-p')];
+  const back = f.querySelector('[data-back]') as HTMLButtonElement, next = f.querySelector('[data-next]') as HTMLButtonElement, send = f.querySelector('[data-send]') as HTMLButtonElement;
+  const msg = f.querySelector('.lf-msg') as HTMLElement, nEl = document.querySelector('[data-n]') as HTMLElement, bar = document.querySelector('.ow-prog i') as HTMLElement;
+  const sum = document.querySelector('[data-sum]') as HTMLElement;
+  const KEY = 'halora-offerte';
+  let step = 1; const files: File[] = [];
+
+  // Vorbelegung aus URL, Dach-Check und gespeichertem Fortschritt
+  const q = new URLSearchParams(location.search);
+  const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+  const setVal = (name: string, v: string) => f.querySelectorAll<HTMLInputElement>(`[name="${name}"]`).forEach((el) => { if (el.type === 'checkbox' || el.type === 'radio') { if (el.value === v) el.checked = true; } else if (!el.value) el.value = v; });
+  Object.entries(saved).forEach(([k, v]) => (Array.isArray(v) ? v : [v]).forEach((x) => setVal(k, String(x))));
+  q.forEach((v, k) => setVal(k, v));
+  try {
+    const d = JSON.parse(sessionStorage.getItem('halora-dach') || 'null') || (q.get('adresse') ? { adresse: q.get('adresse'), kwp: q.get('kwp'), kwh: q.get('kwh') } : null);
+    if (d?.adresse) {
+      const m = String(d.adresse).match(/^(.*?)\s+(\d{4})\s+(.+)$/);
+      if (m) { setVal('adresse', m[1]); setVal('plz', m[2]); setVal('ort', m[3]); } else setVal('adresse', d.adresse);
+      if (d.kwp) { const el = f.querySelector('[data-dach]') as HTMLElement; el.hidden = false; el.innerHTML = `<b>Aus Ihrem Dach-Check:</b> ≈ ${Math.round(+d.kwp)} kWp möglich, ≈ ${Math.round(+d.kwh / 100) * 100} kWh pro Jahr.`; el.dataset.v = `Dach-Check: ca. ${Math.round(+d.kwp)} kWp, ca. ${Math.round(+d.kwh / 100) * 100} kWh/Jahr`; }
+    }
+  } catch {}
+
+  const data = () => { const o: Record<string, string | string[]> = {}; new FormData(f).forEach((v, k) => { if (typeof v !== 'string' || !v || k === 'website' || k === 'datenschutz' || k === 'details' || k === 'quelle') return; o[k] = o[k] ? ([] as string[]).concat(o[k], v) : v; }); return o; };
+  const save = () => localStorage.setItem(KEY, JSON.stringify(data()));
+  const sel = () => [...f.querySelectorAll<HTMLInputElement>('[name=leistung]:checked')].map((i) => i.value);
+
+  const show = (n: number) => {
+    step = n;
+    ps.forEach((p) => (p.hidden = +p.dataset.p! !== n));
+    f.querySelectorAll<HTMLElement>('.ow-det').forEach((d) => (d.hidden = !sel().includes(d.dataset.for!)));
+    back.hidden = n === 1; next.hidden = n === 5; send.hidden = n !== 5;
+    nEl.textContent = String(n); bar.style.width = (n / 5) * 100 + '%';
+    msg.textContent = ''; msg.className = 'lf-msg';
+    const labels = (name: string) => [...f.querySelectorAll<HTMLInputElement>(`[name=${name}]:checked`)].map((i) => i.closest('label')!.textContent!.trim());
+    const s = [labels('leistung').join(', '), labels('kunde')[0], [(f.elements.namedItem('plz') as HTMLInputElement).value, (f.elements.namedItem('ort') as HTMLInputElement).value].filter(Boolean).join(' '), files.length ? files.length + ' Foto(s)' : ''].filter(Boolean);
+    sum.hidden = !s.length; sum.innerHTML = '<b>Ihre Angaben</b>' + s.map((x) => `<span>${x.replace(/</g, '&lt;')}</span>`).join('');
+    const h = ps[n - 1].querySelector('legend') as HTMLElement; h.tabIndex = -1; if (n > 1) h.focus({ preventScroll: true });
+    window.scrollTo({ top: (document.querySelector('.ow') as HTMLElement).offsetTop - 20, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  next.addEventListener('click', () => {
+    if (step === 1 && !sel().length) { msg.textContent = 'Bitte wählen Sie mindestens eine Leistung.'; msg.classList.add('err'); return; }
+    save(); show(step + 1);
+  });
+  back.addEventListener('click', () => show(step - 1));
+  f.addEventListener('change', save);
+
+  // Fotos: verkleinern auf max. 1800 px, als JPEG
+  const thumbs = f.querySelector('[data-thumbs]') as HTMLElement; const inp = f.querySelector('[name=fotos_in]') as HTMLInputElement;
+  const shrink = (file: File) => new Promise<File>((res) => {
+    if (!file.type.startsWith('image/') || /heic|heif/i.test(file.type) || file.size < 900_000) return res(file);
+    const img = new Image(); img.onload = () => { const s = Math.min(1, 1800 / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = img.width * s; c.height = img.height * s; c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height); c.toBlob((b) => res(b ? new File([b], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file), 'image/jpeg', 0.82); URL.revokeObjectURL(img.src); }; img.onerror = () => res(file); img.src = URL.createObjectURL(file);
+  });
+  const render = () => { thumbs.innerHTML = ''; files.forEach((fl, i) => { const li = document.createElement('li'); li.innerHTML = fl.type.startsWith('image/') ? `<img alt="" src="${URL.createObjectURL(fl)}">` : `<span>PDF</span>`; const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Foto entfernen'); b.textContent = '×'; b.onclick = () => { files.splice(i, 1); render(); }; li.append(b); thumbs.append(li); }); };
+  const add = async (list: FileList | null) => { for (const fl of [...(list || [])].slice(0, 8 - files.length)) files.push(await shrink(fl)); render(); inp.value = ''; };
+  inp.addEventListener('change', () => add(inp.files));
+  const drop = f.querySelector('.ow-drop') as HTMLElement;
+  ['dragover', 'dragenter'].forEach((e) => drop.addEventListener(e, (ev) => { ev.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((e) => drop.addEventListener(e, () => drop.classList.remove('over')));
+  drop.addEventListener('drop', (ev) => { ev.preventDefault(); add((ev as DragEvent).dataTransfer!.files); });
+
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const req = [...ps[4].querySelectorAll<HTMLInputElement>('[required]')];
+    const bad = req.find((r) => !r.checkValidity());
+    if (bad) { msg.textContent = 'Bitte Name, E-Mail und Datenschutz ausfüllen.'; msg.className = 'lf-msg err'; bad.focus(); return; }
+    const det: string[] = [];
+    f.querySelectorAll<HTMLFieldSetElement>('.ow-sub').forEach((fs) => { if (fs.closest('.ow-det[hidden]')) return; const v = [...fs.querySelectorAll<HTMLInputElement>('input:checked')].map((i) => i.value); if (v.length) det.push(`${fs.querySelector('legend')!.textContent!.trim()}: ${v.join(', ')}`); });
+    const dv = (f.querySelector('[data-dach]') as HTMLElement).dataset.v; if (dv) det.unshift(dv);
+    const fd = new FormData(f); fd.delete('fotos_in'); fd.set('details', det.join('\n'));
+    files.forEach((fl) => fd.append('fotos', fl));
+    send.disabled = true; send.textContent = 'Wird gesendet …';
+    try {
+      const r = await fetch('/api/lead/', { method: 'POST', body: fd }); const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) throw new Error(j.error || 'Senden fehlgeschlagen.');
+      localStorage.removeItem(KEY);
+      (document.querySelector('.ow-main') as HTMLElement).innerHTML = `<div class="lf-ok ow-ok"><svg viewBox="0 0 40 40" width="72" height="72" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="none" stroke="#111" stroke-width="5.5"/><circle cx="20" cy="20" r="6.5" fill="#E8A317"/></svg><h1>Danke – wir sind dran.</h1><p>Ihre Anfrage ist bei uns angekommen. Wir melden uns innert eines Arbeitstags, um einen Termin für die kostenlose Erstberatung zu vereinbaren. Eine Bestätigung ist unterwegs in Ihr Postfach.</p><a class="btn btn-line" href="/">Zur Startseite</a></div>`;
+      window.scrollTo({ top: 0 });
+    } catch (err) { msg.textContent = (err as Error).message + ' Sie erreichen uns auch unter info@halora.ch.'; msg.className = 'lf-msg err'; send.disabled = false; send.textContent = 'Anfrage senden'; }
+  });
+  show(1);
+</script>
