@@ -10,7 +10,7 @@ export const ANNAHMEN = {
   ertrag: 1050, // kWh pro kWp, wenn keine Dachdaten vorliegen
   jahre: 25,
   degradation: 0.004,
-  unterhalt: 0.01, // pro Jahr, Anteil der Investition
+  unterhalt: 0, // kein laufender Unterhalt eingerechnet (Entscheid Chris 12.12.2026); Wechselrichter-/Speicherersatz bleiben
   wechselrichter: { jahr: 13, kosten: (1219.2 + 650 + 780) * 1.081, proKw: 20 },
   speicherErsatz: { jahr: 16, anteil: 0.7 },
   strompreis: 0.27, rueck: 0.07,

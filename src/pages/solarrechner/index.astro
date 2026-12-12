@@ -79,7 +79,6 @@ const faq = [
           <dl class="rc-split">
             <div><dt>Stromkosten gespart</dt><dd data-r="gespart">–</dd></div>
             <div><dt>Vergütung für eingespeisten Strom</dt><dd data-r="verguetung">–</dd></div>
-            <div><dt>Unterhalt (1 % der Investition)</dt><dd data-r="unterhalt">–</dd></div>
           </dl>
           <dl class="rc-kpi">
             <div><dt>Investition</dt><dd data-r="invest">–</dd></div>
@@ -93,19 +92,26 @@ const faq = [
           <div class="rc-sp">
             <p class="rc-sp-h">Mit oder ohne Speicher (ca. 10 kWh)?</p>
             <div class="rc-sp-g">
-              <div class="rc-sp-c" data-spc="0"><p class="rc-sp-t">Ohne Speicher<span class="rc-sp-tag">lohnt sich mehr</span></p><dl>
+              <div class="rc-sp-c" data-spc="0"><p class="rc-sp-t">Ohne Speicher<span class="rc-sp-tag">mehr Gewinn</span></p><dl>
                 <div><dt>Kosten nach Förderung</dt><dd data-v="0-netto"></dd></div>
                 <div><dt>Strom selbst gedeckt</dt><dd data-v="0-aut"></dd></div>
                 <div><dt>Amortisation</dt><dd data-v="0-amort"></dd></div>
                 <div><dt>Gewinn nach 25 Jahren</dt><dd data-v="0-cum"></dd></div>
               </dl></div>
-              <div class="rc-sp-c" data-spc="1"><p class="rc-sp-t">Mit Speicher<span class="rc-sp-tag">lohnt sich mehr</span></p><dl>
+              <div class="rc-sp-c" data-spc="1"><p class="rc-sp-t">Mit Speicher<span class="rc-sp-tag">mehr Gewinn</span></p><dl>
                 <div><dt>Kosten nach Förderung</dt><dd data-v="1-netto"></dd></div>
                 <div><dt>Strom selbst gedeckt</dt><dd data-v="1-aut"></dd></div>
                 <div><dt>Amortisation</dt><dd data-v="1-amort"></dd></div>
                 <div><dt>Gewinn nach 25 Jahren</dt><dd data-v="1-cum"></dd></div>
               </dl></div>
             </div>
+            <p class="rc-sp-ph">Was ein Speicher zusätzlich bringt</p>
+            <ul class="rc-sp-plus">
+              <li>Solarstrom auch am Abend und in der Nacht nutzen</li>
+              <li>Wärmepumpe, Boiler und E-Auto gezielt mit eigenem Strom steuern</li>
+              <li>Unabhängiger von steigenden Strompreisen und sinkender Rückvergütung</li>
+              <li>Mit passendem Wechselrichter auch Notstrom bei Stromausfall</li>
+            </ul>
           </div>
           <a class="btn btn-gold" href="/offerte/?leistung=photovoltaik" data-cta>Anlage persönlich planen lassen</a>
         </div>
@@ -176,7 +182,7 @@ const faq = [
             <div><dt>Investition</dt><dd>Preis pro kWp nach Anlagengrösse aus rund 85 realen Offerten 2025/2026, zum Beispiel ca. CHF {c(A.preisPunkte[2][1] * 1.081)} pro kWp bei 10 kWp und ca. CHF {c(A.preisPunkte[6][1] * 1.081)} bei 30 kWp, inklusive Montage, Elektroanschluss und MWST. Speicher: CHF {c(A.speicherFix)} plus CHF {A.speicherProKwh} pro kWh.</dd></div>
             <div><dt>Förderung</dt><dd>Einmalvergütung des Bundes für angebaute Anlagen: bis 31. März 2027 CHF {PRONOVO.bis.auf}/kWp bis 30 kWp und CHF {PRONOVO.bis.gross}/kWp bis 100 kWp; ab 1. April 2027 CHF {PRONOVO.ab.auf} bzw. {PRONOVO.ab.gross}/kWp. Massgebend ist das Datum der Inbetriebnahme. Kantonale Beiträge sind nicht eingerechnet.</dd></div>
             <div><dt>Eigenverbrauch</dt><dd>Erfahrungswerte für Einfamilienhäuser: Der Direktverbrauch steigt mit dem Verhältnis von Verbrauch zu Produktion. Wärmepumpe ({c(A.wpStrom)} kWh) und E-Auto ({c(A.autoStrom)} kWh) erhöhen den Verbrauch und verschieben einen Teil in den Tag. Ein Speicher macht bis zu 250 volle Ladezyklen im Jahr, mit 10 % Verlust.</dd></div>
-            <div><dt>Laufende Kosten</dt><dd>Unterhalt jährlich 1 % der Investition. Ersatz des Wechselrichters im 13. Jahr (ca. CHF {c(A.wechselrichter.kosten)} je 20 kW). Mit Speicher: Ersatz im 16. Jahr zu 70 % des heutigen Preises.</dd></div>
+            <div><dt>Laufende Kosten</dt><dd>Ersatz des Wechselrichters im 13. Jahr (ca. CHF {c(A.wechselrichter.kosten)} je 20 kW). Mit Speicher: Ersatz im 16. Jahr zu 70 % des heutigen Preises.</dd></div>
             <div><dt>Heizungsersatz</dt><dd>Wärmebedarf aus Wohnfläche und Baujahr ({E.spez['vor 1980']}, {E.spez['1980–2000']} bzw. {E.spez['nach 2000']} kWh pro m² und Jahr inklusive Warmwasser) oder aus Ihrem Verbrauch. Heizöl {E.oelKwhProL} kWh pro Liter, Kesselwirkungsgrad {Math.round(E.oelWirkung * 100)} %, Gas {Math.round(E.gasWirkung * 100)} %. Jahresarbeitszahl Luft/Wasser {String(E.jaz.luft).replace('.', ',')}, Erdsonde {String(E.jaz.sonde).replace('.', ',')}. Preise wie auf unserer Wärmepumpen-Seite, ab 250 m² plus 25 %, bei Öl inklusive Rückbau von Kessel und Tank. Kantonale Förderbeiträge sind nicht eingerechnet, wir klären sie für Ihre Gemeinde.</dd></div>
             <div><dt>Dach und Klima</dt><dd>Dach neu eindecken mit Dämmung CHF {E.dachM2[0]}–{E.dachM2[1]} pro m² inklusive Gerüst, Unterdach und MWST, Förderung für die Dämmung ca. CHF {E.dachFoerderM2} pro m². Dachfläche aus den Daten des Bundes, wenn Sie eine Adresse eingegeben haben. Klimaanlage: Split-Geräte inklusive Montage, Preis nach Anzahl Räume.</dd></div>
             <div><dt>Über 25 Jahre</dt><dd>Leistung nimmt jährlich um 0,4 % ab. Rückliefertarif bleibt gleich. Keine Finanzierungskosten.</dd></div>
@@ -214,7 +220,7 @@ const faq = [
   const am = (a: number | null) => (a === null ? 'mehr als 25 Jahre' : `${a.toFixed(1).replace('.', ',').replace(',0', '')} Jahre`);
   function calc() {
     const x = rechne(eingabe());
-    r('jahr1').textContent = chf(x.jahr1); r('gespart').textContent = chf(x.gespart); r('verguetung').textContent = chf(x.verguetung); r('unterhalt').textContent = chf(-x.unterhalt);
+    r('jahr1').textContent = chf(x.jahr1); r('gespart').textContent = chf(x.gespart); r('verguetung').textContent = chf(x.verguetung);
     r('invest').textContent = chf(x.invest); r('netto').textContent = chf(x.netto); r('steuerhint').textContent = x.steuer ? ' und Steuern' : '';
     r('ev').textContent = Math.round(x.evQuote * 100) + ' %'; r('aut').textContent = Math.round(x.autarkie * 100) + ' %';
     r('amort').textContent = x.amort === null ? 'Keine Amortisation innert 25 Jahren' : `Amortisation nach ${x.amort.toFixed(1).replace('.', ',').replace(',0', '')} Jahren`;
