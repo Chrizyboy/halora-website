@@ -458,3 +458,11 @@
 }
 @media (max-width:560px){.ow-tiles.sm{gap:8px}.ow-tiles.sm .ow-tile span{flex-direction:row;align-items:center;padding:12px 40px 12px 14px}}
 @media (min-width:1001px){.hero-card .sc-map{height:340px}}
+/* Hero: Versprechen als ruhige Dreierreihe */
+.hero-trust{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:36px;border-top:1px solid #dcdcdc;max-width:640px}
+.hero-trust li{display:block;padding:16px 20px 0 0}
+.hero-trust li+li{padding-left:20px;border-left:1px solid #dcdcdc}
+.hero-trust b{display:block;font:500 21px/1.2 var(--f-h);letter-spacing:-.01em;color:var(--ink)}
+.hero-trust span{display:block;font-weight:400;font-size:14.5px;color:var(--mut);margin-top:4px;line-height:1.35}
+.hero h1 .u{background-size:100% .06em;background-position:0 94%}
+@media (max-width:520px){.hero-trust li{padding:14px 10px 0 0}.hero-trust li+li{padding-left:10px}.hero-trust b{font-size:18px}.hero-trust span{font-size:13.5px}}
