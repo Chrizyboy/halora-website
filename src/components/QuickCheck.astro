@@ -1,0 +1,45 @@
+---
+// Kurzer Fragen-Check im Seitenkopf. Optional mit Kostenschätzung Wärmepumpe (mode="wp").
+interface F { n: string; l: string; o: string[] }
+interface Props { leistung: string; title: string; sub: string; fields: F[]; btn: string; mode?: 'wp' }
+const { leistung, title, sub, fields, btn, mode } = Astro.props;
+---
+<form class="hc-q qc" action="/offerte/" method="get" data-qc={mode}>
+  <p class="qc-t">{title}</p>
+  <p class="qc-s">{sub}</p>
+  <input type="hidden" name="leistung" value={leistung} />
+  {fields.map((f) => (
+    <fieldset>
+      <legend>{f.l}</legend>
+      <div class="hc-opts">{f.o.map((o, i) => <label><input type="radio" name={f.n} value={o} required={i === 0} /><span>{o}</span></label>)}</div>
+    </fieldset>
+  ))}
+  {mode === 'wp' && <div class="qc-est" aria-live="polite" hidden></div>}
+  <button class="btn btn-dark hc-go" type="submit">{btn}</button>
+  <p class="hc-note">Kostenlos und unverbindlich. Ihre Antworten übernehmen wir in die Anfrage.</p>
+</form>
+<script>
+  document.querySelectorAll<HTMLFormElement>('form[data-qc="wp"]').forEach((f) => {
+    const out = f.querySelector('.qc-est') as HTMLElement;
+    const val = (n: string) => (f.querySelector(`input[name="${n}"]:checked`) as HTMLInputElement | null)?.value;
+    const chf = (n: number) => 'CHF ' + (Math.round(n / 500) * 500).toLocaleString('de-CH').replace(/'/g, '’');
+    f.addEventListener('change', () => {
+      const fl = val('flaeche'), typ = val('typ'), alt = val('heizung');
+      if (!fl || !typ) return;
+      let [a, b] = fl === 'bis 150 m²' ? [30000, 40000] : fl === '150–250 m²' ? [35000, 48000] : [45000, 60000];
+      if (typ === 'Erdsonde') { a += 18000; b += 25000; }
+      const rb = alt === 'Öl' ? ' inkl. Rückbau Öltank' : '';
+      if (alt === 'Öl') { a += 3000; b += 6000; }
+      out.innerHTML = `<span>Erste Schätzung${rb}</span><b>${chf(a)} – ${chf(b)}</b><small>vor Förderung, inkl. Montage und MWST. Kanton und Gemeinde zahlen je nach Ort mehrere tausend Franken an den Heizungsersatz – wir prüfen das für Sie.</small>`;
+      out.hidden = false;
+    });
+  });
+</script>
+<style is:global>
+.qc-t{font:500 22px/1.25 var(--f-h);margin-bottom:4px}
+.qc-s{font-size:14.5px;color:var(--mut);margin-bottom:18px}
+.qc-est{background:var(--soft);border-left:3px solid var(--gold);border-radius:12px;padding:16px 18px;margin:4px 0 16px}
+.qc-est span{display:block;font-size:13.5px;font-weight:600;color:var(--mut)}
+.qc-est b{display:block;font:500 clamp(22px,2.2vw,28px)/1.2 var(--f-h);margin:4px 0 6px;font-variant-numeric:tabular-nums}
+.qc-est small{display:block;font-size:13px;color:var(--mut);line-height:1.45}
+</style>

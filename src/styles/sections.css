@@ -178,3 +178,27 @@
 .ph-art{max-width:440px;margin:0 auto -18px;position:relative;z-index:0}
 .ph-side .ph-card{position:relative;z-index:1}
 @media (max-width:1000px){.ph-art{display:none}}
+/* VERGLEICH Betriebskosten */
+.vgl-bars{display:grid;gap:22px;max-width:980px}
+.vgl-row{display:grid;grid-template-columns:150px minmax(0,1fr) 210px;gap:20px;align-items:center}
+.vgl-l{font:500 19px var(--f-h)}
+.vgl-b{height:18px;border-radius:999px;background:#1c1c1c;overflow:hidden}
+.vgl-b i{display:block;height:100%;width:var(--w);border-radius:999px;background:#5a5a5a;transform:scaleX(0);transform-origin:left;transition:transform 1.2s var(--ease) .2s}
+.vgl-row.wp .vgl-b i{background:var(--gold)}
+.vgl-bars.in .vgl-b i{transform:none}
+.vgl-row b{font:500 clamp(18px,1.8vw,22px) var(--f-h);text-align:right;white-space:nowrap}
+.vgl-row.wp b{color:var(--gold)}
+.vgl-note{color:#9a9a9a;font-size:14px;margin-top:6px}
+@media (max-width:700px){.vgl-row{grid-template-columns:1fr auto;gap:8px 14px}.vgl-b{grid-column:1/-1;grid-row:2}}
+/* CHIP-FRAGEN */
+.hc-q fieldset{border:0;margin:0 0 16px;padding:0}
+.hc-q legend{font:500 18px/1.3 var(--f-h);margin-bottom:10px;padding:0}
+.hc-opts{display:flex;flex-wrap:wrap;gap:8px}
+.hc-opts label{position:relative}
+.hc-opts input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.hc-opts span{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);font-size:15px;font-weight:500;transition:border-color .2s,background .2s}
+.hc-opts label:hover span{border-color:#bdbdbd}
+.hc-opts input:checked+span{background:#111;color:#fff;border-color:#111}
+.hc-opts input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
+.hc-go{width:100%;margin-top:4px}
+.hc-note{font-size:13.5px;color:var(--mut);margin-top:10px;text-align:center}
