@@ -5,7 +5,7 @@ import { leistungen, nav } from '../site';
 ---
 <header class="hd" data-hd>
   <div class="wrap hd-in">
-    <a href="/" class="hd-logo" aria-label="Halora Energie AG – Startseite"><Logo size={31} /></a>
+    <a href="/" class="hd-logo" aria-label="Halora Energie AG – Startseite"><Logo size={40} /></a>
     <nav class="hd-nav" aria-label="Hauptnavigation">
       <div class="dd" data-dd>
         <button class="hd-link dd-btn" aria-expanded="false" aria-controls="dd-panel">Leistungen <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
@@ -50,7 +50,7 @@ import { leistungen, nav } from '../site';
 <style>
 .hd{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid transparent;transition:border-color .3s;color:var(--ink)}
 .hd.scrolled{border-bottom-color:var(--line)}
-.hd-in{display:flex;align-items:center;gap:28px;height:78px}
+.hd-in{display:flex;align-items:center;gap:28px;height:88px}
 .hd-logo{text-decoration:none;display:flex}
 .hd-nav{display:flex;align-items:center;gap:4px;margin-left:auto}
 .hd-link{font:500 15.5px var(--f-b);color:var(--ink);text-decoration:none;padding:10px 14px;border-radius:999px;background:none;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .2s}
@@ -78,11 +78,11 @@ import { leistungen, nav } from '../site';
   .hd-nav{display:none}
   .hd-cta{margin-left:auto}
   .hd-burger{display:block;margin-left:0}
-  .mnav{display:block;position:fixed;inset:78px 0 0;background:#fff;color:var(--ink);overflow-y:auto;padding:12px 0 40px;opacity:0;visibility:hidden;transform:translateY(-8px);transition:opacity .25s,transform .3s var(--ease),visibility .25s}
+  .mnav{display:block;position:fixed;inset:88px 0 0;background:#fff;color:var(--ink);overflow-y:auto;padding:12px 0 40px;opacity:0;visibility:hidden;transform:translateY(-8px);transition:opacity .25s,transform .3s var(--ease),visibility .25s}
   .m-open .mnav{opacity:1;visibility:visible;transform:none}
   .m-open{background:#fff}
 }
-@media (max-width:520px){.hd-cta{display:none}.hd-burger{margin-left:auto}.hd-in{height:70px}.mnav{inset:70px 0 0}}
+@media (max-width:520px){.hd-cta{display:none}.hd-burger{margin-left:auto}.hd-in{height:74px}.mnav{inset:74px 0 0}.hd-logo :global(.logo){--s:34px!important}}
 .mnav-h{font-size:14px;color:var(--mut);margin:12px 0 4px}
 .mnav-big{display:block;font:400 30px/1.25 var(--f-h);letter-spacing:-.02em;text-decoration:none;padding:10px 0;border-bottom:1px solid var(--line)}
 .mnav-small{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0}
