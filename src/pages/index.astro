@@ -127,7 +127,7 @@ const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: f
         <h2>Ihr Projekt in<br />fünf Schritten.</h2>
         <p class="lead">Sie wissen jederzeit, was als Nächstes passiert, was es kostet und wer verantwortlich ist.</p>
       </div>
-      <ol class="steps">
+      <ol class="steps reveal">
         {schritte.map((s, i) => (
           <li class="reveal">
             <span class="step-n"><span>{i + 1}</span></span>
@@ -266,8 +266,8 @@ const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: f
 .row-go{display:flex;align-items:center;gap:14px;justify-self:end}
 .row-cta{font-weight:600;font-size:15px;white-space:nowrap;opacity:0;transform:translateX(8px);transition:opacity .3s,transform .3s var(--ease)}
 .row:hover .row-cta,.row:focus-visible .row-cta{opacity:1;transform:none}
-.go-ring{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;border:1.5px solid var(--ink);flex:none;transition:background .3s,color .3s,border-color .3s}
-.row:hover .go-ring,.serv:hover .go-ring{background:var(--ink);color:var(--gold)}
+.go-ring{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;border:1.5px solid var(--ink);flex:none;transition:background .3s,color .3s,border-color .3s,transform .35s var(--ease)}
+.row:hover .go-ring,.serv:hover .go-ring{background:var(--ink);color:var(--gold);transform:rotate(-45deg) scale(1.06)}
 .serv{display:flex;align-items:center;gap:18px;margin-top:28px;padding:22px 24px;border-radius:var(--r);background:var(--soft);text-decoration:none;color:var(--ink2);font-size:16px}
 .serv b{color:var(--ink);font-weight:600;margin-right:6px}
 .serv .go-ring{margin-left:auto;width:44px;height:44px}
@@ -283,7 +283,9 @@ const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: f
 /* ABLAUF */
 .abl{padding-top:clamp(64px,8vw,112px)}
 .steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;position:relative}
-.steps::before{content:'';position:absolute;left:0;right:0;top:27px;height:2px;background:var(--line)}
+.steps::before{content:'';position:absolute;left:0;right:0;top:27px;height:2px;background:linear-gradient(90deg,var(--gold),var(--line) 60%);transform:scaleX(0);transform-origin:left;transition:transform 1.4s var(--ease) .2s}
+.steps.in::before{transform:none}
+.steps.reveal{opacity:1;transform:none}
 .steps li{padding:0 28px 0 0;position:relative}
 .step-n{position:relative;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;border:2px solid var(--ink);background:#fff;margin-bottom:28px;font:500 18px var(--f-h)}
 .step-n::after{content:'';position:absolute;right:-4px;top:-4px;width:14px;height:14px;border-radius:50%;background:var(--gold);border:3px solid #fff}

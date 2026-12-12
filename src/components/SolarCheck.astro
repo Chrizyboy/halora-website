@@ -56,7 +56,15 @@
     catch { fail(); }
   });
 
-  function show(html: string) { res.innerHTML = html; res.hidden = false; }
+  function show(html: string) {
+    res.innerHTML = html; res.hidden = false;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    res.querySelectorAll<HTMLElement>('i[data-to]').forEach((el) => {
+      const to = +el.dataset.to!; const t0 = performance.now();
+      const tick = (t: number) => { const k = Math.min(1, (t - t0) / 900); el.textContent = fmt(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    });
+  }
   function fail() { show(`<p class="sc-msg">Die Dachdaten des Bundes sind gerade nicht erreichbar. <a href="/solarrechner/">Zum Solarrechner</a> oder <a href="/offerte/">direkt eine Beratung anfragen</a>.</p>`); }
 
   async function pick(h: Hit) {
@@ -85,8 +93,8 @@
           <p class="sc-addr">${esc(h.label)}</p>
           <p class="sc-verdict">Ihr Dach ist <b>${word}</b> für Solarstrom geeignet.</p>
           <div class="sc-grid">
-            <div><span>Mögliche Anlagenleistung</span><b>${kwp >= 1 ? '≈ ' + fmt(kwp) + ' kWp' : '–'}</b></div>
-            <div><span>Geschätzter Jahresertrag</span><b>≈ ${fmt(Math.round(kwh / 100) * 100)} kWh</b></div>
+            <div><span>Mögliche Anlagenleistung</span><b>${kwp >= 1 ? '≈ <i data-to="' + Math.round(kwp) + '">' + fmt(Math.round(kwp)) + '</i> kWp' : '–'}</b></div>
+            <div><span>Geschätzter Jahresertrag</span><b>≈ <i data-to="${Math.round(kwh / 100) * 100}">${fmt(Math.round(kwh / 100) * 100)}</i> kWh</b></div>
           </div>
           <p class="sc-q">Wie viel davon nutzen Sie selbst – und was sparen Sie?</p>
           <div class="sc-cta"><a class="btn btn-dark" href="/solarrechner/?${qs}">Meine Ersparnis berechnen</a><a class="btn btn-line" href="/offerte/?leistung=photovoltaik&${qs}">Kostenlose Beratung</a></div>
@@ -120,6 +128,7 @@
 .sc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .sc-grid div{background:var(--soft);border-radius:14px;padding:12px 14px}
 .sc-grid span{display:block;font-size:13px;color:var(--mut)}
+.sc-grid i{font-style:normal;font-variant-numeric:tabular-nums}
 .sc-grid b{display:block;font:500 clamp(18px,2vw,22px)/1.2 var(--f-h);margin-top:4px}
 .sc-note{font-size:13.5px;color:var(--mut);margin-top:14px;line-height:1.5}
 .sc-cta{display:flex;gap:10px;flex-wrap:wrap}
