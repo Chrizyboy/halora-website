@@ -1,0 +1,75 @@
+---
+import { icons } from '../icons';
+const ico: Record<string,string> = { pv:'pv', haus:'haus', wp:'wp', auto:'auto', speicher:'akku', netz:'netz' };
+const items = [
+  { k: 'pv', t: 'Solaranlage', d: 'Produziert Strom auf Ihrem Dach – auch als Indach- oder Fassadenlösung.', x: 300, y: 70 },
+  { k: 'ems', t: 'Energiemanager', d: 'Das Gehirn des Systems: verteilt den Solarstrom dorthin, wo er gerade am meisten bringt.', x: 300, y: 225 },
+  { k: 'haus', t: 'Haushalt', d: 'Licht, Küche, Waschen – zuerst mit eigenem Strom, erst dann aus dem Netz.', x: 95, y: 150 },
+  { k: 'wp', t: 'Wärmepumpe', d: 'Heizt und macht Warmwasser bevorzugt dann, wenn die Sonne scheint.', x: 95, y: 320 },
+  { k: 'auto', t: 'E-Auto', d: 'Lädt mit Überschuss vom Dach statt mit teurem Netzstrom.', x: 300, y: 385 },
+  { k: 'speicher', t: 'Batteriespeicher', d: 'Hebt den Strom vom Mittag für den Abend auf – und hält bei Stromausfall das Nötigste am Laufen.', x: 505, y: 320 },
+  { k: 'netz', t: 'Stromnetz', d: 'Was übrig bleibt, wird ins Netz eingespeist und vergütet – oder im ZEV mit Nachbarn geteilt.', x: 505, y: 150 },
+];
+const hub = items[1];
+---
+<div class="sf" data-sf>
+  <div class="sf-list" role="tablist" aria-label="Bestandteile des Energiesystems">
+    {items.map((it, i) => (
+      <button role="tab" class="sf-it" data-k={it.k} aria-selected={i === 1 ? 'true' : 'false'} id={`sf-t-${it.k}`}>
+        <b>{it.t}</b><span>{it.d}</span>
+      </button>
+    ))}
+  </div>
+  <svg class="sf-svg" viewBox="0 0 600 450" aria-hidden="true">
+    {items.filter((it) => it.k !== 'ems').map((it) => (
+      <path class="sf-line" data-k={it.k} d={`M${hub.x} ${hub.y} L${it.x} ${it.y}`} />
+    ))}
+    {items.map((it) => (
+      <g class="sf-node" data-k={it.k} transform={`translate(${it.x} ${it.y})`}>
+        <circle r={it.k === 'ems' ? 46 : 34} />
+        {it.k === 'ems' ? <g><circle r="17" class="sf-ring" /><circle r="7" class="sf-core" /></g> : <g class="sf-ic" transform="translate(-16 -16)" set:html={icons[ico[it.k]]} />}
+        <text y={it.k === 'ems' ? 72 : 58} text-anchor="middle">{it.t}</text>
+      </g>
+    ))}
+  </svg>
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-sf]').forEach((sf) => {
+    const tabs = [...sf.querySelectorAll<HTMLButtonElement>('.sf-it')];
+    const set = (k: string) => {
+      sf.dataset.on = k;
+      tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.k === k)));
+      sf.querySelectorAll('.sf-node,.sf-line').forEach((n) => n.classList.toggle('on', (n as HTMLElement).dataset.k === k || ((n as HTMLElement).dataset.k === 'ems')));
+    };
+    tabs.forEach((b, i) => {
+      b.addEventListener('click', () => set(b.dataset.k!));
+      b.addEventListener('mouseenter', () => matchMedia('(hover:hover)').matches && set(b.dataset.k!));
+      b.addEventListener('keydown', (e) => { const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0; if (d) { e.preventDefault(); const n = tabs[(i + d + tabs.length) % tabs.length]; n.focus(); set(n.dataset.k!); } });
+    });
+    set('ems');
+  });
+</script>
+<style>
+.sf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(24px,5vw,72px);align-items:center}
+.sf-list{display:grid;gap:4px}
+.sf-it{all:unset;box-sizing:border-box;display:block;padding:14px 18px;border-radius:14px;cursor:pointer;border-left:2px solid #2e2e2e;transition:background .2s,border-color .2s}
+.sf-it b{display:block;font:500 19px/1.3 var(--f-h);color:#fff}
+.sf-it span{display:block;color:#a9a9a9;font-size:15px;line-height:1.5;max-height:0;overflow:hidden;opacity:0;transition:max-height .35s var(--ease),opacity .3s,margin .3s}
+.sf-it[aria-selected=true]{background:#1b1b1b;border-left-color:var(--gold)}
+.sf-it[aria-selected=true] span{max-height:90px;opacity:1;margin-top:4px}
+.sf-it:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.sf-svg{width:100%;height:auto;overflow:visible}
+.sf-line{stroke:#333;stroke-width:2;fill:none;transition:stroke .3s}
+.sf-line.on{stroke:var(--gold);stroke-dasharray:6 8;animation:sfflow 1.2s linear infinite}
+@keyframes sfflow{to{stroke-dashoffset:-28}}
+.sf-node circle{fill:#1b1b1b;stroke:#3a3a3a;stroke-width:2;transition:fill .3s,stroke .3s}
+.sf-ic{fill:none;stroke:#cfcfcf;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:stroke .3s}
+.sf-node.on .sf-ic{stroke:var(--gold)}
+.sf-node text{fill:#bdbdbd;font:500 17px var(--f-b);transition:fill .3s}
+.sf-node.on circle:first-child{stroke:var(--gold);fill:#221c10}
+.sf-node.on text{fill:#fff}
+.sf-node .sf-ring{fill:none!important;stroke:#fff!important;stroke-width:5.5!important}
+.sf-node .sf-core{fill:var(--gold)!important;stroke:none!important}
+@media (max-width:600px){.sf-node text{font-size:22px}}
+@media (max-width:860px){.sf{grid-template-columns:1fr}.sf-svg{order:-1;max-width:520px;margin:0 auto}}
+</style>

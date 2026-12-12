@@ -1,0 +1,56 @@
+---
+import '@fontsource/outfit/400.css';
+import '@fontsource/outfit/500.css';
+import '@fontsource-variable/inter';
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { firma } from '../site';
+interface Props { title: string; description: string; noindex?: boolean }
+const { title, description, noindex = true } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const ld = {
+  '@context': 'https://schema.org', '@type': 'HomeAndConstructionBusiness', name: firma.name,
+  url: Astro.site?.href, email: firma.mail, ...(firma.telefon ? { telephone: firma.telefon } : {}),
+  address: { '@type': 'PostalAddress', streetAddress: firma.strasse, postalCode: firma.plz, addressLocality: 'Muri', addressRegion: 'AG', addressCountry: 'CH' },
+  areaServed: 'Deutschschweiz',
+  openingHoursSpecification: [
+    { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday','Tuesday','Wednesday','Thursday'], opens: '08:00', closes: '12:00' },
+    { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday','Tuesday','Wednesday','Thursday'], opens: '13:30', closes: '17:00' },
+    { '@type': 'OpeningHoursSpecification', dayOfWeek: 'Friday', opens: '08:00', closes: '12:00' },
+  ],
+};
+---
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>{title}</title>
+<meta name="description" content={description} />
+{noindex && <meta name="robots" content="noindex, nofollow" />}
+<link rel="canonical" href={canonical} />
+<meta name="theme-color" content="#ffffff" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:locale" content="de_CH" />
+<meta property="og:type" content="website" />
+<script type="application/ld+json" set:html={JSON.stringify(ld)} />
+<slot name="head" />
+</head>
+<body>
+<a class="skip" href="#inhalt">Zum Inhalt springen</a>
+<Header />
+<main id="inhalt"><slot /></main>
+<Footer />
+<script>
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+  document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+</script>
+<style is:global>
+.skip{position:absolute;left:12px;top:-60px;z-index:100;background:#111;color:#fff;padding:10px 16px;border-radius:8px}
+.skip:focus{top:12px}
+</style>
+</body>
+</html>

@@ -1,0 +1,122 @@
+---
+// Adresse eingeben → Daten des Bundes (sonnendach.ch, BFE) → Potenzial des Dachs.
+---
+<div class="sc" data-sc>
+  <form class="sc-form" role="search" data-sc-form>
+    <label for="sc-q" class="sc-label">Wie viel Sonne hat Ihr Dach? <span>Adresse eingeben – Resultat in Sekunden.</span></label>
+    <div class="sc-row">
+      <svg class="sc-pin" width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 29s9-8.5 9-15a9 9 0 0 0-18 0c0 6.5 9 15 9 15z"/><circle cx="16" cy="14" r="3"/></svg>
+      <input id="sc-q" name="q" type="text" inputmode="search" autocomplete="off" placeholder="z. B. Bahnhofstrasse 1, Muri" role="combobox" aria-expanded="false" aria-controls="sc-list" aria-autocomplete="list" />
+      <button class="btn btn-gold sc-go" type="submit">Dach prüfen</button>
+    </div>
+    <ul class="sc-list" id="sc-list" role="listbox" hidden></ul>
+  </form>
+  <div class="sc-res" data-sc-res hidden aria-live="polite"></div>
+</div>
+<script>
+  const root = document.querySelector('[data-sc]') as HTMLElement;
+  const form = root.querySelector('[data-sc-form]') as HTMLFormElement;
+  const q = root.querySelector('#sc-q') as HTMLInputElement;
+  const list = root.querySelector('#sc-list') as HTMLUListElement;
+  const res = root.querySelector('[data-sc-res]') as HTMLElement;
+  const API = 'https://api3.geo.admin.ch/rest/services/api';
+  type Hit = { label: string; x: number; y: number };
+  let hits: Hit[] = [], active = -1, t: number | undefined, ctrl: AbortController | undefined;
+  const strip = (s: string) => s.replace(/<[^>]+>/g, '');
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+  const fmt = (n: number) => Math.round(n).toLocaleString('de-CH');
+
+  async function search(text: string) {
+    ctrl?.abort(); ctrl = new AbortController();
+    const u = `${API}/SearchServer?type=locations&origins=address&limit=6&sr=2056&searchText=${encodeURIComponent(text)}`;
+    const r = await fetch(u, { signal: ctrl.signal }); const d = await r.json();
+    // SearchServer liefert x = Nord, y = Ost (LV95)
+    hits = (d.results || []).map((h: any) => ({ label: strip(h.attrs.label), x: h.attrs.y, y: h.attrs.x }));
+    active = -1; render();
+  }
+  function render() {
+    list.innerHTML = hits.map((h, i) => `<li role="option" id="sc-o${i}" aria-selected="${i === active}" data-i="${i}">${esc(h.label)}</li>`).join('');
+    list.hidden = !hits.length; q.setAttribute('aria-expanded', String(!!hits.length));
+    q.setAttribute('aria-activedescendant', active >= 0 ? `sc-o${active}` : '');
+  }
+  q.addEventListener('input', () => { clearTimeout(t); const v = q.value.trim(); if (v.length < 3) { hits = []; render(); return; } t = window.setTimeout(() => search(v).catch(() => {}), 180); });
+  q.addEventListener('keydown', (e) => {
+    if (!hits.length) return;
+    if (e.key === 'ArrowDown') { active = (active + 1) % hits.length; render(); e.preventDefault(); }
+    if (e.key === 'ArrowUp') { active = (active - 1 + hits.length) % hits.length; render(); e.preventDefault(); }
+    if (e.key === 'Escape') { hits = []; render(); }
+  });
+  list.addEventListener('mousedown', (e) => { const li = (e.target as HTMLElement).closest('li'); if (li) { e.preventDefault(); pick(hits[+li.dataset.i!]); } });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (active >= 0) return pick(hits[active]);
+    if (hits[0]) return pick(hits[0]);
+    const v = q.value.trim(); if (v.length < 3) { q.focus(); return; }
+    try { await search(v); if (hits[0]) pick(hits[0]); else show('<p class="sc-msg">Diese Adresse haben wir nicht gefunden. Bitte mit Hausnummer und Ort eingeben.</p>'); }
+    catch { fail(); }
+  });
+
+  function show(html: string) { res.innerHTML = html; res.hidden = false; }
+  function fail() { show(`<p class="sc-msg">Die Dachdaten des Bundes sind gerade nicht erreichbar. <a href="/solarrechner/">Zum Solarrechner</a> oder <a href="/offerte/">direkt eine Beratung anfragen</a>.</p>`); }
+
+  async function pick(h: Hit) {
+    q.value = h.label; hits = []; render();
+    show('<div class="sc-load"><span></span>Dach wird mit den Daten von sonnendach.ch analysiert …</div>');
+    try {
+      const id = `${API}/MapServer/identify?geometryType=esriGeometryPoint&geometry=${h.x},${h.y}&sr=2056&layers=all:ch.bfe.solarenergie-eignung-daecher&tolerance=6&mapExtent=${h.x - 50},${h.y - 50},${h.x + 50},${h.y + 50}&imageDisplay=100,100,96&returnGeometry=false`;
+      const d = await (await fetch(id)).json();
+      const b = (d.results || []).find((r: any) => r.attributes?.building_id)?.attributes?.building_id;
+      if (!b) return show(`<p class="sc-msg">Für dieses Gebäude gibt es noch keine Dachdaten. Wir schauen es uns gern vor Ort an – kostenlos. <a href="/offerte/?leistung=photovoltaik">Erstberatung anfragen</a></p>`);
+      const f = await (await fetch(`${API}/MapServer/find?layer=ch.bfe.solarenergie-eignung-daecher&searchField=building_id&searchText=${b}&contains=false&returnGeometry=false`)).json();
+      const roofs = (f.results || []).map((r: any) => r.attributes).filter((a: any) => a.building_id === b);
+      const good = roofs.filter((a: any) => a.klasse >= 3 && a.flaeche >= 8);
+      const use = good.length ? good : roofs;
+      const area = use.reduce((s: number, a: any) => s + a.flaeche, 0);
+      // Annahmen: 70 % der Fläche belegbar, 0.215 kWp/m² Modulfläche, Performance Ratio 0.82
+      const kwp = area * 0.7 * 0.215;
+      const kwh = use.reduce((s: number, a: any) => s + a.flaeche * 0.7 * 0.215 * a.mstrahlung * 0.82, 0);
+      const best = Math.max(...roofs.map((a: any) => a.klasse));
+      const word = ['', 'gering', 'mittel', 'gut', 'sehr gut', 'hervorragend'][best] || '–';
+      const homes = kwh / 4500;
+      show(`
+        <div class="sc-card">
+          <p class="sc-addr">${esc(h.label)}</p>
+          <div class="sc-grid">
+            <div><span>Eignung</span><b>${word}</b></div>
+            <div><span>Mögliche Leistung</span><b>${kwp >= 1 ? '≈ ' + fmt(kwp) + ' kWp' : '–'}</b></div>
+            <div><span>Solarstrom pro Jahr</span><b>≈ ${fmt(Math.round(kwh / 100) * 100)} kWh</b></div>
+          </div>
+          <p class="sc-note">Das reicht rechnerisch für ${homes >= 1 ? 'den Jahresverbrauch von rund ' + fmt(homes) + ' Haushalt' + (Math.round(homes) === 1 ? '' : 'en') : 'einen grossen Teil eines Haushalts'}. Grobe Schätzung auf Basis der Dachdaten des Bundes (sonnendach.ch), ${use.length} ${use.length === 1 ? 'Dachfläche' : 'Dachflächen'}, ${fmt(area)} m².</p>
+          <div class="sc-cta"><a class="btn btn-dark" href="/offerte/?leistung=photovoltaik&adresse=${encodeURIComponent(h.label)}">Fixpreis-Offerte anfragen</a><a class="btn btn-line" href="/solarrechner/?adresse=${encodeURIComponent(h.label)}">Genauer rechnen</a></div>
+        </div>`);
+    } catch { fail(); }
+  }
+</script>
+<style is:global>
+.sc{background:#fff;border:1px solid var(--line);border-radius:24px;padding:22px;box-shadow:0 30px 60px -30px rgba(17,17,17,.18);position:relative}
+.sc-label{display:block;font:500 19px/1.3 var(--f-h);letter-spacing:-.01em;margin-bottom:14px}
+.sc-label span{display:block;font:400 15px var(--f-b);color:var(--mut);margin-top:3px}
+.sc-row{display:flex;gap:10px;align-items:center;background:var(--soft);border-radius:999px;padding:6px 6px 6px 18px;border:1.5px solid transparent;transition:border-color .2s}
+.sc-row:focus-within{border-color:var(--ink)}
+.sc-pin{flex:none;color:var(--mut)}
+.sc-row input{flex:1;border:0;background:none;font:400 16px var(--f-b);color:var(--ink);padding:12px 0;outline:none}
+.sc-go{min-height:48px;padding:0 22px;flex:none}
+.sc-list{position:absolute;left:22px;right:22px;z-index:20;list-style:none;margin:8px 0 0;padding:6px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 40px -12px rgba(0,0,0,.18)}
+.sc-list li{padding:12px 14px;border-radius:10px;cursor:pointer;font-size:15.5px}
+.sc-list li:hover,.sc-list li[aria-selected=true]{background:var(--soft)}
+.sc-res{margin-top:18px}
+.sc-msg{font-size:15.5px;color:var(--ink2)}
+.sc-msg a{font-weight:600}
+.sc-load{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:15px}
+.sc-load span{width:18px;height:18px;border-radius:50%;border:2.5px solid var(--soft2);border-top-color:var(--gold);animation:scspin .8s linear infinite}
+@keyframes scspin{to{transform:rotate(360deg)}}
+.sc-addr{font-weight:600;margin-bottom:12px}
+.sc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sc-grid div{background:var(--soft);border-radius:14px;padding:12px 14px}
+.sc-grid span{display:block;font-size:13px;color:var(--mut)}
+.sc-grid b{display:block;font:500 clamp(18px,2vw,22px)/1.2 var(--f-h);margin-top:4px}
+.sc-note{font-size:14px;color:var(--mut);margin:12px 0 16px}
+.sc-cta{display:flex;gap:10px;flex-wrap:wrap}
+.sc-cta .btn{min-height:48px;font-size:15px}
+@media (max-width:560px){.sc{padding:16px;border-radius:20px}.sc-row{flex-wrap:wrap;border-radius:18px;padding:6px}.sc-pin{display:none}.sc-row input{padding:10px 12px}.sc-go{width:100%}.sc-grid{grid-template-columns:1fr}.sc-list{left:16px;right:16px}}
+</style>
