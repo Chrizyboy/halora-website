@@ -50,11 +50,11 @@ const faq = [
       </div>
       <div class="sv-grid">
         {pakete.map((p) => (
-          <article class:list={['sv-card reveal', { feat: p.featured }]}>
+          <article class:list={['sv-card reveal']}>
             <header><span class="sv-ic"><Icon name={p.i} size={30} /></span><h3>{p.t}</h3></header>
             <ul>
               {p.items.map((x) => (
-                <li><div><b>{x.n}</b><small>{x.d}</small></div><div class="sv-p"><b>{x.p}</b><small>{x.u}</small></div></li>
+                <li><b class="sv-n">{x.n}</b><b class="sv-pr">{x.p}</b><small class="sv-u">{x.u}</small><small class="sv-d">{x.d}</small></li>
               ))}
             </ul>
             <a class="btn btn-line" href={`/offerte/?leistung=service&anlage=${encodeURIComponent(p.t)}`}>{p.t} warten lassen</a>
@@ -63,7 +63,7 @@ const faq = [
       </div>
       <div class="sv-fall reveal">
         <div><h3>Servicefall und Reparatur</h3><p>Wenn etwas nicht läuft: Wir melden uns innert eines Arbeitstags und kommen während unserer Bürozeiten vorbei. Einen Pikettdienst bieten wir nicht an.</p></div>
-        <dl><div><dt>Anfahrtspauschale</dt><dd>CHF 120</dd></div><div><dt>Arbeitszeit</dt><dd>CHF 145 pro Stunde</dd></div></dl>
+        <dl><div><dt>Anfahrtspauschale</dt><dd>CHF 120</dd></div><div><dt>Arbeitszeit</dt><dd>CHF 120 pro Stunde</dd></div></dl>
       </div>
     </div>
   </section>
