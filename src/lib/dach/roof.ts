@@ -366,6 +366,11 @@ export function classifyFaces(faces: RoofFace[]) {
   }
   const flat = own.filter((f) => f.flat);
   if (!flat.length) return faces;
+  // 3D-Modell: Flachdach deutlich unter einem anderen grösseren Dachteil = Terrasse/Anbau (antippen = trotzdem belegen)
+  for (const f of flat) {
+    if (f.exclude || f.z == null) continue;
+    if (own.some((o) => o !== f && o.z != null && o.z > f.z! + 2.5 && o.flaeche >= 0.5 * f.flaeche)) f.exclude = 'lower';
+  }
   const mainFlat = biggest(flat);
   for (const f of flat) {
     if (f === main || f.exclude) continue;

@@ -32,7 +32,12 @@ const faq = [
           <button type="button" class="dp-ohne" data-ohne>Ohne Adresse rechnen</button>
         </div>
         <div class="dp-stage" data-stage hidden>
-          <div class="dp-mapw"><div class="dp-map" data-map role="application" aria-label="Luftbild Ihres Dachs mit möglicher Modulbelegung"></div><p class="dp-hint"><span class="ring" aria-hidden="true"></span>Dachflächen antippen zum An- und Abwählen</p></div>
+          <div class="dp-mapw"><div class="dp-map" data-map role="application" aria-label="Luftbild Ihres Dachs mit möglicher Modulbelegung"></div><p class="dp-hint"><span class="ring" aria-hidden="true"></span>Dachflächen oder einzelne Module antippen</p></div>
+          <div class="dp-tools" data-tools>
+            <div class="dp-cnt" role="group" aria-label="Anzahl Module"><button type="button" data-mm="-1" aria-label="Ein Modul weniger">−</button><span data-mcount aria-live="polite">0 Module</span><button type="button" data-mm="1" aria-label="Ein Modul mehr">+</button></div>
+            <div class="dp-or" role="group" aria-label="Modulformat"><button type="button" data-or="auto" aria-pressed="true">Automatisch</button><button type="button" data-or="hoch" aria-pressed="false">Hochformat</button><button type="button" data-or="quer" aria-pressed="false">Querformat</button></div>
+            <button type="button" class="dp-reset" data-reset>Zurücksetzen</button>
+          </div>
           <div class="dp-facts" data-facts></div>
           <p class="dp-note" data-note role="status"></p>
         </div>
@@ -199,7 +204,8 @@ const faq = [
 <script>
   import { rechne, ANNAHMEN, type Eingabe } from '../../lib/solar';
   import type { Periode } from '../../lib/foerder';
-  import { sucheAdresse, planeDach, pruefeLuftbild, karte, summe, hindernisM2, geplant, type Plan, type Treffer } from '../../lib/dach/planer';
+  import { defaultSelection } from '../../lib/dach/roof';
+  import { sucheAdresse, planeDach, pruefeLuftbild, karte, summe, hindernisM2, geplant, toggleModul, modulPlusMinus, type Plan, type Treffer } from '../../lib/dach/planer';
   import { waermepumpe, dach, klima, spanne, chf as chfE, rund, type Heizung } from '../../lib/energie';
   import { pdfBericht } from '../../lib/bericht';
 
@@ -259,6 +265,7 @@ const faq = [
   function setzeGroesse() {
     const mode = groesse(), zielKwp = (verbrauch() / 1000) * KWP_PRO_MWH;
     if (plan) {
+      plan.manual = undefined;
       if (mode === 'empf') flaechenWahl = false;
       plan.limit = flaechenWahl ? undefined : mode === 'empf' ? Math.max(Math.round(zielKwp / MOD_KWP), Math.min(plan.sum.modules, 6)) : Math.round(+$('kwp').value / MOD_KWP);
       const g = geplant(plan);
@@ -279,11 +286,13 @@ const faq = [
     const n = document.querySelector('[data-sizenote]') as HTMLElement, mode = groesse();
     const v = verbrauch(), kwp = +$('kwp').value;
     let t = `Ihr Verbrauch: ca. ${num(v)} kWh pro Jahr. `;
-    t += mode === 'empf'
+    const empfKwp = kw1(Math.max(3, Math.round((v / 1000) * KWP_PRO_MWH * 2) / 2));
+    t += plan?.manual ? `Eigene Modulauswahl: ${num(plan.manual.size)} Module (${kw1(kwp)} kWp). Für Ihren Verbrauch empfehlen wir rund ${empfKwp} kWp.`
+      : mode === 'empf'
       ? `Dazu passen rund ${kw1(kwp)} kWp. So nutzen Sie möglichst viel Solarstrom selbst, denn Strom, den Sie ins Netz geben, bringt nur noch wenig ein.`
       : flaechenWahl ? `Eigene Auswahl: alle Module auf den gewählten Dachflächen (${kw1(kwp)} kWp). Für Ihren Verbrauch empfehlen wir rund ${kw1(Math.max(3, Math.round((v / 1000) * KWP_PRO_MWH * 2) / 2))} kWp.`
       : 'Eigene Grösse gewählt. Je mehr Strom Sie selbst brauchen, desto besser rechnet sich die Anlage.';
-    if (plan && !flaechenWahl && plan.sum.kwp > kwp + 0.5) t += ` Auf Ihrem Dach hätte es Platz für bis zu ${kw1(plan.sum.kwp)} kWp, falls Ihr Verbrauch später steigt.`;
+    if (plan && !flaechenWahl && !plan.manual && plan.sum.kwp > kwp + 0.5) t += ` Auf Ihrem Dach hätte es Platz für bis zu ${kw1(plan.sum.kwp)} kWp, falls Ihr Verbrauch später steigt.`;
     n.textContent = t;
   }
   f.addEventListener('input', (e) => {
@@ -310,6 +319,8 @@ const faq = [
     if (!plan) return;
     if (neu) { setzeGroesseStill(); }
     const s = plan.sum, g = geplant(plan);
+    (document.querySelector('[data-mcount]') as HTMLElement).textContent = `${num(g.modules)} ${g.modules === 1 ? 'Modul' : 'Module'} · ${kw1(Math.round(g.kwp * 10) / 10)} kWp`;
+    document.querySelectorAll<HTMLButtonElement>('[data-or]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.or === (plan!.orient ?? 'auto'))));
     facts.innerHTML = `<div><b>${num(g.modules)}</b><span>${g.frei > 0 ? `von ${num(s.modules)} möglichen Modulen` : 'Module'}</span></div><div><b>${g.kwp.toFixed(1).replace('.', ',')} kWp</b><span>Leistung</span></div><div><b>${num(Math.round(g.kwh / 100) * 100)} kWh</b><span>Solarstrom pro Jahr</span></div><div><b>${num(s.roofArea)} m²</b><span>${s.count === 1 ? 'Dachfläche' : s.count + ' Dachflächen'}</span></div>`;
     const m2 = hindernisM2(plan);
     note.textContent = plan.scan.status === 'loading' ? 'Luftbild wird auf Kamine, Dachfenster und Aufbauten geprüft …'
@@ -321,6 +332,18 @@ const faq = [
     try { sessionStorage.setItem('halora-dach', JSON.stringify({ adresse: plan.hit.label, kwp: Math.round(g.kwp * 10) / 10, kwh: Math.round(g.kwh), module: g.modules, geplant: true })); } catch {}
     calc();
   };
+  const ohneRadio = () => f.querySelectorAll<HTMLInputElement>('[name=groesse]').forEach((r) => (r.checked = false));
+  function eigeneModule() { ohneRadio(); zeichne?.(); zeigeFakten(false); }
+  document.querySelector('[data-tools]')!.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest('button'); if (!b || !plan) return;
+    if (b.dataset.mm) { modulPlusMinus(plan, +b.dataset.mm as 1 | -1); eigeneModule(); }
+    else if (b.dataset.or) { plan.orient = b.dataset.or as Plan['orient']; plan.manual = undefined; plan.sum = summe(plan); zeichne?.(); zeigeFakten(); }
+    else if ('reset' in b.dataset) {
+      plan.selected = defaultSelection(plan.roof.faces); plan.manual = undefined; plan.orient = 'auto'; flaechenWahl = false;
+      const r = f.querySelector('[name=groesse][value=empf]') as HTMLInputElement | null; if (r) r.checked = true;
+      plan.sum = summe(plan); zeigeFakten();
+    }
+  });
   async function waehle(h: Treffer) {
     if (!h) return;
     q.value = h.label; hits = []; render();
@@ -330,7 +353,7 @@ const faq = [
       if (!p) { msg.innerHTML = 'Für dieses Gebäude gibt es noch keine Dachdaten des Bundes. Rechnen Sie unten mit einer geschätzten Grösse, oder <a href="/offerte/?leistung=photovoltaik">lassen Sie uns vorbeikommen</a>.'; return; }
       plan = p; flaechenWahl = false; msg.hidden = true; stage.hidden = false;
       const el = document.querySelector('[data-map]') as HTMLElement; el.innerHTML = ''; delete (el as any)._leaflet_id;
-      const k = await karte(el, p, (id) => { p.selected.has(id) ? p.selected.delete(id) : p.selected.add(id); p.sum = summe(p); flaechenWahl = true; f.querySelectorAll<HTMLInputElement>('[name=groesse]').forEach((r) => (r.checked = false)); zeigeFakten(); calc(); });
+      const k = await karte(el, p, (id) => { p.selected.has(id) ? p.selected.delete(id) : p.selected.add(id); p.manual = undefined; p.sum = summe(p); flaechenWahl = true; f.querySelectorAll<HTMLInputElement>('[name=groesse]').forEach((r) => (r.checked = false)); zeigeFakten(); calc(); }, { onModul: (i) => { toggleModul(p, i); eigeneModule(); } });
       zeichne = k.zeichne; zeigeFakten();
       await pruefeLuftbild(p); if (plan === p) { zeichne(); zeigeFakten(); }
     } catch { msg.hidden = false; msg.textContent = 'Die Dachdaten des Bundes sind gerade nicht erreichbar. Sie können unten trotzdem rechnen.'; }

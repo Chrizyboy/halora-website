@@ -13,11 +13,19 @@ export interface Plan {
   sum: RoofSummary;
   /** Anzahl geplanter Module (beste Flächen zuerst); ohne Angabe: ganzes Dach */
   limit?: number;
+  /** Vom Kunden einzeln gewählte Module (Index in sum.moduleRects); hat Vorrang vor limit */
+  manual?: Set<number>;
+  /** Modulformat auf Schrägdächern */
+  orient?: 'auto' | 'hoch' | 'quer';
 }
 
 /** Geplante Anlage: `limit` Module, wenn möglich als ein Feld auf der besten Dachfläche, die genug Platz hat. */
-export function geplant(p: Pick<Plan, 'sum' | 'limit'>) {
+export function geplant(p: Pick<Plan, 'sum' | 'limit' | 'manual'>) {
   const all = p.sum.moduleRects.length;
+  if (p.manual) {
+    const idx = [...p.manual].filter((i) => i < all).sort((a, b) => a - b), set = new Set(idx);
+    return { modules: idx.length, kwp: idx.length * KWP_PER_MODULE, kwh: idx.reduce((a, i) => a + p.sum.moduleKwh[i], 0), idx: set, rects: idx.map((i) => p.sum.moduleRects[i]), frei: all - idx.length };
+  }
   const n = Math.max(0, Math.min(p.limit ?? all, all));
   let idx: number[] = [];
   if (n < all) {
@@ -30,6 +38,28 @@ export function geplant(p: Pick<Plan, 'sum' | 'limit'>) {
   const set = new Set(idx);
   const kwh = idx.reduce((a, i) => a + p.sum.moduleKwh[i], 0);
   return { modules: n, kwp: n * KWP_PER_MODULE, kwh, idx: set, rects: idx.map((i) => p.sum.moduleRects[i]), frei: all - n };
+}
+
+/** Einzelnes Modul an- oder abwählen (ab dann eigene Modulauswahl). */
+export function toggleModul(p: Plan, i: number) {
+  const s = p.manual ?? new Set(geplant(p).idx);
+  if (s.has(i)) s.delete(i); else s.add(i);
+  p.manual = s;
+}
+
+/** Ein Modul mehr (bestes freies) oder weniger (zuletzt dazugekommenes). */
+export function modulPlusMinus(p: Plan, d: 1 | -1) {
+  const s = p.manual ?? new Set(geplant(p).idx);
+  const all = p.sum.moduleRects.length;
+  if (d > 0) {
+    // freies Modul auf derselben Dachebene wie die bisherigen zuerst, sonst das nächstbeste
+    const grp = new Set([...s].map((i) => p.sum.moduleGrp[i]));
+    let k = -1;
+    for (let i = 0; i < all; i++) if (!s.has(i) && grp.has(p.sum.moduleGrp[i])) { k = i; break; }
+    if (k < 0) for (let i = 0; i < all; i++) if (!s.has(i)) { k = i; break; }
+    if (k >= 0) s.add(k);
+  } else if (s.size) s.delete(Math.max(...s));
+  p.manual = s;
 }
 
 /** Kleinste Modulzahl, deren Ertrag `zielKwh` erreicht (höchstens das ganze Dach). */
@@ -49,8 +79,8 @@ export async function sucheAdresse(text: string, signal?: AbortSignal): Promise<
   return (d.results || []).map((h: any) => ({ label: strip(h.attrs.label), x: h.attrs.y, y: h.attrs.x, egid: String(h.attrs.featureId ?? '').split('_')[0] }));
 }
 
-export const summe = (p: Pick<Plan, 'roof' | 'selected' | 'scan'>) =>
-  summarizeRoof(p.roof.faces, p.selected, { blocked: p.scan.mask?.blocked, imageShift: p.scan.mask?.shift });
+export const summe = (p: Pick<Plan, 'roof' | 'selected' | 'scan' | 'orient'>) =>
+  summarizeRoof(p.roof.faces, p.selected, { blocked: p.scan.mask?.blocked, imageShift: p.scan.mask?.shift, orient: p.orient });
 
 /** Dach laden, Vorauswahl treffen, erste Belegung ohne Luftbild. */
 export async function planeDach(hit: Treffer): Promise<Plan | null> {
@@ -68,6 +98,7 @@ export async function pruefeLuftbild(p: Plan) {
   p.scan = await scanRoof(p.roof.faces);
   const t = p.scan.mask?.terraces ?? [], c = p.scan.mask?.canopies ?? [];
   for (const f of p.roof.faces) if ([...t, ...c].includes(f.id) && !f.exclude) { f.exclude = c.includes(f.id) ? 'canopy' : 'terrace'; p.selected.delete(f.id); }
+  p.manual = undefined;
   p.sum = summe(p);
   return p;
 }
@@ -83,7 +114,7 @@ const fmt = (n: number) => Math.round(n).toLocaleString('de-CH').replace(/['’]
 const EIGNUNG = ['', 'gering', 'mittel', 'gut', 'sehr gut', 'hervorragend'];
 
 /** Karte mit Luftbild, Dachflächen und Modulen. Gibt eine Funktion zum Neuzeichnen zurück. */
-export async function karte(el: HTMLElement, p: Plan, onToggle: (id: string) => void, opts: { interaktiv?: boolean } = {}) {
+export async function karte(el: HTMLElement, p: Plan, onToggle: (id: string) => void, opts: { interaktiv?: boolean; onModul?: (i: number) => void } = {}) {
   const L = (await import('leaflet')).default;
   const interaktiv = opts.interaktiv !== false;
   const m = L.map(el, { zoomControl: interaktiv, attributionControl: true, scrollWheelZoom: false, dragging: interaktiv, doubleClickZoom: interaktiv, touchZoom: interaktiv, keyboard: interaktiv, maxZoom: 21 });
@@ -114,7 +145,7 @@ export async function karte(el: HTMLElement, p: Plan, onToggle: (id: string) => 
   }
   const own = p.roof.faces.filter((f) => f.ownBuilding);
   const pts = (own.length ? own : p.roof.faces).flatMap((f) => f.latlngs.flat());
-  if (pts.length) m.fitBounds(L.latLngBounds(pts as any).pad(interaktiv ? 0.3 : 0.12), { maxZoom: 20 });
+  if (pts.length) m.fitBounds(L.latLngBounds(pts as any).pad(interaktiv ? 0.12 : 0.08), { maxZoom: 21 });
   if (interaktiv) { m.on('click', () => m.scrollWheelZoom.enable()); m.on('mouseout', () => m.scrollWheelZoom.disable()); }
 
   let modLayer: any = null, blockLayer: any = null;
@@ -140,11 +171,23 @@ export async function karte(el: HTMLElement, p: Plan, onToggle: (id: string) => 
       const svg = document.createElementNS(ns, 'svg');
       svg.setAttribute('viewBox', `0 0 ${(x1 - x0).toFixed(3)} ${(y1 - y0).toFixed(3)}`);
       svg.setAttribute('preserveAspectRatio', 'none');
-      const pfad = (rs: [number, number][][]) => rs.map((r) => r.slice(0, 4).map((pt, i) => { const [x, y] = merc(pt); return `${i ? 'L' : 'M'}${(x - x0).toFixed(3)} ${(y1 - y).toFixed(3)}`; }).join(' ') + 'Z').join(' ');
-      const gp = geplant(p).idx, an = rings.filter((_, i) => gp.has(i)), aus = rings.filter((_, i) => !gp.has(i));
-      svg.innerHTML = `<path d="${pfad(an)}" fill="#141414" fill-opacity=".9" stroke="#E8A317" stroke-width=".9" vector-effect="non-scaling-stroke" shape-rendering="geometricPrecision"/>`
-        + (aus.length ? `<path d="${pfad(aus)}" fill="#ffffff" fill-opacity=".14" stroke="#ffffff" stroke-opacity=".8" stroke-width=".8" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/>` : '');
-      modLayer = L.svgOverlay(svg, L.latLngBounds([a, c], [b, d]), { interactive: false }).addTo(m);
+      const gp = geplant(p).idx;
+      const ein = (r: [number, number][]) => r.slice(0, 4).map((pt, i) => { const [x, y] = merc(pt); return `${i ? 'L' : 'M'}${(x - x0).toFixed(3)} ${(y1 - y).toFixed(3)}`; }).join(' ') + 'Z';
+      svg.innerHTML = rings.map((r, i) => gp.has(i)
+        ? `<path data-i="${i}" class="dp-mod on" d="${ein(r)}" fill="#141414" fill-opacity=".9" stroke="#E8A317" stroke-width=".9" vector-effect="non-scaling-stroke"/>`
+        : `<path data-i="${i}" class="dp-mod" d="${ein(r)}" fill="#ffffff" fill-opacity=".14" stroke="#ffffff" stroke-opacity=".8" stroke-width=".8" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/>`).join('');
+      const klick = !!(interaktiv && opts.onModul);
+      modLayer = L.svgOverlay(svg, L.latLngBounds([a, c], [b, d]), { interactive: klick }).addTo(m);
+      if (klick) {
+        svg.style.pointerEvents = 'none';
+        svg.querySelectorAll('path').forEach((pa) => ((pa as SVGPathElement).style.pointerEvents = 'auto'));
+        svg.addEventListener('click', (ev) => {
+          const t = (ev.target as Element).closest('[data-i]');
+          if (!t) return;
+          ev.stopPropagation(); L.DomEvent.stopPropagation(ev as any);
+          opts.onModul!(+(t as HTMLElement).dataset.i!);
+        });
+      }
     }
     blockLayer?.remove(); blockLayer = null;
     const rects = p.scan.mask ? maskRects(p.scan.mask) : [];

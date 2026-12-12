@@ -312,7 +312,7 @@ function extract(meshes: Mesh[], egid: string | undefined, e: number, n: number)
     let ground = Infinity;
     for (const t of tris) ground = Math.min(ground, V[t.a][2], V[t.b][2], V[t.c][2]);
     for (const v of V) ground = Math.min(ground, v[2]);
-    const faces = facesFromTris(V, tris).filter((f) => f.z - ground > 2);
+    const faces = facesFromTris(V, tris).filter((f) => f.neigung >= 10 || f.z - ground > 1.5);
     return faces.length ? faces : null;
   }
   return null;

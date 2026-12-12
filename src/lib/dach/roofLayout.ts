@@ -220,7 +220,7 @@ export interface FlatLayout {
   roofArea: number; usableArea: number; blockedArea: number;
 }
 
-export interface LayoutOpts { blocked?: Blocked; imageShift?: [number, number] }
+export interface LayoutOpts { blocked?: Blocked; imageShift?: [number, number]; /** Schrägdach: Modulformat */ orient?: 'auto' | 'hoch' | 'quer' }
 
 /**
  * Flachdach: Ost-West-Doppelreihen (je ein Modul nach Osten und Westen) mit Wartungsgängen.
@@ -253,7 +253,8 @@ export function layoutPitched(face: Pick<RoofFace, 'rings' | 'ausrichtung' | 'ne
   const portrait = { len: short + gap, depth: long * foreshort + gap, split: 1 };
   const landscape = { len: long + gap, depth: short * foreshort + gap, split: 1 };
   const parts = face.parts ?? [{ rings: face.rings, group: 0 }];
-  return gridLayout(parts, angle, LAYOUT.pitchedEdge, [portrait, landscape], { blocked: opts.blocked });
+  const units = opts.orient === 'hoch' ? [portrait] : opts.orient === 'quer' ? [landscape] : [portrait, landscape];
+  return gridLayout(parts, angle, LAYOUT.pitchedEdge, units, { blocked: opts.blocked });
 }
 
 // ---------- Dachebenen ----------
