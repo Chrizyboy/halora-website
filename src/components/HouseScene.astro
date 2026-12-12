@@ -23,36 +23,18 @@ for (let r = 0; r < rows; r++) {
 }
 ---
 <svg class:list={["scene", { dark }]} viewBox="0 0 700 520" role="img" aria-labelledby="scene-t">
-  <title id="scene-t">Gezeichnetes Einfamilienhaus in Muri mit Solaranlage auf dem Dach, Batteriespeicher, Wärmepumpe, Klimagerät und Ladestation für das Elektroauto</title>
+  <title id="scene-t">Einfamilienhaus mit Solaranlage auf dem Dach, Batteriespeicher, Wärmepumpe, Klimagerät und Ladestation für das Elektroauto</title>
   <defs>
     <linearGradient id="pvg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--hs-pv1)"/><stop offset="1" stop-color="var(--hs-pv2)"/></linearGradient>
   </defs>
   <defs><radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#E8A317" stop-opacity=".55"/><stop offset=".45" stop-color="#E8A317" stop-opacity=".14"/><stop offset="1" stop-color="#E8A317" stop-opacity="0"/></radialGradient></defs>
-  <defs>
-    <filter id="hand" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="2.6"/></filter>
-    <filter id="pencil" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="3.4"/></filter>
-  </defs>
-  <circle class="glow" cx="600" cy="92" r="110" fill="url(#glow)"/>
-  <!-- Hintergrund: Hügel, Klosterkirche Muri, Baum – Bleistift -->
-  <g class="bg" filter="url(#pencil)" fill="none" stroke="var(--hs-pencil)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M-10 372 C60 338 130 330 200 346 M480 352 C540 322 610 318 700 340"/>
-    <g transform="translate(548 236)">
-      <path d="M0 200 V62 L14 26 L28 62 V200 M14 26 V12 M10 16 H18"/>
-      <path d="M44 200 V62 L58 26 L72 62 V200 M58 26 V12 M54 16 H62"/>
-      <path d="M28 96 L36 82 L44 96 M28 96 H44"/>
-      <path d="M6 80 h16 M6 120 h16 M50 80 h16 M50 120 h16"/>
-      <path d="M72 200 V118 H124 V200 M78 118 C82 88 114 88 118 118 M98 92 V78 M94 80 h8"/>
-      <path d="M32 200 v-30 c0-8 8-8 8 0 v30"/>
-    </g>
-    <path d="M118 436 V372 M118 384 C82 380 76 340 98 326 C92 300 120 286 136 300 C156 288 178 310 166 332 C184 352 162 384 118 384"/>
-  </g>
+  <circle cx="370" cy="300" r="250" fill="var(--hs-disc)"/>
+  <circle class="glow" cx="600" cy="92" r="150" fill="url(#glow)"/>
   <g class="sun"><circle cx="600" cy="92" r="40" fill="none" stroke="var(--hs-ink)" stroke-width="13"/><circle cx="600" cy="92" r="16" fill="#E8A317"/></g>
-  <g class="rays" filter="url(#hand)" stroke="#E8A317" stroke-width="3" stroke-linecap="round" fill="none">
-    <path d="M548 120 C530 132 516 140 500 150"/><path d="M566 140 C556 156 548 168 538 182"/><path d="M542 98 C526 100 512 104 496 108"/><path d="M600 36 V18"/><path d="M640 52 L652 40"/><path d="M656 92 H674"/>
+  <g class="rays" stroke="#E8A317" stroke-width="2.2" stroke-linecap="round" fill="none">
+    <path d="M552 126 L478 176"/><path d="M566 142 L506 214"/><path d="M540 110 L440 150"/>
   </g>
-  <g filter="url(#hand)">
-  <path d="M24 437 C180 433 360 439 676 435" stroke="var(--hs-ink)" stroke-width="2.2" stroke-linecap="round" fill="none"/>
-  <path d="M60 446 l8 -6 M250 445 l7 -5 M420 447 l9 -6 M600 446 l7 -6 M640 444 l6 -5" stroke="var(--hs-pencil)" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M40 436 H660" stroke="var(--hs-ink)" stroke-width="2.2" stroke-linecap="round"/>
   <!-- Haus -->
   <g data-part="dach">
     <rect x="404" y="104" width="26" height="44" fill="var(--hs-bg)" stroke="var(--hs-ink)" stroke-width="2.2"/>
@@ -99,7 +81,6 @@ for (let r = 0; r < rows; r++) {
     <path d="M70 391 l15-13 h24 l14 13 z" fill="none" stroke="var(--hs-ink)" stroke-width="1.8" stroke-linejoin="round"/>
     <circle cx="62" cy="424" r="12" fill="var(--hs-bg)" stroke="var(--hs-ink)" stroke-width="2.2"/><circle cx="128" cy="424" r="12" fill="var(--hs-bg)" stroke="var(--hs-ink)" stroke-width="2.2"/>
   </g>
-  </g>
   <!-- Energiefluss -->
   <g class="ef-base" fill="none" stroke="var(--hs-line)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
     <path d="M480 266 V342 H452 V358"/><path d="M474 420 H522"/><path d="M186 300 H169 V352"/>
@@ -107,21 +88,12 @@ for (let r = 0; r < rows; r++) {
   <g class="ef" fill="none" stroke="#E8A317" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
     <path d="M480 266 V342 H452 V358"/><path d="M474 420 H522" style="animation-delay:-.6s"/><path d="M186 300 H169 V352" style="animation-delay:-1.1s"/>
   </g>
-  <!-- Handnotizen -->
-  <g class="note" filter="url(#hand)">
-    <text x="0" y="146">Strom vom</text><text x="0" y="182">eigenen Dach</text>
-    <path class="arr" d="M110 194 C126 226 150 222 186 206 M174 198 L188 205 L178 216"/>
-    <text x="10" y="504">lädt mit Sonne</text>
-    <path class="arr" d="M150 486 C170 474 176 440 172 392 M164 402 L172 390 L180 402" />
-    <text x="470" y="504">Wärme ohne Öl</text>
-    <path class="arr" d="M560 478 C566 468 570 458 572 446 M564 454 L572 444 L580 455"/>
-  </g>
   <!-- Pflanze -->
-  <path filter="url(#hand)" d="M664 436 c0-22 -6-34 -16-44 M664 436 c0-16 6-26 14-32" stroke="var(--hs-ink)" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+  <path d="M664 436 c0-22 -6-34 -16-44 M664 436 c0-16 6-26 14-32" stroke="var(--hs-ink)" stroke-width="1.8" fill="none" stroke-linecap="round"/>
 </svg>
 <style>
-.scene{width:100%;height:auto;overflow:visible;--hs-ink:#111;--hs-bg:#fff;--hs-disc:#efefef;--hs-pv1:#2b2b2b;--hs-pv2:#0d0d0d;--hs-pvl:rgba(232,163,23,.55);--hs-line:#e4e4e4;--hs-pencil:#9e9e9e}
-.scene.dark{--hs-ink:#f5f5f5;--hs-bg:#0b0b0b;--hs-disc:#141414;--hs-pv1:#3a3220;--hs-pv2:#16130c;--hs-pvl:#E8A317;--hs-line:#2a2a2a;--hs-pencil:#3a3a3a}
+.scene{width:100%;height:auto;overflow:visible;--hs-ink:#111;--hs-bg:#fff;--hs-disc:#efefef;--hs-pv1:#2b2b2b;--hs-pv2:#0d0d0d;--hs-pvl:rgba(232,163,23,.55);--hs-line:#e4e4e4}
+.scene.dark{--hs-ink:#f5f5f5;--hs-bg:#0b0b0b;--hs-disc:#141414;--hs-pv1:#3a3220;--hs-pv2:#16130c;--hs-pvl:#E8A317;--hs-line:#2a2a2a}
 .scene:not(.dark) .glow{opacity:.75}
 .glow{animation:glow 6s ease-in-out infinite;transform-origin:600px 92px}
 @keyframes glow{50%{opacity:.7;transform:scale(1.08)}}
@@ -141,7 +113,4 @@ for (let r = 0; r < rows; r++) {
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes blink{50%{opacity:.25}}
 @keyframes breathe{50%{transform:scale(1.04)}}
-.note text{font:400 40px 'Reenie Beanie',cursive;fill:var(--hs-ink)}
-.note .arr{fill:none;stroke:var(--hs-ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.rays path{stroke-dasharray:none!important;animation:none!important}
 </style>
