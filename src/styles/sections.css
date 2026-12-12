@@ -463,13 +463,12 @@
 @media (max-width:560px){.ow-tiles.sm{gap:8px}.ow-tiles.sm .ow-tile span{flex-direction:row;align-items:center;padding:12px 40px 12px 14px}}
 @media (min-width:1001px){.hero-card .sc-map{height:340px}}
 /* Hero: Versprechen als ruhige Dreierreihe */
-.hero-trust{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:36px;border-top:1px solid #dcdcdc;max-width:640px}
-.hero-trust li{display:block;padding:16px 20px 0 0}
-.hero-trust li+li{padding-left:20px;border-left:1px solid #dcdcdc}
-.hero-trust b{display:block;font:500 21px/1.2 var(--f-h);letter-spacing:-.01em;color:var(--ink)}
-.hero-trust span{display:block;font-weight:400;font-size:14.5px;color:var(--mut);margin-top:4px;line-height:1.35}
 .hero h1 .u{background-size:100% .06em;background-position:0 94%}
-@media (max-width:520px){.hero-trust li{padding:14px 10px 0 0}.hero-trust li+li{padding-left:10px}.hero-trust b{font-size:18px}.hero-trust span{font-size:13.5px}}
+.hero-trust{list-style:none;margin:32px 0 0;padding:0;display:grid;gap:12px}
+.hero-trust li{display:flex;align-items:center;gap:12px;font-size:17px;line-height:1.4;color:var(--ink2)}
+.hero-trust b{font-weight:600;color:var(--ink)}
+.ht-o{width:20px;height:20px;flex:none;color:var(--ink)}
+@media (max-width:520px){.hero-trust li{font-size:15.5px;align-items:flex-start}.ht-o{width:18px;height:18px;margin-top:2px}}
 /* Energierechner */
 .en{margin-top:clamp(40px,5vw,64px)}
 .en-pick{margin:6px 0 26px}
