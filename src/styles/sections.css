@@ -349,3 +349,26 @@
 .ow-ok p{color:var(--ink2);max-width:52ch;margin:0 auto 24px}
 @media (max-width:1000px){.ow-in{grid-template-columns:1fr}.ow-side{position:static}.ow-tiles.sm{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.ow-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.ow-nav .btn{flex:1;padding:0 14px}}
+/* SOLARRECHNER */
+.rc{padding:clamp(36px,5vw,72px) 0 clamp(72px,8vw,120px);background:#FAFAFA}
+.rc h1{font-size:clamp(36px,4.6vw,68px);letter-spacing:-.03em;margin-bottom:clamp(28px,4vw,48px)}
+.rc-in{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:start}
+.rc-f{background:#fff;border:1px solid #E8E8E3;border-radius:26px;padding:clamp(22px,3vw,36px)}
+.rc-addr{padding-bottom:22px;margin-bottom:22px;border-bottom:1px solid var(--line)}
+.rc-g .f>span{display:flex;justify-content:space-between}
+.rc-g output{font:500 17px var(--f-h)}
+.rc-g input[type=range]{padding:0;min-height:0;border:0;height:28px;accent-color:#E8A317;background:none}
+.rc-res{position:sticky;top:110px;background:#0b0b0b;color:#fff;border-radius:26px;padding:clamp(24px,3vw,36px)}
+.rc-l{color:#a9a9a9;font-weight:600;font-size:14px}
+.rc-big{font:400 clamp(44px,5vw,68px)/1.05 var(--f-h);color:var(--gold);margin:6px 0 22px;font-variant-numeric:tabular-nums}
+.rc-kpi{margin:0 0 24px;display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#262626;border-radius:16px;overflow:hidden}
+.rc-kpi div{background:#141414;padding:14px 16px}
+.rc-kpi dt{font-size:13px;color:#a9a9a9}
+.rc-kpi dd{margin:4px 0 0;font:500 20px var(--f-h);font-variant-numeric:tabular-nums}
+.rc-ch{width:100%;height:150px;display:block}
+.rc-chl{display:flex;justify-content:space-between;font-size:12.5px;color:#8d8d8d;margin:8px 0 18px}
+.rc-note{font-size:13px;color:#8d8d8d;margin-bottom:20px}
+.rc-res .btn{width:100%}
+.rc .sc-label{color:var(--ink)}
+@media (max-width:1000px){.rc-in{grid-template-columns:1fr}.rc-res{position:static}}
+.rc .sc-q,.rc .sc-cta{display:none}
