@@ -47,7 +47,7 @@ export async function pdfBericht(st: any) {
       pg.drawRectangle({ x: M, y: y - bh, width: bw, height: bh, color: rgb(0.965, 0.965, 0.96) });
       for (const f of own) for (const r of f.latlngs) poly(r, { borderColor: plan.selected.has(f.id) ? GOLD : MUT, borderWidth: plan.selected.has(f.id) ? 1.2 : 0.6, color: rgb(1, 1, 1) });
       const g = geplant(plan);
-      (plan.sum.moduleRects as [number, number][][]).forEach((r, i) => poly(r.slice(0, 4), i < g.modules ? { color: rgb(0.08, 0.08, 0.08), borderColor: GOLD, borderWidth: 0.3 } : { color: rgb(0.93, 0.93, 0.92), borderColor: rgb(0.7, 0.7, 0.7), borderWidth: 0.3 }));
+      (plan.sum.moduleRects as [number, number][][]).forEach((r, i) => poly(r.slice(0, 4), g.idx.has(i) ? { color: rgb(0.08, 0.08, 0.08), borderColor: GOLD, borderWidth: 0.3 } : { color: rgb(0.93, 0.93, 0.92), borderColor: rgb(0.7, 0.7, 0.7), borderWidth: 0.3 }));
       txt('Dachplan (Norden oben)' + (g.frei > 0 ? ' · dunkel: geplante Module, hell: weiterer Platz' : '') + ' · Daten: sonnendach.ch (BFE), swisstopo', M, y - bh - 12, { s: 7, c: MUT });
       // Kennzahlen rechts
       const sx = M + bw + 24; let sy = y - 8;

@@ -15,11 +15,21 @@ export interface Plan {
   limit?: number;
 }
 
-/** Geplante Anlage: die ersten `limit` Module der Belegung. */
+/** Geplante Anlage: `limit` Module, wenn möglich als ein Feld auf der besten Dachfläche, die genug Platz hat. */
 export function geplant(p: Pick<Plan, 'sum' | 'limit'>) {
-  const n = Math.max(0, Math.min(p.limit ?? p.sum.modules, p.sum.moduleRects.length));
-  const kwh = p.sum.moduleKwh.slice(0, n).reduce((a, b) => a + b, 0);
-  return { modules: n, kwp: n * KWP_PER_MODULE, kwh, rects: p.sum.moduleRects.slice(0, n), frei: p.sum.moduleRects.length - n };
+  const all = p.sum.moduleRects.length;
+  const n = Math.max(0, Math.min(p.limit ?? all, all));
+  let idx: number[] = [];
+  if (n < all) {
+    const grp = p.sum.moduleGrp, cnt = new Map<number, number>();
+    grp.forEach((g) => cnt.set(g, (cnt.get(g) ?? 0) + 1));
+    const passt = [...cnt.entries()].filter(([, c]) => c >= n).map(([g]) => g).sort((a, b) => a - b)[0];
+    if (passt !== undefined) idx = grp.map((g, i) => (g === passt ? i : -1)).filter((i) => i >= 0).slice(0, n);
+  }
+  if (!idx.length) idx = [...Array(n).keys()];
+  const set = new Set(idx);
+  const kwh = idx.reduce((a, i) => a + p.sum.moduleKwh[i], 0);
+  return { modules: n, kwp: n * KWP_PER_MODULE, kwh, idx: set, rects: idx.map((i) => p.sum.moduleRects[i]), frei: all - n };
 }
 
 /** Kleinste Modulzahl, deren Ertrag `zielKwh` erreicht (höchstens das ganze Dach). */
@@ -93,6 +103,7 @@ export async function karte(el: HTMLElement, p: Plan, onToggle: (id: string) => 
     `<b>${f.flat ? 'Flachdach' : `${orientationLabel(f.ausrichtung, 'de')}, ${f.neigung}° Neigung`}</b><br>${fmt(f.flaeche)} m² · Eignung ${EIGNUNG[f.klasse] ?? '–'}`
     + (interaktiv ? `<br><i>${f.kwp > 0 ? (on ? 'Antippen zum Abwählen' : 'Antippen zum Belegen') : 'zu klein für Module'}</i>` : '');
   for (const f of p.roof.faces) {
+    if (!f.ownBuilding) continue; // Nachbardächer nicht zeichnen: deren Umrisse liegen oft neben dem Luftbild und verwirren
     const on = p.selected.has(f.id);
     const poly = L.polygon(f.latlngs as any, { ...stil(f, on), smoothFactor: 0, interactive: interaktiv && f.ownBuilding }).addTo(m);
     if (interaktiv && f.ownBuilding) {
@@ -112,13 +123,12 @@ export async function karte(el: HTMLElement, p: Plan, onToggle: (id: string) => 
     const moved = (ll: [number, number][][]) => ll.map((r) => r.map(([la, ln]) => [la + gs[0], ln + gs[1]]));
     layers.forEach(({ poly, f }, id) => {
       const on = p.selected.has(id);
-      poly.setLatLngs(p.scan.mask?.near && !p.scan.mask.near.has(f.id) ? f.latlngs : moved(f.latlngs));
+      poly.setLatLngs(moved(f.latlngs));
       poly.setStyle(stil(f, on));
       if (poly.getTooltip()) poly.setTooltipContent(tip(f, on));
     });
     modLayer?.remove(); modLayer = null;
     const all = moved(p.sum.moduleRects as any) as [number, number][][];
-    const nPlan = geplant(p).modules;
     if (all.length) {
       const rings = all;
       // Alle Module als ein SVG in Web-Mercator-Metern: exakte Kanten statt auf Pixel gerundeter Polygone
@@ -131,8 +141,9 @@ export async function karte(el: HTMLElement, p: Plan, onToggle: (id: string) => 
       svg.setAttribute('viewBox', `0 0 ${(x1 - x0).toFixed(3)} ${(y1 - y0).toFixed(3)}`);
       svg.setAttribute('preserveAspectRatio', 'none');
       const pfad = (rs: [number, number][][]) => rs.map((r) => r.slice(0, 4).map((pt, i) => { const [x, y] = merc(pt); return `${i ? 'L' : 'M'}${(x - x0).toFixed(3)} ${(y1 - y).toFixed(3)}`; }).join(' ') + 'Z').join(' ');
-      svg.innerHTML = `<path d="${pfad(rings.slice(0, nPlan))}" fill="#141414" fill-opacity=".9" stroke="#E8A317" stroke-width=".9" vector-effect="non-scaling-stroke" shape-rendering="geometricPrecision"/>`
-        + (nPlan < rings.length ? `<path d="${pfad(rings.slice(nPlan))}" fill="#ffffff" fill-opacity=".14" stroke="#ffffff" stroke-opacity=".8" stroke-width=".8" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/>` : '');
+      const gp = geplant(p).idx, an = rings.filter((_, i) => gp.has(i)), aus = rings.filter((_, i) => !gp.has(i));
+      svg.innerHTML = `<path d="${pfad(an)}" fill="#141414" fill-opacity=".9" stroke="#E8A317" stroke-width=".9" vector-effect="non-scaling-stroke" shape-rendering="geometricPrecision"/>`
+        + (aus.length ? `<path d="${pfad(aus)}" fill="#ffffff" fill-opacity=".14" stroke="#ffffff" stroke-opacity=".8" stroke-width=".8" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/>` : '');
       modLayer = L.svgOverlay(svg, L.latLngBounds([a, c], [b, d]), { interactive: false }).addTo(m);
     }
     blockLayer?.remove(); blockLayer = null;

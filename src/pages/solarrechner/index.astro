@@ -32,7 +32,7 @@ const faq = [
           <button type="button" class="dp-ohne" data-ohne>Ohne Adresse rechnen</button>
         </div>
         <div class="dp-stage" data-stage hidden>
-          <div class="dp-map" data-map role="application" aria-label="Luftbild Ihres Dachs mit möglicher Modulbelegung"></div>
+          <div class="dp-mapw"><div class="dp-map" data-map role="application" aria-label="Luftbild Ihres Dachs mit möglicher Modulbelegung"></div><p class="dp-hint"><span class="ring" aria-hidden="true"></span>Dachflächen antippen zum An- und Abwählen</p></div>
           <div class="dp-facts" data-facts></div>
           <p class="dp-note" data-note role="status"></p>
         </div>
@@ -247,6 +247,7 @@ const faq = [
   // ---------- Anlagengrösse aus Dach und Verbrauch ----------
   const KWP_PRO_MWH = 1.15; // Faustregel Halora: rund 1,15 kWp pro 1'000 kWh Jahresverbrauch (10'000 kWh → ca. 11–12 kWp). Überschuss bringt kaum etwas.
   const MOD_KWP = 0.48;
+  let flaechenWahl = false; // true: Kunde hat Dachflächen selbst gewählt → alle Module darauf
   const groesse = () => (f.querySelector('[name=groesse]:checked') as HTMLInputElement | null)?.value || 'eigene';
   const wpStrom = () => {
     const h = document.querySelector('[data-mod="heizung"]') as HTMLInputElement | null;
@@ -258,7 +259,8 @@ const faq = [
   function setzeGroesse() {
     const mode = groesse(), zielKwp = (verbrauch() / 1000) * KWP_PRO_MWH;
     if (plan) {
-      plan.limit = mode === 'empf' ? Math.max(Math.round(zielKwp / MOD_KWP), Math.min(plan.sum.modules, 6)) : Math.round(+$('kwp').value / MOD_KWP);
+      if (mode === 'empf') flaechenWahl = false;
+      plan.limit = flaechenWahl ? undefined : mode === 'empf' ? Math.max(Math.round(zielKwp / MOD_KWP), Math.min(plan.sum.modules, 6)) : Math.round(+$('kwp').value / MOD_KWP);
       const g = geplant(plan);
       $('kwp').value = String(g.kwp); $('kwh').value = String(Math.round(g.kwh / 100) * 100); autoKwh = false;
       zeichne?.(); zeigeFakten(false);
@@ -270,7 +272,7 @@ const faq = [
   function setzeGroesseStill() {
     if (!plan) return;
     const mode = groesse(), zielKwp = (verbrauch() / 1000) * KWP_PRO_MWH;
-    plan.limit = mode === 'empf' ? Math.max(Math.round(zielKwp / MOD_KWP), Math.min(plan.sum.modules, 6)) : Math.min(plan.sum.modules, Math.round(+$('kwp').value / MOD_KWP));
+    plan.limit = flaechenWahl ? undefined : mode === 'empf' ? Math.max(Math.round(zielKwp / MOD_KWP), Math.min(plan.sum.modules, 6)) : Math.min(plan.sum.modules, Math.round(+$('kwp').value / MOD_KWP));
     zeichne?.();
   }
   function sizeNote() {
@@ -279,14 +281,15 @@ const faq = [
     let t = `Ihr Verbrauch: ca. ${num(v)} kWh pro Jahr. `;
     t += mode === 'empf'
       ? `Dazu passen rund ${kw1(kwp)} kWp. So nutzen Sie möglichst viel Solarstrom selbst, denn Strom, den Sie ins Netz geben, bringt nur noch wenig ein.`
+      : flaechenWahl ? `Eigene Auswahl: alle Module auf den gewählten Dachflächen (${kw1(kwp)} kWp). Für Ihren Verbrauch empfehlen wir rund ${kw1(Math.max(3, Math.round((v / 1000) * KWP_PRO_MWH * 2) / 2))} kWp.`
       : 'Eigene Grösse gewählt. Je mehr Strom Sie selbst brauchen, desto besser rechnet sich die Anlage.';
-    if (plan && plan.sum.kwp > kwp + 0.5) t += ` Auf Ihrem Dach hätte es Platz für bis zu ${kw1(plan.sum.kwp)} kWp, falls Ihr Verbrauch später steigt.`;
+    if (plan && !flaechenWahl && plan.sum.kwp > kwp + 0.5) t += ` Auf Ihrem Dach hätte es Platz für bis zu ${kw1(plan.sum.kwp)} kWp, falls Ihr Verbrauch später steigt.`;
     n.textContent = t;
   }
   f.addEventListener('input', (e) => {
     const t = e.target as HTMLInputElement;
     if (t.name === 'kwh') autoKwh = false;
-    if (t.name === 'kwp') { f.querySelectorAll<HTMLInputElement>('[name=groesse]').forEach((r) => (r.checked = false)); if (plan) setzeGroesse(); else sync(); sizeNote(); }
+    if (t.name === 'kwp') { flaechenWahl = false; f.querySelectorAll<HTMLInputElement>('[name=groesse]').forEach((r) => (r.checked = false)); if (plan) setzeGroesse(); else sync(); sizeNote(); }
     if (['haushalt', 'wp', 'auto', 'groesse'].includes(t.name)) setzeGroesse();
     calc();
   });
@@ -325,9 +328,9 @@ const faq = [
     try {
       const p = await planeDach(h);
       if (!p) { msg.innerHTML = 'Für dieses Gebäude gibt es noch keine Dachdaten des Bundes. Rechnen Sie unten mit einer geschätzten Grösse, oder <a href="/offerte/?leistung=photovoltaik">lassen Sie uns vorbeikommen</a>.'; return; }
-      plan = p; msg.hidden = true; stage.hidden = false;
+      plan = p; flaechenWahl = false; msg.hidden = true; stage.hidden = false;
       const el = document.querySelector('[data-map]') as HTMLElement; el.innerHTML = ''; delete (el as any)._leaflet_id;
-      const k = await karte(el, p, (id) => { p.selected.has(id) ? p.selected.delete(id) : p.selected.add(id); p.sum = summe(p); zeichne?.(); zeigeFakten(); });
+      const k = await karte(el, p, (id) => { p.selected.has(id) ? p.selected.delete(id) : p.selected.add(id); p.sum = summe(p); flaechenWahl = true; f.querySelectorAll<HTMLInputElement>('[name=groesse]').forEach((r) => (r.checked = false)); zeigeFakten(); calc(); });
       zeichne = k.zeichne; zeigeFakten();
       await pruefeLuftbild(p); if (plan === p) { zeichne(); zeigeFakten(); }
     } catch { msg.hidden = false; msg.textContent = 'Die Dachdaten des Bundes sind gerade nicht erreichbar. Sie können unten trotzdem rechnen.'; }

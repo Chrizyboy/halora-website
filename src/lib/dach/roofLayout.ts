@@ -299,6 +299,7 @@ export interface RoofSummary {
   yieldPerKwp: number;
   moduleRects: Rect[]; // alle Module für die Karte, beste Dachflächen zuerst
   moduleKwh: number[]; // Jahresertrag je Modul, parallel zu moduleRects
+  moduleGrp: number[]; // Dachebene je Modul (0 = ertragsstärkste), parallel zu moduleRects
   layout: FlatLayout | null;
   masked: boolean; // Hindernisse aus dem Luftbild berücksichtigt
   imageShift: [number, number]; // m – Lage des Dachs im Luftbild relativ zum Polygon (nur zum Zeichnen)
@@ -336,9 +337,12 @@ export function summarizeRoof(faces: RoofFace[], selected: Set<string>, opts: La
   const R = opts.blocked ? LAYOUT.obstacleReserveMasked : LAYOUT.obstacleReserve;
 
   if (layout?.modules.length) groups.push({ rects: layout.modules, kwh: (layout.kwp / layout.count) * flatSpecific });
+  // Innerhalb jeder Fläche kompakt ordnen: Reihen quer zur Längsachse, von einem Ende her – so ergibt eine Teilbelegung einen geschlossenen Block
+  for (const g of groups) g.rects = kompakt(g.rects);
   groups.sort((x, y) => y.kwh - x.kwh);
   const rects: Rect[] = groups.flatMap((g) => g.rects);
   const moduleKwh = groups.flatMap((g) => g.rects.map(() => g.kwh));
+  const moduleGrp = groups.flatMap((g, gi) => g.rects.map(() => gi));
   const kwp = (layout?.kwp ?? 0) + pKwp;
   const kwh = (layout?.kwp ?? 0) * flatSpecific + pKwh;
   return {
@@ -353,8 +357,32 @@ export function summarizeRoof(faces: RoofFace[], selected: Set<string>, opts: La
     yieldPerKwp: kwp ? kwh / kwp : 0,
     moduleRects: rects,
     moduleKwh,
+    moduleGrp,
     layout,
     masked: !!opts.blocked,
     imageShift: opts.imageShift ?? [0, 0],
   };
+}
+
+
+/** Module einer Fläche so sortieren, dass die ersten N einen kompakten Block bilden. */
+function kompakt(rects: Rect[]): Rect[] {
+  if (rects.length < 3) return rects;
+  const c = rects.map((r) => { const pts = (r as unknown as [number, number][]).slice(0, 4); return [pts.reduce((a, p) => a + p[1], 0) / pts.length, pts.reduce((a, p) => a + p[0], 0) / pts.length]; });
+  const lat0 = c.reduce((a, p) => a + p[1], 0) / c.length, k = Math.cos((lat0 * Math.PI) / 180);
+  const xy = c.map(([ln, la]) => [ln * k * 111320, la * 110540]);
+  const mx = xy.reduce((a, p) => a + p[0], 0) / xy.length, my = xy.reduce((a, p) => a + p[1], 0) / xy.length;
+  let sxx = 0, syy = 0, sxy = 0;
+  for (const [x, y] of xy) { sxx += (x - mx) ** 2; syy += (y - my) ** 2; sxy += (x - mx) * (y - my); }
+  const th = 0.5 * Math.atan2(2 * sxy, sxx - syy), ux = Math.cos(th), uy = Math.sin(th);
+  const along = xy.map(([x, y]) => (x - mx) * ux + (y - my) * uy), quer = xy.map(([x, y]) => -(x - mx) * uy + (y - my) * ux);
+  // Reihen bilden: Module mit fast gleicher Lage entlang der Längsachse gehören zur selben Reihe
+  const idx = rects.map((_, i) => i).sort((a, b) => along[a] - along[b]);
+  const reihe = new Array(rects.length).fill(0); let r = 0;
+  for (let i = 1; i < idx.length; i++) { if (along[idx[i]] - along[idx[i - 1]] > 0.5) r++; reihe[idx[i]] = r; }
+  // Von dem Ende her belegen, wo die Reihen voll sind (nicht an der Walmspitze)
+  const n = r + 1, cnt = new Array(n).fill(0); reihe.forEach((q) => cnt[q]++);
+  const k3 = Math.min(3, n), vorne = cnt.slice(0, k3).reduce((a, b) => a + b, 0), hinten = cnt.slice(n - k3).reduce((a, b) => a + b, 0);
+  const rr = (q: number) => (hinten > vorne ? n - 1 - q : q);
+  return rects.map((_, i) => i).sort((a, b) => rr(reihe[a]) - rr(reihe[b]) || quer[a] - quer[b]).map((i) => rects[i]);
 }
