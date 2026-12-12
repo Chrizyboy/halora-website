@@ -493,3 +493,17 @@
 .en-note{font-size:13.5px;color:var(--mut);margin-top:12px}
 @media (max-width:900px){.en-mod{grid-template-columns:1fr}.en-t{font-size:14px}.en-t thead{display:none}.en-t tr{display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:1px solid var(--line);padding:10px 0}.en-t th,.en-t td{border:0;padding:2px 6px 2px 0;text-align:left!important}.en-t tbody th,.en-t tfoot th{grid-column:1/-1}.en-t td::before{display:block;font-size:11.5px;color:var(--mut);font-weight:400}.en-t td:nth-of-type(1)::before{content:'Investition'}.en-t td:nth-of-type(2)::before{content:'Förderung'}.en-t td:nth-of-type(3)::before{content:'Pro Jahr'}.en-t td{white-space:normal}}
 @media (max-width:560px){.en-r div{display:block}.en-r dd{text-align:left;margin-top:2px}}
+/* Anlagengrösse nach Verbrauch */
+.rc-size-n{margin-top:10px;font-size:14px;line-height:1.5;color:var(--ink2);max-width:60ch}
+.hc-opts input:disabled+span{opacity:.4;cursor:not-allowed}
+/* Team: Zeilen über alle Karten ausgerichtet, Rollen bewusst umbrochen, Angaben untereinander */
+.tm-grid{row-gap:0}.tm-grid>li{margin-bottom:40px}
+.tm-grid>li{display:grid;grid-template-rows:subgrid;grid-row:span 4;align-content:start;row-gap:0}
+.tm-grid>li>img{margin-bottom:16px}
+.tm-grid .tm-r{margin-top:4px;line-height:1.45}
+.tm-grid .tm-r span{display:block;margin:0}
+.tm-grid .tm-d{align-self:start;margin-top:16px;padding-top:14px;gap:12px}
+.tm-grid .tm-d div{display:block}
+.tm-grid .tm-d dt{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);margin-bottom:3px}
+.tm-grid .tm-d dd{font-size:14.5px;line-height:1.45}
+.tm-x{display:none}

@@ -1,7 +1,7 @@
 // Dachplaner: Dachflächen (sonnendach.ch), Modulbelegung und Hindernisse aus dem Luftbild.
 // Logik aus roof.ts / roofLayout.ts / roofImage.ts, hier ohne Framework und im Halora-Stil gezeichnet.
 import { analyseRoof, defaultSelection, orientationLabel, type RoofFace, type RoofResult } from './roof';
-import { summarizeRoof, type RoofSummary } from './roofLayout';
+import { summarizeRoof, KWP_PER_MODULE, type RoofSummary } from './roofLayout';
 import { maskRects, scanRoof, type RoofScan } from './roofImage';
 
 export interface Treffer { label: string; x: number; y: number; egid: string }
@@ -11,6 +11,22 @@ export interface Plan {
   selected: Set<string>;
   scan: RoofScan;
   sum: RoofSummary;
+  /** Anzahl geplanter Module (beste Flächen zuerst); ohne Angabe: ganzes Dach */
+  limit?: number;
+}
+
+/** Geplante Anlage: die ersten `limit` Module der Belegung. */
+export function geplant(p: Pick<Plan, 'sum' | 'limit'>) {
+  const n = Math.max(0, Math.min(p.limit ?? p.sum.modules, p.sum.moduleRects.length));
+  const kwh = p.sum.moduleKwh.slice(0, n).reduce((a, b) => a + b, 0);
+  return { modules: n, kwp: n * KWP_PER_MODULE, kwh, rects: p.sum.moduleRects.slice(0, n), frei: p.sum.moduleRects.length - n };
+}
+
+/** Kleinste Modulzahl, deren Ertrag `zielKwh` erreicht (höchstens das ganze Dach). */
+export function moduleFuer(p: Pick<Plan, 'sum'>, zielKwh: number) {
+  let s = 0;
+  for (let i = 0; i < p.sum.moduleKwh.length; i++) { s += p.sum.moduleKwh[i]; if (s >= zielKwh) return i + 1; }
+  return p.sum.moduleKwh.length;
 }
 
 const API = 'https://api3.geo.admin.ch/rest/services/api';
@@ -101,19 +117,22 @@ export async function karte(el: HTMLElement, p: Plan, onToggle: (id: string) => 
       if (poly.getTooltip()) poly.setTooltipContent(tip(f, on));
     });
     modLayer?.remove(); modLayer = null;
-    const rings = moved(p.sum.moduleRects as any) as [number, number][][];
-    if (rings.length) {
+    const all = moved(p.sum.moduleRects as any) as [number, number][][];
+    const nPlan = geplant(p).modules;
+    if (all.length) {
+      const rings = all;
       // Alle Module als ein SVG in Web-Mercator-Metern: exakte Kanten statt auf Pixel gerundeter Polygone
       const R = 6378137, merc = ([la, ln]: [number, number]) => [(ln * Math.PI / 180) * R, Math.log(Math.tan(Math.PI / 4 + (la * Math.PI) / 360)) * R];
       let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity;
       for (const r of rings) for (const [la, ln] of r) { a = Math.min(a, la); b = Math.max(b, la); c = Math.min(c, ln); d = Math.max(d, ln); }
       const [x0, y1] = merc([b, c]), [x1, y0] = merc([a, d]);
-      const path = rings.map((r) => r.slice(0, 4).map((pt, i) => { const [x, y] = merc(pt); return `${i ? 'L' : 'M'}${(x - x0).toFixed(3)} ${(y1 - y).toFixed(3)}`; }).join(' ') + 'Z').join(' ');
       const ns = 'http://www.w3.org/2000/svg';
       const svg = document.createElementNS(ns, 'svg');
       svg.setAttribute('viewBox', `0 0 ${(x1 - x0).toFixed(3)} ${(y1 - y0).toFixed(3)}`);
       svg.setAttribute('preserveAspectRatio', 'none');
-      svg.innerHTML = `<path d="${path}" fill="#141414" fill-opacity=".9" stroke="#E8A317" stroke-width=".9" vector-effect="non-scaling-stroke" shape-rendering="geometricPrecision"/>`;
+      const pfad = (rs: [number, number][][]) => rs.map((r) => r.slice(0, 4).map((pt, i) => { const [x, y] = merc(pt); return `${i ? 'L' : 'M'}${(x - x0).toFixed(3)} ${(y1 - y).toFixed(3)}`; }).join(' ') + 'Z').join(' ');
+      svg.innerHTML = `<path d="${pfad(rings.slice(0, nPlan))}" fill="#141414" fill-opacity=".9" stroke="#E8A317" stroke-width=".9" vector-effect="non-scaling-stroke" shape-rendering="geometricPrecision"/>`
+        + (nPlan < rings.length ? `<path d="${pfad(rings.slice(nPlan))}" fill="#ffffff" fill-opacity=".14" stroke="#ffffff" stroke-opacity=".8" stroke-width=".8" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/>` : '');
       modLayer = L.svgOverlay(svg, L.latLngBounds([a, c], [b, d]), { interactive: false }).addTo(m);
     }
     blockLayer?.remove(); blockLayer = null;

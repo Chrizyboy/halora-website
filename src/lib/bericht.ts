@@ -1,6 +1,7 @@
 // PDF-Bericht des Energierechners (läuft im Browser, pdf-lib wird erst beim Klick geladen).
 import { firma } from '../site';
 import { spanne, chf, rund } from './energie';
+import { geplant } from './dach/planer';
 
 const fmt = (n: number) => Math.round(n).toLocaleString('de-CH').replace(/['’]/g, '’');
 const kw = (n: number) => n.toFixed(1).replace('.0', '').replace('.', ',');
@@ -45,12 +46,16 @@ export async function pdfBericht(st: any) {
       const poly = (ring: [number, number][], o: any) => { const q = ring.map(map); const path = q.map((p, i) => `${i ? 'L' : 'M'}${p.x} ${H - p.y}`).join(' ') + ' Z'; pg.drawSvgPath(path, { x: 0, y: H, ...o }); };
       pg.drawRectangle({ x: M, y: y - bh, width: bw, height: bh, color: rgb(0.965, 0.965, 0.96) });
       for (const f of own) for (const r of f.latlngs) poly(r, { borderColor: plan.selected.has(f.id) ? GOLD : MUT, borderWidth: plan.selected.has(f.id) ? 1.2 : 0.6, color: rgb(1, 1, 1) });
-      for (const r of plan.sum.moduleRects as [number, number][][]) poly(r.slice(0, 4), { color: rgb(0.08, 0.08, 0.08), borderColor: GOLD, borderWidth: 0.3 });
-      txt('Dachplan (Norden oben) · Daten: sonnendach.ch (BFE), swisstopo', M, y - bh - 12, { s: 7, c: MUT });
+      const g = geplant(plan);
+      (plan.sum.moduleRects as [number, number][][]).forEach((r, i) => poly(r.slice(0, 4), i < g.modules ? { color: rgb(0.08, 0.08, 0.08), borderColor: GOLD, borderWidth: 0.3 } : { color: rgb(0.93, 0.93, 0.92), borderColor: rgb(0.7, 0.7, 0.7), borderWidth: 0.3 }));
+      txt('Dachplan (Norden oben)' + (g.frei > 0 ? ' · dunkel: geplante Module, hell: weiterer Platz' : '') + ' · Daten: sonnendach.ch (BFE), swisstopo', M, y - bh - 12, { s: 7, c: MUT });
       // Kennzahlen rechts
       const sx = M + bw + 24; let sy = y - 8;
       const kv = (a: string, b: string) => { txt(a, sx, sy, { s: 8.5, c: MUT }); txt(b, sx, sy - 13, { f: B, s: 13 }); sy -= 36; };
-      kv('Module', fmt(plan.sum.modules)); kv('Leistung', kw(plan.sum.kwp) + ' kWp'); kv('Solarstrom pro Jahr', 'ca. ' + fmt(rund(plan.sum.kwh)) + ' kWh'); kv('Belegte Dachfläche', fmt(plan.sum.roofArea) + ' m²');
+      kv('Module', fmt(g.modules) + (g.frei > 0 ? ` von ${fmt(plan.sum.modules)} möglichen` : ''));
+      kv('Leistung', kw(g.kwp) + ' kWp' + (st.solar.groesse === 'empf' ? ', passend zum Verbrauch' : st.solar.groesse === 'dach' ? ', ganzes Dach' : ''));
+      kv('Solarstrom pro Jahr', 'ca. ' + fmt(rund(g.kwh)) + ' kWh');
+      kv('Ihr Stromverbrauch', 'ca. ' + fmt(rund(st.solar.verbrauch || 0)) + ' kWh pro Jahr');
       y -= bh + 34;
     }
   }

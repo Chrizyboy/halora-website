@@ -33,7 +33,7 @@ export const LAYOUT = {
   maxCells: 400_000, // Schutz vor sehr grossen Hallen (Raster wird dann gröber)
 };
 
-const KWP_PER_MODULE = LAYOUT.module.wp / 1000;
+export const KWP_PER_MODULE = LAYOUT.module.wp / 1000;
 
 function pointInRing(px: number, py: number, ring: Ring) {
   let inside = false;
@@ -297,7 +297,8 @@ export interface RoofSummary {
   kwp: number; kwpLow: number; // wahrscheinlich / konservativ
   kwh: number; kwhLow: number;
   yieldPerKwp: number;
-  moduleRects: Rect[]; // alle Module für die Karte
+  moduleRects: Rect[]; // alle Module für die Karte, beste Dachflächen zuerst
+  moduleKwh: number[]; // Jahresertrag je Modul, parallel zu moduleRects
   layout: FlatLayout | null;
   masked: boolean; // Hindernisse aus dem Luftbild berücksichtigt
   imageShift: [number, number]; // m – Lage des Dachs im Luftbild relativ zum Polygon (nur zum Zeichnen)
@@ -318,7 +319,7 @@ export function summarizeRoof(faces: RoofFace[], selected: Set<string>, opts: La
 
   // Schrägdach: jede Dachebene einzeln (eigene Neigung und Ausrichtung), Teilflächen derselben Ebene vereint
   let pModules = 0, pKwh = 0, pUsable = 0, pBlocked = 0;
-  const rects: Rect[] = [...(layout?.modules ?? [])];
+  const groups: { rects: Rect[]; kwh: number }[] = [];
   for (const plane of pitchedPlanes(pitched)) {
     const main = plane.reduce((a, b) => (b.flaeche > a.flaeche ? b : a));
     const area = plane.reduce((s, f) => s + f.flaeche, 0);
@@ -329,11 +330,15 @@ export function summarizeRoof(faces: RoofFace[], selected: Set<string>, opts: La
     const slope = 1 / Math.cos((main.neigung * Math.PI) / 180); // geneigte Fläche statt Grundriss
     pUsable += g.usableArea * slope;
     pBlocked += g.blockedArea * slope;
-    rects.push(...g.modules);
+    groups.push({ rects: g.modules, kwh: KWP_PER_MODULE * specific });
   }
   const pKwp = pModules * KWP_PER_MODULE;
   const R = opts.blocked ? LAYOUT.obstacleReserveMasked : LAYOUT.obstacleReserve;
 
+  if (layout?.modules.length) groups.push({ rects: layout.modules, kwh: (layout.kwp / layout.count) * flatSpecific });
+  groups.sort((x, y) => y.kwh - x.kwh);
+  const rects: Rect[] = groups.flatMap((g) => g.rects);
+  const moduleKwh = groups.flatMap((g) => g.rects.map(() => g.kwh));
   const kwp = (layout?.kwp ?? 0) + pKwp;
   const kwh = (layout?.kwp ?? 0) * flatSpecific + pKwh;
   return {
@@ -347,6 +352,7 @@ export function summarizeRoof(faces: RoofFace[], selected: Set<string>, opts: La
     kwh, kwhLow: (layout?.kwpLow ?? 0) * flatSpecific + pKwh * R,
     yieldPerKwp: kwp ? kwh / kwp : 0,
     moduleRects: rects,
+    moduleKwh,
     layout,
     masked: !!opts.blocked,
     imageShift: opts.imageShift ?? [0, 0],

@@ -18,8 +18,8 @@ const team = [
   {team.map((p) => (
     <li class="reveal">
       <Image src={p.img} alt={`Portrait ${p.name}`} widths={[320, 480, 640]} sizes="(max-width:700px) 50vw, 310px" loading="eager" quality={82} format="webp" />
-      <b>{p.name}</b><span>{p.rolle}</span>
-      {details && <dl class="tm-d">{p.quali && <div><dt>Ausbildung</dt><dd>{p.quali}</dd></div>}<div><dt>Sprachen</dt><dd>{p.spr}</dd></div></dl>}
+      <b>{p.name}</b><span class="tm-r">{p.rolle.split(' · ').map((r) => <span>{r}</span>)}</span>
+      {details ? <dl class="tm-d">{p.quali && <div><dt>Ausbildung</dt><dd>{p.quali}</dd></div>}<div><dt>Sprachen</dt><dd>{p.spr}</dd></div></dl> : <i class="tm-x" />}
     </li>
   ))}
 </ul>
