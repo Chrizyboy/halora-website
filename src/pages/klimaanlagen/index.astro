@@ -1,0 +1,66 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/sec/PageHero.astro';
+import QuickCheck from '../../components/QuickCheck.astro';
+import Module from '../../components/sec/Module.astro';
+import Preis from '../../components/sec/Preis.astro';
+import Steps from '../../components/sec/Steps.astro';
+import Faq from '../../components/sec/Faq.astro';
+import Cta from '../../components/sec/Cta.astro';
+import Sticky from '../../components/sec/Sticky.astro';
+
+const module = [
+  { i: 'klima', t: 'Split-Klimagerät', d: 'Ein Innengerät, ein Aussengerät: die einfache Lösung für Schlafzimmer, Büro oder Dachwohnung.' },
+  { i: 'haus', t: 'Multi-Split für mehrere Räume', d: 'Ein Aussengerät versorgt bis zu fünf Räume. Jeder Raum lässt sich einzeln regeln.' },
+  { i: 'gewerbe', t: 'Büro und Gewerbe', d: 'Kühlung für Büros, Praxen, Läden und Serverräume – geplant nach Raumlast und Nutzung.' },
+  { i: 'wp', t: 'Kühlen und heizen', d: 'Moderne Klimageräte sind Luft/Luft-Wärmepumpen und heizen in der Übergangszeit sehr effizient.' },
+  { i: 'pv', t: 'Mit Solarstrom kühlen', d: 'Wenn es heiss ist, scheint die Sonne. Mit einer Solaranlage kühlen Sie zu einem grossen Teil mit eigenem Strom.' },
+  { i: 'service', t: 'Wartung und Dichtheitskontrolle', d: 'Regelmässige Reinigung und die vorgeschriebenen Kontrollen des Kältemittelkreislaufs.' },
+];
+
+const faq = [
+  { q: 'Braucht es für eine Klimaanlage eine Bewilligung?', a: 'In vielen Kantonen und Gemeinden ja, weil das Aussengerät die Fassade verändert und Lärm erzeugt. Wir klären das mit Ihrer Gemeinde, erstellen den Lärmschutznachweis und reichen das Gesuch ein.' },
+  { q: 'Wie laut ist ein Split-Gerät?', a: 'Innengeräte sind im Nachtbetrieb kaum hörbar. Beim Aussengerät planen wir den Standort so, dass die Lärmvorschriften gegenüber den Nachbarn eingehalten werden.' },
+  { q: 'Wie viel Strom braucht eine Klimaanlage?', a: 'Moderne Inverter-Geräte sind sehr effizient. Für einen Schlafraum rechnet man im Sommer mit wenigen hundert Kilowattstunden – mit einer Solaranlage zu einem grossen Teil selbst produziert.' },
+  { q: 'Kann ich in einer Mietwohnung eine Klimaanlage einbauen?', a: 'Nur mit schriftlicher Zustimmung des Vermieters bzw. der Stockwerkeigentümergemeinschaft. Wir helfen Ihnen mit den nötigen Unterlagen.' },
+  { q: 'Wie lange dauert die Montage?', a: 'Ein Split-Gerät montieren wir meist in einem Tag. Mehrere Räume dauern entsprechend länger.' },
+];
+---
+<Base title="Klimaanlagen für Wohnung, Haus und Büro | Halora Energie AG" description="Split- und Multi-Split-Klimaanlagen für Wohnräume, Büros und Gewerbe – leise, effizient und sauber montiert. Halora aus Muri AG kümmert sich auch um Bewilligung und Lärmschutznachweis.">
+  <PageHero kicker="Klimaanlagen" title='Angenehm kühl.<br /><span class="u">Auch im Hochsommer.</span>' lead="Wir planen und montieren leise, effiziente Klimageräte für Wohnräume, Büros und Gewerbe – inklusive Bewilligung und Lärmschutznachweis.">
+    <div slot="side" class="ph-card">
+      <QuickCheck leistung="klimaanlage" title="Welche Räume möchten Sie kühlen?" sub="Zwei Fragen – wir melden uns innert eines Arbeitstags." btn="Kostenlose Beratung anfragen"
+        fields={[
+          { n: 'raeume', l: 'Wie viele Räume?', o: ['1 Raum', '2 Räume', '3 oder mehr'] },
+          { n: 'objekt', l: 'Wo?', o: ['Wohnung', 'Haus', 'Büro/Gewerbe'] },
+        ]} />
+    </div>
+  </PageHero>
+
+  <Module kicker="Was wir für Sie bauen" title="Kühlen, wo es<br />gebraucht wird." lead="Vom einzelnen Schlafzimmer bis zum ganzen Büro: Wir planen nach Raumgrösse, Sonneneinstrahlung und Nutzung." items={module} />
+
+  <Preis
+    title="Was kostet eine<br />Klimaanlage?"
+    lead="Diese Richtwerte geben Ihnen eine erste Orientierung. Den genauen Preis erhalten Sie nach der Besichtigung als Fixpreis-Offerte."
+    beispiel="Richtwerte für Wohnräume, inkl. Montage und MWST"
+    rows={[
+      { t: 'Split-Gerät für 1 Raum', s: 'Innen- und Aussengerät', v: 'ab ca. CHF 4’000' },
+      { t: 'Multi-Split für 3 Räume', s: 'ein Aussengerät', v: 'ca. CHF 10’000–16’000' },
+      { t: 'Büro und Gewerbe', s: 'nach Raumlast', v: 'auf Anfrage' },
+    ]}
+    inkl={['Bedarfsabklärung und Planung', 'Bewilligung und Lärmschutznachweis', 'Montage und Kältemittelkreislauf', 'Elektrischer Anschluss durch unsere Elektro-Partnerfirma', 'Inbetriebnahme und Einführung']}
+    note="Richtwerte Stand Dezember 2026. Leitungswege und Kernbohrungen beeinflussen den Preis."
+    cta={{ href: '/offerte/?leistung=klimaanlage', t: 'Fixpreis-Offerte anfragen' }}
+  />
+
+  <Steps items={[
+    { t: 'Beratung vor Ort', d: 'Wir schauen uns Räume, Fassade und Leitungswege an.', e: 'Eine ehrliche Empfehlung, welches Gerät wo Sinn macht. Kostenlos.' },
+    { t: 'Fixpreis-Offerte', d: 'Gerät, Montage und Bewilligung in einem Angebot.', e: 'Einen festen Preis ohne Überraschungen.' },
+    { t: 'Bewilligung', d: 'Gesuch und Lärmschutznachweis an die Gemeinde.', e: 'Wir erledigen das Papier.' },
+    { t: 'Montage', d: 'Sauber, meist an einem Tag pro Gerät.', e: 'Ein Team, das hinter sich aufräumt.' },
+    { t: 'Übergabe und Service', d: 'Einführung und auf Wunsch Wartungsabo.', e: 'Dokumentation und Garantieunterlagen.' },
+  ]} />
+  <Faq items={faq} title="Fragen zur<br />Klimaanlage." />
+  <Cta title="Der nächste Sommer<br />kommt bestimmt." lead="Wir beraten Sie gerne – am besten schon jetzt, damit Bewilligung und Montage rechtzeitig erledigt sind." href="/offerte/?leistung=klimaanlage" />
+  <Sticky href="/offerte/?leistung=klimaanlage" />
+</Base>

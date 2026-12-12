@@ -1,0 +1,65 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/sec/PageHero.astro';
+import QuickCheck from '../../components/QuickCheck.astro';
+import Module from '../../components/sec/Module.astro';
+import Preis from '../../components/sec/Preis.astro';
+import Steps from '../../components/sec/Steps.astro';
+import Foerderung from '../../components/sec/Foerderung.astro';
+import Faq from '../../components/sec/Faq.astro';
+import Cta from '../../components/sec/Cta.astro';
+import Sticky from '../../components/sec/Sticky.astro';
+
+const module = [
+  { i: 'dach', t: 'Steildach', d: 'Neu eindecken mit Ziegeln oder Faserzement, Lattung, Unterdach und alle Anschlüsse – dicht für die nächsten Jahrzehnte.' },
+  { i: 'gewerbe', t: 'Flachdach', d: 'Abdichtung, Wärmedämmung und Entwässerung. Auf Wunsch begrünt oder direkt für eine Solaranlage vorbereitet.' },
+  { i: 'haus', t: 'Wärmedämmung', d: 'Weniger Wärmeverlust, angenehmere Räume im Sommer und Winter. Und oft die Voraussetzung für eine effiziente Wärmepumpe.', tag: 'Förderbar' },
+  { i: 'service', t: 'Spenglerarbeiten', d: 'Dachrinnen, Fallrohre, Kamin- und Fensteranschlüsse – sauber gelöst, damit Wasser bleibt, wo es hingehört.' },
+  { i: 'pv', t: 'Neues Dach mit Solaranlage', d: 'Wenn das Dach ohnehin neu gemacht wird, ist der beste Moment für Solarstrom – aufs Dach oder als Indach-Lösung.', tag: 'Ein Gerüst, ein Ablauf' },
+  { i: 'check', t: 'Dach-Zustandsprüfung', d: 'Wir schauen uns Ihr Dach an und sagen ehrlich, ob eine Reparatur reicht oder eine Sanierung sinnvoll ist.' },
+];
+
+const faq = [
+  { q: 'Woran erkenne ich, dass mein Dach saniert werden muss?', a: 'Typische Zeichen sind feuchte Stellen im Estrich, verschobene oder poröse Ziegel, Moos, undichte Anschlüsse oder ein Dach, das 30 bis 40 Jahre alt ist. Wir prüfen den Zustand vor Ort und sagen Ihnen, ob eine Reparatur genügt.' },
+  { q: 'Lohnt es sich, Dach und Solaranlage zusammen zu machen?', a: 'Ja, meistens. Gerüst, Planung und Bewilligung fallen nur einmal an, und die Solaranlage sitzt auf einem neuen Dach, das genauso lange hält wie sie.' },
+  { q: 'Wer führt die Arbeiten aus?', a: 'Die Dacharbeiten führen wir mit unserem festen Dachpartner aus. Planung, Koordination und Verantwortung liegen bei Halora – Sie haben einen Vertragspartner und einen Ansprechpartner.' },
+  { q: 'Gibt es Förderbeiträge für die Dachsanierung?', a: 'Für die Wärmedämmung des Dachs zahlen Kantone im Rahmen des Gebäudeprogramms Beiträge pro Quadratmeter. Zudem sind energetische Massnahmen meist vom steuerbaren Einkommen abziehbar. Das Gesuch muss vor Baubeginn eingereicht werden – wir übernehmen das.' },
+  { q: 'Wie lange dauert eine Dachsanierung?', a: 'Beim Einfamilienhaus meist zwei bis vier Wochen, je nach Umfang und Wetter. Das Dach ist in dieser Zeit immer witterungsgeschützt.' },
+  { q: 'Welche Gewährleistung habe ich?', a: 'Für Arbeiten an Gebäuden gilt nach Schweizer Werkvertragsrecht eine Gewährleistung von fünf Jahren ab Abnahme.' },
+];
+---
+<Base title="Dachsanierung, Dämmung und Spenglerarbeiten | Halora Energie AG" description="Steildach, Flachdach, Wärmedämmung und Spenglerarbeiten – auf Wunsch direkt mit Solaranlage. Halora aus Muri AG plant und koordiniert Ihre Dachsanierung aus einer Hand, inklusive Förder-Gesuch.">
+  <PageHero kicker="Dachsanierung" title='Ein neues Dach.<br /><span class="u">Für Jahrzehnte.</span>' lead="Wir sanieren Steil- und Flachdächer, dämmen sie richtig und bereiten sie auf Wunsch gleich für eine Solaranlage vor. Ein Gerüst, ein Ablauf, ein Ansprechpartner.">
+    <div slot="side" class="ph-card">
+      <QuickCheck leistung="dachsanierung" title="Worum geht es bei Ihrem Dach?" sub="Zwei Fragen – wir melden uns innert eines Arbeitstags." btn="Kostenlose Dachprüfung anfragen"
+        fields={[
+          { n: 'dachtyp', l: 'Was für ein Dach haben Sie?', o: ['Steildach', 'Flachdach', 'Weiss nicht'] },
+          { n: 'anliegen', l: 'Was ist Ihr Anliegen?', o: ['Dach ist alt oder undicht', 'Besser dämmen', 'Neues Dach mit Solaranlage', 'Nur Spenglerarbeiten'] },
+        ]} />
+    </div>
+  </PageHero>
+
+  <Module kicker="Was wir für Sie machen" title="Vom Ziegel bis<br />zur Dachrinne." lead="Wir planen die Sanierung als Ganzes – damit Dach, Dämmung und Solaranlage technisch zusammenpassen." items={module} />
+
+  <Preis
+    title="Was kostet eine<br />Dachsanierung?"
+    lead="Jedes Dach ist anders. Diese Richtwerte geben Ihnen eine erste Orientierung – den genauen Preis erhalten Sie nach der Besichtigung als Fixpreis-Offerte."
+    beispiel="Beispiel: Einfamilienhaus, Steildach, rund 150 m² Dachfläche"
+    rows={[
+      { t: 'Neu eindecken mit Dämmung', s: 'inkl. Gerüst, Unterdach und MWST', v: 'ca. CHF 280–450 pro m²' },
+      { t: 'Spenglerarbeiten', s: 'Rinnen, Fallrohre, Anschlüsse', v: 'je nach Umfang' },
+      { t: 'Förderbeitrag Dämmung', s: 'Gebäudeprogramm, je nach Kanton', v: '– ca. CHF 40 pro m²' },
+      { t: 'Solaranlage im gleichen Zug', s: 'Gerüst nur einmal', v: 'siehe Photovoltaik' },
+    ]}
+    inkl={['Zustandsprüfung und Planung', 'Gerüst und Witterungsschutz', 'Förder-Gesuch vor Baubeginn', 'Entsorgung des alten Materials', 'Abnahme und Dokumentation']}
+    note="Richtwerte Stand Dezember 2026. Der Förderbeitrag hängt von Kanton und erreichtem Dämmwert ab."
+    cta={{ href: '/offerte/?leistung=dachsanierung', t: 'Fixpreis-Offerte anfragen' }}
+    cta2={{ href: '/photovoltaik/', t: 'Mit Solaranlage kombinieren' }}
+  />
+
+  <Steps />
+  <Foerderung title="Förderung für die Dämmung." lead="Wer das Dach dämmt, erhält in den meisten Kantonen Beiträge aus dem Gebäudeprogramm. Wir prüfen, was Ihnen zusteht, und reichen das Gesuch vor Baubeginn ein." massnahme="dach" />
+  <Faq items={faq} title="Fragen zur<br />Dachsanierung." />
+  <Cta title="Ist Ihr Dach fit für<br />die nächsten Jahrzehnte?" lead="Wir prüfen den Zustand vor Ort und sagen Ihnen ehrlich, was nötig ist – und was nicht." href="/offerte/?leistung=dachsanierung" btn="Kostenlose Dachprüfung anfragen" />
+  <Sticky href="/offerte/?leistung=dachsanierung" label="Kostenlose Dachprüfung anfragen" />
+</Base>
