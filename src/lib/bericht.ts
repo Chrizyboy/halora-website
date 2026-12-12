@@ -93,8 +93,8 @@ export async function pdfBericht(st: any) {
       ['Anlagengrösse', kw(e.kwp) + ' kWp'], ['Solarstrom pro Jahr', 'ca. ' + fmt(rund(e.kwh)) + ' kWh'], ['Batteriespeicher', e.speicher ? 'ca. ' + e.speicher + ' kWh' : 'ohne'],
       ['Investition inkl. MWST', chf(rund(x2.invest))], ['nach Förderung' + (x2.steuer ? ' und Steuern' : ''), chf(rund(x2.netto))],
       ['Eigenverbrauch', Math.round(x2.evQuote * 100) + ' %'], ['Strombedarf selbst gedeckt', Math.round(x2.autarkie * 100) + ' %'],
-      ['Vorteil im ersten Jahr', chf(rund(x2.jahr1))], ['Bezahlt gemacht', x2.amort === null ? 'nicht innert 25 Jahren' : 'nach ca. ' + x2.amort.toFixed(1).replace('.', ',') + ' Jahren'],
-      ['Überschuss nach 25 Jahren', chf(rund(x2.cum))],
+      ['Vorteil im ersten Jahr', chf(rund(x2.jahr1))], ['Amortisation', x2.amort === null ? 'mehr als 25 Jahre' : 'ca. ' + x2.amort.toFixed(1).replace('.', ',') + ' Jahre'],
+      ['Gewinn nach 25 Jahren', chf(rund(x2.cum))],
     ]]);
   }
   if (st.heizung) {

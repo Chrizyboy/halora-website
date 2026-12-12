@@ -156,7 +156,7 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
     if (d?.adresse) {
       const m = String(d.adresse).match(/^(.*?)\s+(\d{4})\s+(.+)$/);
       if (m) { setVal('adresse', m[1]); setVal('plz', m[2]); setVal('ort', m[3]); } else setVal('adresse', d.adresse);
-      if (d.kwp) { const el = f.querySelector('[data-dach]') as HTMLElement; el.hidden = false; el.innerHTML = `<b>Aus Ihrem Dach-Check:</b> ≈ ${Math.round(+d.kwp)} kWp möglich, ≈ ${Math.round(+d.kwh / 100) * 100} kWh pro Jahr.`; el.dataset.v = `Dach-Check: ca. ${Math.round(+d.kwp)} kWp, ca. ${Math.round(+d.kwh / 100) * 100} kWh/Jahr`; }
+      if (d.kwp) { const el = f.querySelector('[data-dach]') as HTMLElement; el.hidden = false; el.innerHTML = d.geplant ? `<b>Aus Ihrem Solarrechner:</b> Anlage mit ≈ ${String(Math.round(+d.kwp * 10) / 10).replace('.', ',')} kWp, ≈ ${Math.round(+d.kwh / 100) * 100} kWh pro Jahr.` : `<b>Aus Ihrem Dach-Check:</b> Platz für bis zu ≈ ${Math.round(+d.kwp)} kWp. Die passende Grösse rechnen wir mit Ihrem Verbrauch.`; el.dataset.v = d.geplant ? `Solarrechner: ca. ${Math.round(+d.kwp * 10) / 10} kWp, ca. ${Math.round(+d.kwh / 100) * 100} kWh/Jahr` : `Dach-Check: Platz für bis zu ca. ${Math.round(+d.kwp)} kWp`; }
       if (d.projekt) { const el = f.querySelector('[data-dach]') as HTMLElement; el.hidden = false; el.innerHTML = '<b>Aus Ihrem Energierechner:</b><br>' + String(d.projekt).split('\n').map((l: string) => l.replace(/[&<>]/g, '')).join('<br>'); el.dataset.v = (el.dataset.v ? el.dataset.v + '\n' : '') + 'Energierechner:\n' + d.projekt; }
     }
   } catch {}

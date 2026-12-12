@@ -85,11 +85,11 @@ import 'leaflet/dist/leaflet.css';
           <p class="sc-verdict">Ihr Dach ist <b>${word}</b> für Solarstrom geeignet.</p>
           <div class="sc-grid">
             <div><span>Platz für</span><b><i data-k="mod">${fmt(s.modules)}</i> Module</b></div>
-            <div><span>Leistung</span><b>≈ <i data-k="kwp">${fmt(Math.round(s.kwp))}</i> kWp</b></div>
-            <div><span>Solarstrom pro Jahr</span><b>≈ <i data-k="kwh">${fmt(Math.round(s.kwh / 100) * 100)}</i> kWh</b></div>
+            <div><span>Leistung bis</span><b>≈ <i data-k="kwp">${fmt(Math.round(s.kwp))}</i> kWp</b></div>
+            <div><span>Solarstrom bis</span><b>≈ <i data-k="kwh">${fmt(Math.round(s.kwh / 100) * 100)}</i> kWh</b></div>
           </div>
-          <p class="sc-q">Was kostet das, und was bringt es Ihnen?</p>
-          <div class="sc-cta"><a class="btn btn-dark" href="/solarrechner/?${qs}">Kosten und Ertrag berechnen</a><a class="btn btn-line" href="/offerte/?leistung=photovoltaik&${qs}&kwp=${Math.round(s.kwp * 10) / 10}&kwh=${Math.round(s.kwh)}">Kostenlose Beratung</a></div>
+          <p class="sc-q">Wie gross soll Ihre Anlage sein? Wir rechnen sie passend zu Ihrem Verbrauch.</p>
+          <div class="sc-cta"><a class="btn btn-dark" href="/solarrechner/?${qs}">Passende Anlage berechnen</a><a class="btn btn-line" href="/offerte/?leistung=photovoltaik&${qs}">Kostenlose Beratung</a></div>
           <p class="sc-note" data-sc-note>Luftbild wird auf Kamine und Dachfenster geprüft …</p>
         </div>`);
       const save = () => { try { sessionStorage.setItem('halora-dach', JSON.stringify({ adresse: h.label, kwp: Math.round(p.sum.kwp * 10) / 10, kwh: Math.round(p.sum.kwh), module: p.sum.modules })); } catch {} };

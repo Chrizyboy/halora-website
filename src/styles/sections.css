@@ -506,3 +506,16 @@
 .tm-grid .tm-d dt{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);margin-bottom:3px}
 .tm-grid .tm-d dd{font-size:14.5px;line-height:1.45}
 .tm-x{display:none}
+/* Speicher-Vergleich als zwei Karten */
+.rc-sp{margin-top:28px}
+.rc-sp-h{font-weight:600;color:#cfcfcf;margin-bottom:12px;font-size:15px}
+.rc-sp-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rc-sp-c{border:1px solid #2c2c2c;border-radius:14px;padding:14px 14px 4px;background:#141414}
+.rc-sp-c.is-best{border-color:var(--gold)}
+.rc-sp-t{font:500 16px/1.2 var(--f-h);color:#fff;margin-bottom:8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.rc-sp-tag{display:none;white-space:nowrap;font:600 11px/1 var(--f-b);letter-spacing:.04em;text-transform:uppercase;color:#111;background:var(--gold);padding:4px 7px;border-radius:999px}
+.rc-sp-c.is-best .rc-sp-tag{display:inline-block}
+.rc-sp-c dl{margin:0}
+.rc-sp-c dl div{padding:9px 0;border-top:1px solid #262626}
+.rc-sp-c dt{font-size:12.5px;color:#a9a9a9;line-height:1.3}
+.rc-sp-c dd{margin:2px 0 0;font-size:17px;color:#fff;font-variant-numeric:tabular-nums;font-weight:500}
