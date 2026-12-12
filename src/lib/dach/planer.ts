@@ -88,7 +88,7 @@ export async function karte(el: HTMLElement, p: Plan, onToggle: (id: string) => 
   const interaktiv = opts.interaktiv !== false;
   const m = L.map(el, { zoomControl: interaktiv, attributionControl: true, scrollWheelZoom: false, dragging: interaktiv, doubleClickZoom: interaktiv, touchZoom: interaktiv, keyboard: interaktiv, maxZoom: 21 });
   L.tileLayer('https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg', {
-    maxZoom: 21, maxNativeZoom: 20, attribution: '© swisstopo · Dachdaten BFE (sonnendach.ch)',
+    maxZoom: 21, maxNativeZoom: 20, attribution: p.roof.exakt ? '© swisstopo (3D-Gebäudemodell, Luftbild) · Ertragsdaten BFE' : '© swisstopo · Dachdaten BFE (sonnendach.ch)',
   }).addTo(m);
   m.attributionControl.setPrefix(false);
   const layers = new Map<string, { poly: any; f: RoofFace }>();

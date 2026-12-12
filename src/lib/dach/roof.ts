@@ -4,6 +4,8 @@
 // Vorgehen: Startfläche am Gebäudemittelpunkt → angrenzende Flächen desselben Gebäudes → pro Fläche Modulfeld
 // (Flachdach: innerhalb der Attika mit Randabstand, Ost-West-Aufständerung; Schrägdach: dachparallel).
 
+import { dach3d, type Face3D } from './bund3d';
+
 const API = 'https://api3.geo.admin.ch/rest/services';
 
 /** Annahmen – etwas optimistischer als sonnendach (17 % Modulwirkungsgrad), aber baulich realistisch. */
@@ -49,6 +51,10 @@ export interface RoofFace {
   mstrahlung?: number; // mittlere Einstrahlung kWh/m² (sonnendach)
   sbYear?: number | null; // Jahr der Dachdaten (sb_datum_erstellung)
   stale?: boolean; // Dachdaten älter als das Gebäude → keine Ausrichtung aufs Luftbild
+  /** Höhe der Fläche (nur aus dem 3D-Modell) */
+  z?: number;
+  /** Fläche stammt aus dem 3D-Gebäudemodell (exakter Umriss) */
+  exakt?: boolean;
   /** Standardmässig nicht belegt: Terrasse/tiefere Ebene, Kleinfläche, schmaler Streifen (Nutzer kann sie antippen). */
   exclude?: 'terrace' | 'lower' | 'small' | 'narrow' | 'canopy' | null;
 }
@@ -58,6 +64,7 @@ export interface RoofResult {
   outdated?: { built: number; data: number } | null; // Dachdaten älter als das Gebäude
   center: [number, number];
   building: Building | null;
+  exakt?: boolean; // Dachflächen aus dem 3D-Gebäudemodell
 }
 
 /** LV95 → WGS84 (Näherungsformel swisstopo, Genauigkeit < 1 m) */
@@ -228,8 +235,70 @@ export async function analyseRoof(x: number, y: number, egid?: string, lang: 'de
     ? Math.max(...ownList.map((f) => f.sbYear || 0)) : 0;
   const outdated = dataYear > 0 && building!.year! > dataYear ? { built: building!.year!, data: dataYear } : null;
   own.forEach((f) => { f.ownBuilding = true; if (outdated) f.stale = true; });
-  classifyFaces(faces);
-  return { faces, center: lv95ToWgs84(sx, sy), building, outdated };
+  // Exakte Dachflächen aus dem 3D-Gebäudemodell; sonnendach liefert dann nur noch den Ertrag
+  let exact: Face3D[] | null = null;
+  try { const [la, lo] = lv95ToWgs84(sx, sy); exact = await dach3d(la, lo, egid, sx, sy); } catch { exact = null; }
+  let list = faces;
+  if (exact?.length) {
+    const ownSd = faces.filter((f) => f.ownBuilding);
+    list = [...faces.filter((f) => !f.ownBuilding), ...exact.map((x, i) => faceFrom3d(x, i, ownSd, egid ?? null))];
+  }
+  classifyFaces(list);
+  return { faces: list, center: lv95ToWgs84(sx, sy), building, outdated: exact?.length ? null : outdated, exakt: !!exact?.length };
+}
+
+const winkel = (a: number, b: number) => Math.abs((((a - b) % 360) + 540) % 360 - 180);
+
+/** Ertrag in kWh pro kWp (Mittelland), falls keine passende sonnendach-Fläche existiert. */
+function ertragModell(neigung: number, ausrichtung: number) {
+  const a = (neigung * Math.PI) / 180, c = Math.cos((ausrichtung * Math.PI) / 180);
+  const kwhKwp = 950 + 280 * Math.sin(a) * c - 250 * Math.sin(a) ** 2;
+  return kwhKwp;
+}
+
+/** RoofFace aus einer 3D-Fläche; Ertrag und Eignung von der passenden sonnendach-Fläche. */
+function faceFrom3d(x: Face3D, i: number, sd: RoofFace[], egid: string | null): RoofFace {
+  const flat = x.neigung < ROOF.flatBelow;
+  // Stichproben-Punkte der 3D-Fläche → überlappende sonnendach-Flächen mit ähnlicher Ausrichtung
+  const pts: [number, number][] = [];
+  const r0 = x.rings[0];
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [px, py] of r0) { x0 = Math.min(x0, px); y0 = Math.min(y0, py); x1 = Math.max(x1, px); y1 = Math.max(y1, py); }
+  const st = Math.max(0.5, Math.sqrt(((x1 - x0) * (y1 - y0)) / 60));
+  for (let px = x0 + st / 2; px < x1; px += st) for (let py = y0 + st / 2; py < y1; py += st)
+    if (x.rings.reduce((n, r) => n + (pointInRing(px, py, r) ? 1 : 0), 0) % 2 === 1) pts.push([px, py]);
+  const aehnlich = (f: RoofFace) => (flat && f.neigung < ROOF.flatBelow) || (winkel(f.ausrichtung, x.ausrichtung) < 30 && Math.abs(f.neigung - x.neigung) < 15);
+  let best: RoofFace | null = null, bestN = 0;
+  for (const f of sd) {
+    if (!aehnlich(f)) continue;
+    const n = pts.filter(([px, py]) => f.rings.some((r) => pointInRing(px, py, r))).length;
+    if (n > bestN) { bestN = n; best = f; }
+  }
+  if (!best) best = sd.filter(aehnlich).sort((a, b) => winkel(a.ausrichtung, x.ausrichtung) - winkel(b.ausrichtung, x.ausrichtung))[0] ?? null;
+  const proM2 = best && best.flaeche > 0 ? best.stromertrag / best.flaeche : ertragModell(x.neigung, x.ausrichtung) * ROOF.sonnendachEfficiency;
+  const p = {
+    flaeche: x.flaeche, stromertrag: proM2 * x.flaeche,
+    neigung: Math.round(x.neigung), ausrichtung: Math.round(x.ausrichtung),
+  };
+  const c = computeFace(p, x.rings);
+  const klasse = best?.klasse ?? (proM2 > 220 ? 4 : proM2 > 180 ? 3 : proM2 > 140 ? 2 : 1);
+  return {
+    id: `3d-${i}`,
+    klasse, flaeche: x.flaeche, stromertrag: p.stromertrag,
+    ausrichtung: p.ausrichtung, neigung: p.neigung, flat: c.flat,
+    egid,
+    // Flachdach-Ebenen nach Höhe trennen (je 0,5 m), Schrägdach ein Gebäudeteil
+    building: flat ? 100000 + Math.round(x.z * 2) : 1,
+    rings: x.rings,
+    latlngs: x.rings.map((ring) => ring.map(([ee, nn]) => lv95ToWgs84(ee, nn))),
+    moduleLatlngs: c.moduleRings.map((ring) => ring.map(([ee, nn]) => lv95ToWgs84(ee, nn))),
+    moduleArea: c.moduleArea, kwp: c.kwp, kwh: c.kwh, specific: c.specific,
+    ownBuilding: true,
+    mstrahlung: best?.mstrahlung,
+    sbYear: best?.sbYear ?? null,
+    z: x.z, exakt: true,
+    exclude: null,
+  };
 }
 
 // ---------- Terrassen, tiefere Ebenen, Restflächen (Flachdach) ----------
@@ -303,6 +372,7 @@ export function classifyFaces(faces: RoofFace[]) {
     const bigger = own.some((o) => o !== f && o.flaeche > f.flaeche && adjacent(o, f, ROOF.adjacency));
     if (f.flaeche < TERRACE.smallArea && bigger) f.exclude = 'small';
     else if (!fitsSquare(f.rings, TERRACE.minWidth + 2 * ROOF.flat.edge)) f.exclude = 'narrow';
+    else if (f !== mainFlat && f.z != null && mainFlat.z != null && f.z < mainFlat.z - 2) f.exclude = 'lower';
     else if (f !== mainFlat && f.building !== mainFlat.building && f.flaeche < mainFlat.flaeche
       && (f.klasse < mainFlat.klasse || (f.mstrahlung && mainFlat.mstrahlung && f.mstrahlung < TERRACE.shadeRatio * mainFlat.mstrahlung))) f.exclude = 'lower';
   }
