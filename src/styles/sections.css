@@ -543,3 +543,4 @@
 .dp-mod{cursor:pointer}
 .dp-mod:hover{fill-opacity:.35}
 @media (max-width:600px){.dp-reset{margin-left:0}.dp-cnt span{min-width:120px}}
+.rc-szen{font-size:13px;color:#bdbdbd;margin:-8px 0 18px;line-height:1.5}.rc-szen b{color:#fff;font-weight:600}

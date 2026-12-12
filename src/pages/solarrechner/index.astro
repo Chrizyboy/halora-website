@@ -94,6 +94,7 @@ const faq = [
           <p class="rc-l">Gewinn oder Verlust über 30 Jahre</p>
           <svg class="rc-ch" viewBox="0 0 500 160" preserveAspectRatio="none" aria-hidden="true" data-ch></svg>
           <p class="rc-chl"><span>Jahr 1</span><span data-r="amort">–</span><span>Jahr 30</span></p>
+          <p class="rc-szen" data-r="szen"></p>
           <div class="rc-sp">
             <p class="rc-sp-h">Mit oder ohne Speicher (ca. 10 kWh)?</p>
             <div class="rc-sp-g">
@@ -230,6 +231,9 @@ const faq = [
     r('invest').textContent = chf(x.invest); r('netto').textContent = chf(x.netto); r('steuerhint').textContent = x.steuer ? ' und Steuern' : '';
     r('ev').textContent = Math.round(x.evQuote * 100) + ' %'; r('aut').textContent = Math.round(x.autarkie * 100) + ' %';
     r('amort').textContent = x.amort === null ? 'Keine Amortisation innert 30 Jahren' : `Amortisation nach ${x.amort.toFixed(1).replace('.', ',').replace(',0', '')} Jahren`;
+    // Spannbreite: vorsichtig (Strom 15 % günstiger, Rückvergütung nur 4 Rp.) und günstig (Strom 15 % teurer)
+    const e0 = eingabe(), lo = rechne({ ...e0, preis: e0.preis * 0.85, rueck: Math.min(e0.rueck, 0.04) }), hi = rechne({ ...e0, preis: e0.preis * 1.15 });
+    r('szen').innerHTML = `<b>Spannbreite der Amortisation:</b> ${am(hi.amort)} bei 15 % höheren Strompreisen, ${am(lo.amort)} bei 15 % tieferen Strompreisen und nur 4 Rp. für eingespeisten Strom.`;
     const jahre = (a: number | null) => (a === null ? 'mehr als 30 Jahre' : `${a.toFixed(1).replace('.', ',').replace(',0', '')} Jahre`);
     const vars = [0, 10].map((sp) => rechne(eingabe(sp)));
     const best = Math.max(vars[0].cum, vars[1].cum) <= 0 ? -1 : vars[1].cum > vars[0].cum ? 1 : 0;
