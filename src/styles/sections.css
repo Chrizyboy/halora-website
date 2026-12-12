@@ -202,3 +202,28 @@
 .hc-opts input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
 .hc-go{width:100%;margin-top:4px}
 .hc-note{font-size:13.5px;color:var(--mut);margin-top:10px;text-align:center}
+/* SERVICE */
+.sv-hero{display:grid;gap:12px}
+.sv-hero div{display:flex;align-items:center;gap:22px;background:#fff;border:1px solid #E8E8E3;border-radius:22px;padding:20px 26px;box-shadow:0 30px 60px -45px rgba(17,17,17,.25)}
+.sv-hero b{font:400 clamp(48px,5vw,68px)/1 var(--f-h);width:70px;color:var(--ink)}
+.sv-hero div:nth-child(2) b{color:var(--gold-d)}
+.sv-hero span{font-weight:500;line-height:1.35}
+.sv-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.sv-card{border:1px solid var(--line);border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:20px;background:#fff}
+.sv-card.feat{border:2px solid var(--ink);box-shadow:0 40px 80px -50px rgba(17,17,17,.35)}
+.sv-card header{display:flex;align-items:center;gap:14px}
+.sv-ic{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--soft)}
+.sv-card.feat .sv-ic{background:var(--ink);color:var(--gold)}
+.sv-card ul{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+.sv-card li{display:flex;justify-content:space-between;gap:16px;padding:16px 0;border-bottom:1px solid var(--line)}
+.sv-card li b{display:block;font-weight:600}
+.sv-card li small{display:block;color:var(--mut);font-size:13.5px;line-height:1.45;margin-top:3px}
+.sv-p{text-align:right;flex:none}
+.sv-p b{font:500 20px var(--f-h)!important;white-space:nowrap}
+.sv-card .btn{margin-top:auto}
+.sv-fall{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:center;margin-top:16px;padding:28px 32px;border-radius:24px;background:var(--soft)}
+.sv-fall p{color:var(--ink2);margin-top:8px}
+.sv-fall dl{margin:0;display:grid;gap:8px}
+.sv-fall dl div{display:flex;justify-content:space-between;gap:12px;background:#fff;border-radius:14px;padding:14px 18px}
+.sv-fall dd{margin:0;font:500 18px var(--f-h)}
+@media (max-width:1000px){.sv-grid{grid-template-columns:1fr}.sv-fall{grid-template-columns:1fr}}
