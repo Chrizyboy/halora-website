@@ -75,3 +75,16 @@
   .hp-band .hp-facts>div{padding:12px 18px;flex-direction:row;justify-content:space-between;align-items:baseline}
   .hp-band .hp-facts>div+div{border-left:0;border-top:1px solid rgba(0,0,0,.08)}
 }
+/* 15:35 Chris: Faktenleiste blickdicht; alle Aktionsknöpfe gelb */
+.hp-band .hp-facts{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none;border:1px solid rgba(0,0,0,.05)}
+.btn-gold{box-shadow:0 8px 20px -10px rgba(232,163,23,.9)}
+.btn-gold:hover{transform:translateY(-1px)}
+/* 15:35 Chris: überall, wo Kunden etwas eingeben oder auswählen: Gelb als Akzent, nichts durchsichtig */
+:root{accent-color:#E8A317}
+.hp-card .es{background:rgba(255,255,255,.97)!important}
+.es-row:focus-within,.sc-row:focus-within{border-color:var(--gold)!important;box-shadow:0 0 0 4px var(--gold-l)!important}
+.dp-row input:focus,.f input:focus,.f select:focus,.f textarea:focus,.fc-row input:focus,.fc-row select:focus,.ix-card input:focus{outline:none;border-color:var(--gold)!important;box-shadow:0 0 0 4px var(--gold-l)!important;background:#fff}
+.es-opts input:checked+span,.hc-opts input:checked+span{border-color:var(--gold)!important;background:#FFF5DC!important;color:var(--ink)!important}
+.es-opts input:checked+span i{background:var(--gold)!important;border-color:var(--gold)!important}
+.ow-tile input:checked+span{border-color:var(--gold)!important;background:#FFF5DC!important;color:var(--ink)!important;box-shadow:0 0 0 3px var(--gold-l)}
+.ow-tile:hover span,.es-opts label:hover span{border-color:var(--gold)}

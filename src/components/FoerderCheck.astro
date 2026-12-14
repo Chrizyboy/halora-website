@@ -11,7 +11,7 @@ const { massnahme = 'pv' } = Astro.props;
       <option value="wp" selected={massnahme === 'wp'}>Wärmepumpe</option>
       <option value="dach" selected={massnahme === 'dach'}>Dach / Dämmung</option>
     </select>
-    <button class="btn btn-dark" type="submit">Prüfen</button>
+    <button class="btn btn-gold" type="submit">Prüfen</button>
   </div>
   <div class="fc-res" data-fc-res aria-live="polite"></div>
 </form>
@@ -40,7 +40,7 @@ const { massnahme = 'pv' } = Astro.props;
       row(`Gemeinde ${ort}`.trim(), 'Viele Gemeinden und Energieversorger haben eigene Programme – wir prüfen das für Ihre Adresse.'),
       row('Steuern', 'Energetische Investitionen in bestehende Gebäude sind in den meisten Kantonen vom Einkommen abziehbar.'),
     ].join('');
-    res.innerHTML = `<p class="fc-h">${ort ? `${plz} ${ort}${kt ? ' (' + kt + ')' : ''}` : 'Mögliche Förderstellen'}</p><ul>${items}</ul><p class="fc-n">Wir klären die Beträge verbindlich ab, rechnen sie in die Offerte ein und reichen die Gesuche für Sie ein.</p><a class="btn btn-dark" href="/offerte/?leistung=${m === 'pv' ? 'photovoltaik' : m === 'wp' ? 'waermepumpe' : 'dachsanierung'}&plz=${plz}">Förderung mitprüfen lassen</a>`;
+    res.innerHTML = `<p class="fc-h">${ort ? `${plz} ${ort}${kt ? ' (' + kt + ')' : ''}` : 'Mögliche Förderstellen'}</p><ul>${items}</ul><p class="fc-n">Wir klären die Beträge verbindlich ab, rechnen sie in die Offerte ein und reichen die Gesuche für Sie ein.</p><a class="btn btn-gold" href="/offerte/?leistung=${m === 'pv' ? 'photovoltaik' : m === 'wp' ? 'waermepumpe' : 'dachsanierung'}&plz=${plz}">Förderung mitprüfen lassen</a>`;
   });
 </script>
 <style is:global>

@@ -37,7 +37,7 @@ const cta: Record<string, string> = { heizung: 'Heizungs-Check starten', dach: '
           <div class="hc-opts">{f.o.map((o, i) => <label><input type="radio" name={f.n} value={o} required={i === 0} /><span>{o}</span></label>)}</div>
         </fieldset>
       ))}
-      <button class="btn btn-dark hc-go" type="submit">{cta[k]}</button>
+      <button class="btn btn-gold hc-go" type="submit">{cta[k]}</button>
       <p class="hc-note">Kostenlos und unverbindlich. Ihre Antworten übernehmen wir in die Anfrage.</p>
     </form>
   ))}

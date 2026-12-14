@@ -89,7 +89,7 @@ import 'leaflet/dist/leaflet.css';
             <div><span>Solarstrom bis</span><b>≈ <i data-k="kwh">${fmt(Math.round(s.kwh / 100) * 100)}</i> kWh</b></div>
           </div>
           <p class="sc-q">Wie gross soll Ihre Anlage sein? Wir rechnen sie passend zu Ihrem Verbrauch.</p>
-          <div class="sc-cta"><a class="btn btn-dark" href="/solarrechner/?${qs}">Passende Anlage berechnen</a><a class="btn btn-line" href="/offerte/?leistung=photovoltaik&${qs}">Kostenlose Beratung</a></div>
+          <div class="sc-cta"><a class="btn btn-gold" href="/solarrechner/?${qs}">Passende Anlage berechnen</a><a class="btn btn-line" href="/offerte/?leistung=photovoltaik&${qs}">Kostenlose Beratung</a></div>
           <p class="sc-note" data-sc-note>Luftbild wird auf Kamine und Dachfenster geprüft …</p>
         </div>`);
       const save = () => { try { sessionStorage.setItem('halora-dach', JSON.stringify({ adresse: h.label, kwp: Math.round(p.sum.kwp * 10) / 10, kwh: Math.round(p.sum.kwh), module: p.sum.modules })); } catch {} };

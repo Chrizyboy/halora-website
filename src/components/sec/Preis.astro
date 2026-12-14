@@ -17,7 +17,7 @@ const { title, lead, beispiel, rows, inkl, note, cta, cta2 } = Astro.props;
       <p class="pr-bsp">{beispiel}</p>
       <dl>{rows.map((r) => <div class:list={[{ minus: r.v.startsWith('–') || r.v.startsWith('-') }]}><dt>{r.t}{r.s && <small>{r.s}</small>}</dt><dd>{r.v}</dd></div>)}</dl>
       <p class="pr-note">{note}</p>
-      <div class="pr-btns"><a class="btn btn-dark" href={cta.href}>{cta.t}</a>{cta2 && <a class="btn btn-line" href={cta2.href}>{cta2.t}</a>}</div>
+      <div class="pr-btns"><a class="btn btn-gold" href={cta.href}>{cta.t}</a>{cta2 && <a class="btn btn-line" href={cta2.href}>{cta2.t}</a>}</div>
     </div>
   </div>
 </section>

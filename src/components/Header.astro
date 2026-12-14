@@ -68,8 +68,9 @@ const ddKurz: Record<string, string> = { pv: 'Strom vom eigenen Dach', wp: 'Heiz
 .hd-link{font:500 15.5px var(--f-b);color:var(--ink);text-decoration:none;padding:10px 14px;border-radius:999px;background:none;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .2s}
 .hd-link:hover{background:rgba(0,0,0,.05)}
 .hd-cta{min-height:44px;padding:0 20px;font-size:15px}
-.hd-calc{display:inline-flex;align-items:center;gap:9px;min-height:46px;padding:0 18px 0 12px;border:1.5px solid #111;border-radius:999px;font:600 15px var(--f-b);background:#111;color:#fff;text-decoration:none;transition:background .2s,color .2s;margin-left:-12px}
-.hd-calc:hover{background:#2a2a2a}
+.hd-calc{display:inline-flex;align-items:center;gap:9px;min-height:46px;padding:0 18px 0 12px;border:1.5px solid var(--gold);border-radius:999px;font:600 15px var(--f-b);background:var(--gold);color:#111;text-decoration:none;transition:background .2s,color .2s;margin-left:-12px}
+.hd-calc:hover{background:#f2b437}
+@media (max-width:520px){.hd-calc .hd-sun circle:last-child{fill:#fff}}
 .hd-sun{width:22px;height:22px;flex:none}
 .mnav-calc{display:flex;align-items:center;gap:12px;margin:14px 0 10px;padding:12px 14px;border:1.5px solid #111;border-radius:18px;text-decoration:none;color:#111}
 .mnav-calc .hd-sun{width:26px;height:26px}
