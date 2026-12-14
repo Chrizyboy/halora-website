@@ -49,6 +49,8 @@ const leaves = [[644, 300, 34], [620, 324, 30], [666, 326, 28], [642, 340, 32], 
     <linearGradient id="hs-carwin" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dcdcdc"/><stop offset="1" stop-color="#6a6a6a"/></linearGradient>
     <linearGradient id="hs-trunk" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#3a3a3a"/><stop offset="1" stop-color="#111"/></linearGradient>
     <radialGradient id="hs-leaf" cx="68%" cy="30%" r="75%"><stop offset="0" stop-color="#d6d6d6"/><stop offset=".6" stop-color="#a9a9a9"/><stop offset="1" stop-color="#7d7d7d"/></radialGradient>
+    <linearGradient id="hs-beam" gradientUnits="userSpaceOnUse" x1="600" y1="92" x2="470" y2="200"><stop offset="0" stop-color="#F3B93A" stop-opacity=".85"/><stop offset="1" stop-color="#F3B93A" stop-opacity=".18"/></linearGradient>
+    <radialGradient id="hs-glint"><stop offset="0" stop-color="#FFE3A0" stop-opacity=".95"/><stop offset=".5" stop-color="#E8A317" stop-opacity=".45"/><stop offset="1" stop-color="#E8A317" stop-opacity="0"/></radialGradient>
     <filter id="hs-blur" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
     <filter id="hs-soft" x="-10%" y="-10%" width="120%" height="140%"><feDropShadow dx="-3" dy="5" stdDeviation="4" flood-color="#111" flood-opacity=".16"/></filter>
   </defs>
@@ -148,9 +150,15 @@ const leaves = [[644, 300, 34], [620, 324, 30], [666, 326, 28], [642, 340, 32], 
     <circle cx="62" cy="424" r="13" fill="#0b0b0b"/><circle cx="62" cy="424" r="6.5" fill="#cfcfcf"/><circle cx="62" cy="424" r="2" fill="#E8A317"/>
     <circle cx="130" cy="424" r="13" fill="#0b0b0b"/><circle cx="130" cy="424" r="6.5" fill="#cfcfcf"/><circle cx="130" cy="424" r="2" fill="#E8A317"/>
   </g>
-  <!-- Sonnenstrahlen auf die Module -->
-  <g fill="none" stroke="#E8A317" stroke-opacity=".25" stroke-width="5" stroke-linecap="round"><path d="M566 112 L452 156"/><path d="M572 122 L466 178"/><path d="M580 128 L494 234"/></g>
-  <g class="ray" fill="none" stroke="#E8A317" stroke-width="3.2" stroke-linecap="round"><path d="M566 112 L452 156"/><path style="animation-delay:-.4s" d="M572 122 L466 178"/><path style="animation-delay:-.8s" d="M580 128 L494 234"/></g>
+  <!-- Sonnenlicht auf die Module -->
+  <g style="mix-blend-mode:screen">
+    <polygon class="beam" style="animation-delay:0.0s" points="562.5,106.4 450.0,147.3 462.0,172.7 565.1,111.8" fill="url(#hs-beam)"/>
+    <polygon class="beam" style="animation-delay:-0.9s" points="567.6,115.7 468.9,185.3 487.1,206.7 571.5,120.2" fill="url(#hs-beam)"/>
+    <polygon class="beam" style="animation-delay:-1.8s" points="574.7,123.1 488.5,228.0 511.5,244.0 579.6,126.6" fill="url(#hs-beam)"/>
+    <ellipse class="glint" style="animation-delay:0.0s" cx="456" cy="160" rx="16" ry="6" fill="url(#hs-glint)"/>
+    <ellipse class="glint" style="animation-delay:-0.9s" cx="478" cy="196" rx="16" ry="6" fill="url(#hs-glint)"/>
+    <ellipse class="glint" style="animation-delay:-1.8s" cx="500" cy="236" rx="16" ry="6" fill="url(#hs-glint)"/>
+  </g>
   <!-- Energiefluss -->
   <g fill="none" stroke="#E8A317" stroke-opacity=".28" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M480 268 V342 H452 V356"/><path d="M474 420 H522"/><path d="M186 300 H170 V350"/></g>
   <g class="ef" fill="none" stroke="#E8A317" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
@@ -163,7 +171,9 @@ const leaves = [[644, 300, 34], [620, 324, 30], [666, 326, 28], [642, 340, 32], 
 @keyframes glow{50%{opacity:.75;transform:scale(1.08)}}
 .pnl{animation:pnl 3.2s ease-in-out infinite;animation-delay:var(--d)}
 @keyframes pnl{0%,70%,100%{opacity:1}35%{opacity:.86}}
-.ray path{stroke-dasharray:10 12;animation:efl 1.2s linear infinite}
+.beam{animation:beam 2.7s ease-in-out infinite}
+@keyframes beam{0%,100%{opacity:.55}50%{opacity:1}}
+.glint{animation:beam 2.7s ease-in-out infinite}
 .ef path{stroke-dasharray:10 12;animation:efl 1.2s linear infinite}
 @keyframes efl{to{stroke-dashoffset:-22}}
 .fan{transform-origin:560px 394px;animation:spin 3s linear infinite}
