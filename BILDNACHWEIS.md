@@ -8,3 +8,4 @@ Alle Fotos von Pexels (https://www.pexels.com/de-de/lizenz/): kostenlose gewerbl
 | public/img/stock/wp-* | https://www.pexels.com/de-de/foto/38067300/ |
 | public/img/stock/dach-* | https://www.pexels.com/de-de/foto/31771166/ |
 | public/img/stock/klima-* | https://www.pexels.com/de-de/foto/41253546/ |
+| public/img/stock/hero-* | https://www.pexels.com/de-de/foto/16427010/ |
