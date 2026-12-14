@@ -676,3 +676,6 @@
 /* Rechner-Karte immer gut lesbar (alle Reiter): fast deckend, Glas nur am Rand */
 .hp-card .hc{background:rgba(255,255,255,.96);backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5)}
 .hp-card .hc-tabs{background:#F1F1F1}
+/* Foto-Einstieg: Inhalt oben, fester Abstand unter der Kopfzeile, kein leerer Himmel */
+@media (min-width:701px){.hp{min-height:0;align-items:flex-start}.hp-in{padding-top:clamp(40px,4vw,64px);padding-bottom:clamp(40px,4.5vw,72px)}}
+.hp{padding:0}
