@@ -18,7 +18,7 @@ const opts = [
   <div class="es-row">
     <svg class="es-pin" width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 29s9-8.5 9-15a9 9 0 0 0-18 0c0 6.5 9 15 9 15z"/><circle cx="16" cy="14" r="3"/></svg>
     <label for="es-q" class="sr-only">Adresse</label>
-    <input id="es-q" name="adresse" type="text" inputmode="search" autocomplete="off" placeholder="Ihre Adresse, z. B. Dorfstrasse 1, Muri" role="combobox" aria-expanded="false" aria-controls="es-list" aria-autocomplete="list" />
+    <input id="es-q" name="adresse" type="text" inputmode="search" autocomplete="off" placeholder="Ihre Adresse" role="combobox" aria-expanded="false" aria-controls="es-list" aria-autocomplete="list" />
     <button class="btn btn-gold es-go" type="submit">Berechnen</button>
     <ul class="es-list" id="es-list" role="listbox" hidden></ul>
   </div>
@@ -36,19 +36,26 @@ const opts = [
     list.innerHTML = hits.map((h, i) => `<li role="option" id="es-o${i}" aria-selected="${i === active}" data-i="${i}">${esc(h.label)}</li>`).join('');
     list.hidden = !hits.length; q.setAttribute('aria-expanded', String(!!hits.length));
   };
+  // Strasse ohne Hausnummer gewählt → Strasse + Ort übernehmen, Cursor für die Nummer hinter die Strasse
+  const pick = (h: Treffer) => {
+    const m = h.label.match(/^(.*?)\s(\d{4}\s.*)$/); const street = m ? m[1] : h.label;
+    if (m && !/\d/.test(street)) { q.value = `${street}  ${m[2]}`; const pos = street.length + 1; q.focus(); q.setSelectionRange(pos, pos); msg.textContent = 'Bitte noch die Hausnummer ergänzen.'; }
+    else { q.value = h.label; msg.textContent = ''; }
+    hits = []; render();
+  };
   q.addEventListener('input', () => {
     msg.textContent = ''; clearTimeout(t); const v = q.value.trim();
-    if (v.length < 3) { hits = []; render(); return; }
-    t = window.setTimeout(async () => { ctrl?.abort(); ctrl = new AbortController(); try { hits = await sucheAdresse(v, ctrl.signal); active = -1; render(); } catch {} }, 180);
+    if (v.length < 2) { hits = []; render(); return; }
+    t = window.setTimeout(async () => { ctrl?.abort(); ctrl = new AbortController(); try { const all = await sucheAdresse(v, ctrl.signal); const seen = new Set<string>(); const clean = all.map((h) => ({ ...h, label: h.label.replace(/\s#\s/, ' ') })).filter((h) => !seen.has(h.label) && seen.add(h.label)); const mitNr = clean.filter((h) => /\d/.test(h.label.split(/\s\d{4}\s/)[0])); hits = /\d/.test(v) && mitNr.length ? mitNr : clean; active = -1; render(); } catch {} }, 120);
   });
   q.addEventListener('keydown', (e) => {
     if (!hits.length) return;
     if (e.key === 'ArrowDown') { active = (active + 1) % hits.length; render(); e.preventDefault(); }
     if (e.key === 'ArrowUp') { active = (active - 1 + hits.length) % hits.length; render(); e.preventDefault(); }
     if (e.key === 'Escape') { hits = []; render(); }
-    if (e.key === 'Enter' && active >= 0) { e.preventDefault(); q.value = hits[active].label; hits = []; render(); }
+    if (e.key === 'Enter' && active >= 0) { e.preventDefault(); pick(hits[active]); }
   });
-  list.addEventListener('mousedown', (e) => { const li = (e.target as HTMLElement).closest('li'); if (li) { e.preventDefault(); q.value = hits[+li.dataset.i!].label; hits = []; render(); } });
+  list.addEventListener('mousedown', (e) => { const li = (e.target as HTMLElement).closest('li'); if (li) { e.preventDefault(); pick(hits[+li.dataset.i!]); } });
   q.addEventListener('blur', () => setTimeout(() => { hits = []; render(); }, 150));
   f.addEventListener('submit', (e) => {
     const mit = [...f.querySelectorAll<HTMLInputElement>('[name=mit]:checked')];
@@ -82,7 +89,7 @@ const opts = [
 .es-list{position:absolute;left:0;right:0;top:100%;z-index:30;list-style:none;margin:8px 0 0;padding:6px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 40px -12px rgba(0,0,0,.18)}
 .es-list li{padding:12px 14px;border-radius:10px;cursor:pointer;font-size:15.5px}
 .es-list li:hover,.es-list li[aria-selected=true]{background:var(--soft)}
-.es-msg{margin:10px 0 0;font-size:14.5px;color:#b3261e;min-height:0}
+.es-msg{margin:10px 0 0;font-size:14.5px;color:#8a5a00;min-height:0}
 .es-msg:empty{display:none}
 @media (max-width:900px){.es-top{grid-template-columns:1fr}}
 @media (max-width:560px){.es{padding:18px 16px;border-radius:20px}.es-opts span{font-size:14px;min-height:40px;padding:0 12px 0 10px}.es-row{flex-wrap:wrap;border-radius:18px;padding:6px}.es-pin{display:none}.es-row input{padding:10px 12px}.es-go{width:100%}}
