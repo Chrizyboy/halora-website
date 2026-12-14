@@ -2,6 +2,7 @@
 import Logo from './Logo.astro';
 import Icon from './Icon.astro';
 import { leistungen, nav } from '../site';
+const ddKurz: Record<string, string> = { pv: 'Strom vom eigenen Dach', wp: 'Heizen ohne Öl und Gas', dach: 'Dicht und gut gedämmt', klima: 'Kühlen und heizen' };
 ---
 <header class="hd" data-hd>
   <div class="wrap hd-in">
@@ -10,10 +11,16 @@ import { leistungen, nav } from '../site';
       <div class="dd" data-dd>
         <button class="hd-link dd-btn" aria-expanded="false" aria-controls="dd-panel">Leistungen <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
         <div class="dd-panel" id="dd-panel">
-          {leistungen.map((l) => (
-            <a href={`/${l.slug}/`} class="dd-item"><span class="dd-ic"><Icon name={l.icon} /></span><span><b>{l.name}</b><small>{l.kurz}</small></span></a>
-          ))}
-          <a href="/service/" class="dd-item"><span class="dd-ic"><Icon name="service" /></span><span><b>Service und Wartung</b><small>Wartungsabos, Monitoring und Reinigung – mit festen Preisen.</small></span></a>
+          <div class="dd-grid">
+            {leistungen.map((l) => (
+              <a href={`/${l.slug}/`} class="dd-card">
+                <span class="dd-img"><img src={`/img/stock/${l.icon}-420.webp`} alt="" width="420" height="315" loading="lazy" decoding="async" /></span>
+                <b>{l.name}</b>
+                <small>{ddKurz[l.icon]}</small>
+              </a>
+            ))}
+          </div>
+          <a href="/service/" class="dd-service"><span><b>Service und Wartung</b><small>Kontrolle, Monitoring und Reinigung für bestehende Anlagen</small></span><Icon name="pfeil" size={18} /></a>
         </div>
       </div>
       {nav.filter((n) => n.href !== '/solarrechner/').map((n) => <a class="hd-link" href={n.href}>{n.label}</a>)}
@@ -70,15 +77,23 @@ import { leistungen, nav } from '../site';
 .dd{position:relative}
 .dd-btn svg{transition:transform .25s}
 .dd.open .dd-btn svg{transform:rotate(180deg)}
-.dd-panel{position:absolute;top:calc(100% + 10px);left:-20px;width:560px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:10px;box-shadow:0 30px 60px -20px rgba(0,0,0,.18);display:grid;gap:2px;opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .2s,transform .25s var(--ease),visibility .2s}
+.dd-panel{position:absolute;top:calc(100% + 10px);left:-24px;width:min(820px,calc(100vw - 48px));background:#fff;border:1px solid var(--line);border-radius:22px;padding:14px;box-shadow:0 30px 60px -20px rgba(0,0,0,.18);opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .2s,transform .25s var(--ease),visibility .2s}
 .dd-panel::before{content:'';position:absolute;left:0;right:0;top:-14px;height:14px}
 .dd.open .dd-panel{opacity:1;visibility:visible;transform:none}
-.dd-item{color:var(--ink);display:flex;gap:16px;align-items:flex-start;padding:14px 16px;border-radius:14px;text-decoration:none;transition:background .2s}
-.dd-item:hover{background:var(--soft)}
-.dd-ic{flex:none;width:46px;height:46px;border-radius:12px;background:var(--soft);display:grid;place-items:center}
-.dd-item:hover .dd-ic{background:var(--gold-l)}
-.dd-item b{display:block;font-weight:600;font-size:16px}
-.dd-item small{display:block;color:var(--mut);font-size:14px;line-height:1.45;margin-top:2px}
+.dd-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.dd-card{display:block;color:var(--ink);text-decoration:none;padding:8px 8px 14px;border-radius:14px;transition:background .2s}
+.dd-card:hover{background:var(--soft)}
+.dd-img{display:block;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:var(--soft);margin-bottom:12px}
+.dd-img img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s var(--ease)}
+.dd-card:hover .dd-img img{transform:scale(1.05)}
+.dd-card b{display:block;font-weight:600;font-size:16px;padding:0 4px}
+.dd-card small{display:block;color:var(--mut);font-size:13.5px;line-height:1.4;margin-top:3px;padding:0 4px}
+.dd-service{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:10px 8px 0;padding:14px 4px 4px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none;border-radius:0 0 12px 12px;transition:background .2s}
+.dd-service:hover b{color:var(--gold-d,#b37a00)}
+.dd-service b{font-weight:600;font-size:15px;margin-right:12px}
+.dd-service small{color:var(--mut);font-size:13.5px}
+.dd-service svg{flex:none;transition:transform .25s var(--ease)}
+.dd-service:hover svg{transform:translateX(4px)}
 .hd-burger{display:none;margin-left:auto;width:48px;height:48px;border:0;background:var(--soft);border-radius:50%;cursor:pointer;position:relative}
 .hd-burger span{position:absolute;left:15px;right:15px;height:1.8px;background:var(--ink);transition:transform .3s var(--ease),top .3s}
 .hd-burger span:first-child{top:19px}.hd-burger span:last-child{top:27px}
