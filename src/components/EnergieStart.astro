@@ -1,0 +1,89 @@
+---
+// Einstieg Startseite: einmal auswählen + Adresse eingeben → Energierechner (/solarrechner/) ist vorbelegt.
+const opts = [
+  { k: 'solar', t: 'Solaranlage', on: true },
+  { k: 'heizung', t: 'Wärmepumpe' },
+  { k: 'dach', t: 'Dach' },
+  { k: 'klima', t: 'Klimaanlage' },
+];
+---
+<form class="es" data-es action="/solarrechner/" method="get" role="search" aria-labelledby="es-h">
+  <div class="es-top">
+    <p class="es-h" id="es-h">Was bringt Ihr Haus? <span>Wählen Sie, was Sie interessiert. Wir rechnen alles in einem Durchgang.</span></p>
+    <fieldset class="es-opts">
+      <legend class="sr-only">Was interessiert Sie?</legend>
+      {opts.map((o) => <label><input type="checkbox" name="mit" value={o.k} checked={o.on} /><span><i aria-hidden="true"></i>{o.t}</span></label>)}
+    </fieldset>
+  </div>
+  <div class="es-row">
+    <svg class="es-pin" width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 29s9-8.5 9-15a9 9 0 0 0-18 0c0 6.5 9 15 9 15z"/><circle cx="16" cy="14" r="3"/></svg>
+    <label for="es-q" class="sr-only">Adresse</label>
+    <input id="es-q" name="adresse" type="text" inputmode="search" autocomplete="off" placeholder="Ihre Adresse, z. B. Dorfstrasse 1, Muri" role="combobox" aria-expanded="false" aria-controls="es-list" aria-autocomplete="list" />
+    <button class="btn btn-gold es-go" type="submit">Berechnen</button>
+    <ul class="es-list" id="es-list" role="listbox" hidden></ul>
+  </div>
+  <p class="es-msg" data-es-msg aria-live="polite"></p>
+</form>
+<script>
+  import { sucheAdresse, type Treffer } from '../lib/dach/planer';
+  const f = document.querySelector('[data-es]') as HTMLFormElement;
+  const q = f.querySelector('#es-q') as HTMLInputElement;
+  const list = f.querySelector('#es-list') as HTMLUListElement;
+  const msg = f.querySelector('[data-es-msg]') as HTMLElement;
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+  let hits: Treffer[] = [], active = -1, t: number | undefined, ctrl: AbortController | undefined;
+  const render = () => {
+    list.innerHTML = hits.map((h, i) => `<li role="option" id="es-o${i}" aria-selected="${i === active}" data-i="${i}">${esc(h.label)}</li>`).join('');
+    list.hidden = !hits.length; q.setAttribute('aria-expanded', String(!!hits.length));
+  };
+  q.addEventListener('input', () => {
+    msg.textContent = ''; clearTimeout(t); const v = q.value.trim();
+    if (v.length < 3) { hits = []; render(); return; }
+    t = window.setTimeout(async () => { ctrl?.abort(); ctrl = new AbortController(); try { hits = await sucheAdresse(v, ctrl.signal); active = -1; render(); } catch {} }, 180);
+  });
+  q.addEventListener('keydown', (e) => {
+    if (!hits.length) return;
+    if (e.key === 'ArrowDown') { active = (active + 1) % hits.length; render(); e.preventDefault(); }
+    if (e.key === 'ArrowUp') { active = (active - 1 + hits.length) % hits.length; render(); e.preventDefault(); }
+    if (e.key === 'Escape') { hits = []; render(); }
+    if (e.key === 'Enter' && active >= 0) { e.preventDefault(); q.value = hits[active].label; hits = []; render(); }
+  });
+  list.addEventListener('mousedown', (e) => { const li = (e.target as HTMLElement).closest('li'); if (li) { e.preventDefault(); q.value = hits[+li.dataset.i!].label; hits = []; render(); } });
+  q.addEventListener('blur', () => setTimeout(() => { hits = []; render(); }, 150));
+  f.addEventListener('submit', (e) => {
+    const mit = [...f.querySelectorAll<HTMLInputElement>('[name=mit]:checked')];
+    if (!mit.length) { e.preventDefault(); msg.textContent = 'Bitte wählen Sie mindestens eine Leistung.'; return; }
+    const solar = mit.some((i) => i.value === 'solar');
+    if (solar && q.value.trim().length < 3) { e.preventDefault(); msg.textContent = 'Für die Solaranlage brauchen wir Ihre Adresse.'; q.focus(); return; }
+    if (hits[0] && active < 0 && q.value.trim() && !hits.some((h) => h.label === q.value)) q.value = hits[0].label;
+    if (!q.value.trim()) q.disabled = true; // leere Adresse nicht mitsenden
+  });
+  addEventListener('pageshow', () => { q.disabled = false; });
+</script>
+<style is:global>
+.es{color:var(--ink);background:#fff;border-radius:26px;padding:clamp(20px,2.4vw,30px)}
+.es-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:end;margin-bottom:18px}
+.es-h{margin:0;font:500 clamp(22px,2vw,28px)/1.15 var(--f-h);letter-spacing:-.02em}
+.es-h span{display:block;margin-top:6px;font:400 15px/1.4 var(--f-b);color:var(--mut);letter-spacing:0}
+.es-opts{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.es-opts label{position:relative}
+.es-opts input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.es-opts span{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 16px 0 12px;border-radius:999px;border:1.5px solid #E2E2E2;font-size:15px;font-weight:500;background:#fff;transition:border-color .2s,background .2s}
+.es-opts i{width:16px;height:16px;border-radius:5px;border:1.5px solid #BDBDBD;display:grid;place-items:center;transition:background .2s,border-color .2s}
+.es-opts input:checked+span{border-color:var(--ink);background:#FFF8E8}
+.es-opts input:checked+span i{background:var(--gold);border-color:var(--gold)}
+.es-opts input:checked+span i::after{content:"";width:8px;height:4px;border:2px solid #111;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+.es-opts input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
+.es-row{position:relative;display:flex;gap:10px;align-items:center;background:#fff;border-radius:999px;padding:7px 7px 7px 20px;border:1.5px solid #D9D9D9;transition:border-color .2s}
+.es-row:focus-within{border-color:var(--ink)}
+.es-pin{flex:none;color:var(--mut)}
+.es-row input{flex:1;min-width:0;border:0;background:none;font:400 17px var(--f-b);color:var(--ink);padding:14px 0;outline:none}
+.es-go{min-height:52px;padding:0 30px;flex:none;box-shadow:0 10px 30px -8px rgba(232,163,23,.8)}
+.es-list{position:absolute;left:0;right:0;top:100%;z-index:30;list-style:none;margin:8px 0 0;padding:6px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 40px -12px rgba(0,0,0,.18)}
+.es-list li{padding:12px 14px;border-radius:10px;cursor:pointer;font-size:15.5px}
+.es-list li:hover,.es-list li[aria-selected=true]{background:var(--soft)}
+.es-msg{margin:10px 0 0;font-size:14.5px;color:#b3261e;min-height:0}
+.es-msg:empty{display:none}
+@media (max-width:900px){.es-top{grid-template-columns:1fr}}
+@media (max-width:560px){.es{padding:18px 16px;border-radius:20px}.es-opts span{font-size:14px;min-height:40px;padding:0 12px 0 10px}.es-row{flex-wrap:wrap;border-radius:18px;padding:6px}.es-pin{display:none}.es-row input{padding:10px 12px}.es-go{width:100%}}
+</style>

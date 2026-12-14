@@ -446,7 +446,9 @@ const faq = [
     pdfBtn.disabled = false; pdfBtn.textContent = ok ? t : 'Fehler – bitte nochmals versuchen';
   });
   const mq = new URLSearchParams(location.search).getAll('mit');
-  mq.forEach((k) => { const i = document.querySelector(`[data-mod="${k}"]`) as HTMLInputElement | null; if (i) { i.checked = true; if (k === 'heizung') $('wp').checked = true; } });
+  // Auswahl von der Startseite (?mit=solar&mit=heizung …) gilt genau so: nicht gewählte Module aus
+  if (mq.length) document.querySelectorAll<HTMLInputElement>('[data-mod]').forEach((i) => { i.checked = mq.includes(i.dataset.mod!); });
+  if (mq.includes('heizung')) $('wp').checked = true;
 
   // Vorbelegung: ?kwp=&kwh= oder Adresse aus dem Dach-Check
   const qp = new URLSearchParams(location.search);
