@@ -48,8 +48,8 @@ section{padding:clamp(72px,10vw,144px) 0}
 @keyframes rise{from{opacity:0;transform:translateY(.45em)}to{opacity:1;transform:none}}
 @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 @keyframes draw{from{background-size:0 .09em}}
-.hero h1>span,.ph h1>span{display:block;animation:rise 1s var(--ease-o) both}
-.hero h1>span+span,.ph h1>span+span{animation-delay:.12s}
+.hero h1 .h1-t,.ph h1 .h1-t{display:block;animation:rise 1s var(--ease-o) .08s both}
+.hero h1 .h1-k,.ph h1 .h1-k{animation:fadeUp .8s var(--ease-o) both}
 .hero .lead,.ph .lead{animation:fadeUp .9s var(--ease-o) .3s both}
 .hero-trust li,.ph .trust li,.ph-btns{animation:fadeUp .8s var(--ease-o) both}
 .hero-trust li:nth-child(1),.ph .trust li:nth-child(1),.ph-btns{animation-delay:.42s}
