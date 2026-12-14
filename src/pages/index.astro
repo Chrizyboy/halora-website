@@ -13,7 +13,7 @@ import andy from '../assets/team/andreas-meyer.png';
 import chris from '../assets/team/chris-rosenberg.png';
 import loris from '../assets/team/loris-pisciotta.png';
 import davis from '../assets/team/davis-valentino-rosenberg.png';
-const HERO = import.meta.env.PUBLIC_HERO || 'haus'; // Chris 14.12.: Haus-Illustration behalten
+const HERO = import.meta.env.PUBLIC_HERO || 'foto'; // 14.12. 14:13: Foto-Einstieg nach Vorbild Helion; 'haus' = Illustration
 const tags = [
   { t: 'Solaranlage', h: '/photovoltaik/', x: 340, y: 205, p: 'up' },
   { t: 'Klimaanlage', h: '/klimaanlagen/', x: 464, y: 302, p: 'right' },
@@ -40,10 +40,26 @@ const faq = [
 <Base title="Solaranlage & Wärmepumpe aus Muri AG | Halora Energie" description="Halora Energie aus Muri AG: Photovoltaik, Wärmepumpen, Dachsanierung und Klimaanlagen in der Deutschschweiz. Kostenlose Erstberatung vor Ort, Fixpreis-Offerte, Fördergesuche inklusive.">
 
   <!-- HERO -->
+  {HERO === 'foto' ? (
+  <section class="hp" data-hero>
+    <picture class="hp-bg">
+      <source media="(max-width:700px)" srcset="/img/stock/hero-m-600.webp 600w, /img/stock/hero-m-900.webp 900w" sizes="100vw" />
+      <img src="/img/stock/hero-1600.webp" srcset="/img/stock/hero-1000.webp 1000w, /img/stock/hero-1600.webp 1600w, /img/stock/hero-2400.webp 2400w" sizes="100vw" width="2400" height="1572" alt="Einfamilienhäuser mit schwarzen Solarmodulen vor blauem Himmel" fetchpriority="high" />
+    </picture>
+    <div class="wrap hp-in">
+      <div class="hp-txt">
+        <h1><span class="h1-t">Ihr Strom im Mittelpunkt.</span></h1>
+        <p class="lead">Solaranlage, Wärmepumpe, Dach und Klima. Als Ganzes geplant, von Leuten aus Muri.</p>
+      </div>
+      <div class="hp-card"><HeroCheck /></div>
+      <dl class="hp-facts"><div><dt>Ansprechpartner</dt><dd>einer für alles</dd></div><div><dt>Antwort</dt><dd>innert 1 Arbeitstag</dd></div><div><dt>Förderung</dt><dd>beantragen wir</dd></div></dl>
+    </div>
+  </section>
+  ) : (
   <section class="hero" data-hero>
     <div class="wrap hero-in">
       <div class="hero-txt">
-        <h1><span class="h1-t">Wir bringen die Sonne in Ihr Haus.</span></h1>
+        <h1><span class="h1-t">Ihr Strom im Mittelpunkt.</span></h1>
         <p class="lead">Solaranlage, Wärmepumpe, Dach und Klima. Als Ganzes geplant, von Leuten aus Muri.</p>
         <dl class="hero-facts"><div><dt>Ansprechpartner</dt><dd>einer für alles</dd></div><div><dt>Antwort</dt><dd>innert 1 Arbeitstag</dd></div><div><dt>Förderung</dt><dd>beantragen wir</dd></div></dl>
       </div>
@@ -61,6 +77,7 @@ const faq = [
       <div class="hero-card"><HeroCheck /></div>
     </div>
   </section>
+  )}
 
   <!-- LEISTUNGEN -->
   <section class="lst" id="leistungen">
