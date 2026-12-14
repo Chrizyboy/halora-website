@@ -10,7 +10,6 @@ import { firma } from '../../site';
     <div class="wrap kt-in">
       <div>
         <h1>Kontakt</h1>
-        <p class="lead">Wir antworten innert eines Arbeitstags. Für eine Offerte geht es mit dem <a href="/offerte/">Offert-Assistenten</a> schneller.</p>
         <ul class="ab-loc">
           <li><Icon name="mail" size={22} /><a href={`mailto:${firma.mail}`}>{firma.mail}</a></li>
           {firma.telefon && <li><Icon name="uhr" size={22} /><a href={`tel:${firma.telefon.replace(/\s/g, '')}`}>{firma.telefon}</a></li>}
