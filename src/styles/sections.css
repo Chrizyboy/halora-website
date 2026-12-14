@@ -673,3 +673,6 @@
 @media (max-width:700px){.hp-live{font-size:12.5px;margin-bottom:18px}.hp-card .hc{background:#fff;backdrop-filter:none}}
 @media (prefers-reduced-motion:reduce){.hp-bg::after,.hp-live i{animation:none}}
 @media (max-width:700px){.hp::after{background:linear-gradient(180deg,rgba(6,28,62,.6) 0%,rgba(6,28,62,.45) 55%,rgba(0,0,0,.15) 100%)}.hp-in{padding-bottom:8px}}
+/* Rechner-Karte immer gut lesbar (alle Reiter): fast deckend, Glas nur am Rand */
+.hp-card .hc{background:rgba(255,255,255,.96);backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5)}
+.hp-card .hc-tabs{background:#F1F1F1}
