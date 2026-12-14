@@ -38,7 +38,7 @@ const det: Record<string, { n: string; l: string; o: string[] }[]> = {
 };
 const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe: 'Wärmepumpe', dachsanierung: 'Dach', klimaanlage: 'Klimaanlage', service: 'Service' };
 ---
-<Base title="Kostenlose Beratung und Offerte anfragen | Halora Energie AG" description="In fünf kurzen Schritten zur kostenlosen Erstberatung vor Ort und zur Fixpreis-Offerte für Solaranlage, Wärmepumpe, Dach oder Klimaanlage.">
+<Base title="Kostenlose Beratung und Offerte anfragen | Halora Energie" description="In fünf kurzen Schritten zur kostenlosen Erstberatung vor Ort und zur Fixpreis-Offerte für Solaranlage, Wärmepumpe, Dach oder Klimaanlage.">
   <section class="ow">
     <div class="wrap ow-in">
       <div class="ow-main">
@@ -99,7 +99,7 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
               <label class="f"><span>Am besten erreichbar</span><select name="erreichbar"><option>Egal</option><option>Vormittags</option><option>Nachmittags</option><option>Per E-Mail</option></select></label>
             </div>
             <label class="f"><span>Möchten Sie uns noch etwas sagen?</span><textarea name="nachricht" rows="4"></textarea></label>
-            <label class="lf-c"><input type="checkbox" name="datenschutz" value="ja" required /><span>Ich habe die <a href="/datenschutz/" target="_blank">Datenschutzerklärung</a> gelesen und bin einverstanden, dass Halora meine Angaben zur Bearbeitung der Anfrage verwendet. *</span></label>
+            <input type="hidden" name="datenschutz" value="ja" /><p class="lf-ds">Ihre Angaben verwenden wir nur für Ihre Anfrage. Mehr dazu im <a href="/datenschutz/">Datenschutz</a>.</p>
             <p class="ow-next-who"><b>So geht es weiter:</b> <span data-who>Jemand aus unserem Team in Muri ruft Sie innert eines Arbeitstags an oder schreibt Ihnen und vereinbart einen Termin für die kostenlose Erstberatung bei Ihnen vor Ort.</span></p>
           </fieldset>
 

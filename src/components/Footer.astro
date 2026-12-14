@@ -33,7 +33,7 @@ const jahr = new Date().getFullYear();
     </div>
     <div class="ft-bot">
       <span>© {jahr} {firma.name}</span>
-      <span><a href="/impressum/">Impressum</a><a href="/datenschutz/">Datenschutz</a><button type="button" data-cookie-settings>Cookie-Einstellungen</button></span>
+      <span><a href="/impressum/">Impressum</a><a href="/datenschutz/">Datenschutz</a>{import.meta.env.PUBLIC_GA_ID && <button type="button" data-cookie-settings>Cookie-Einstellungen</button>}</span>
     </div>
   </div>
 </footer>

@@ -59,7 +59,7 @@ const wrap = (inner: string) => `<!doctype html><html><body style="margin:0;back
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fff;border-radius:16px;overflow:hidden">
 <tr><td style="padding:26px 32px;border-bottom:3px solid #E8A317;font:400 28px Outfit,Arial,sans-serif;letter-spacing:-.5px">hal<span style="color:#E8A317">●</span>ra</td></tr>
 <tr><td style="padding:28px 32px;font-size:15px;line-height:1.6">${inner}</td></tr>
-<tr><td style="padding:18px 32px;background:#0b0b0b;color:#bbb;font-size:12.5px;line-height:1.6">Halora Energie AG · Aarauerstrasse 7 · 5630 Muri AG · info@halora.ch</td></tr>
+<tr><td style="padding:18px 32px;background:#0b0b0b;color:#bbb;font-size:12.5px;line-height:1.6">Halora Energie · Aarauerstrasse 7 · 5630 Muri AG · info@halora.ch</td></tr>
 </table></td></tr></table></body></html>`;
 
 export function internMail(id: string, d: Record<string, any>, files: string[]) {

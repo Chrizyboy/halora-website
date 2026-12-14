@@ -23,7 +23,7 @@ export async function pdfBericht(st: any) {
   const s = 26; let x = M;
   txt('hal', x, y - s, { s, f: F }); x += F.widthOfTextAtSize('hal', s) + 1;
   pg.drawCircle({ x: x + 8, y: y - s + 7, size: 6.6, borderColor: INK, borderWidth: 2.4 }); pg.drawCircle({ x: x + 8, y: y - s + 7, size: 2.6, color: GOLD });
-  txt('ra', x + 17, y - s, { s }); txt('ENERGIE AG', M + 1, y - s - 13, { s: 6.5, c: MUT });
+  txt('ra', x + 17, y - s, { s }); txt('ENERGIE', M + 1, y - s - 13, { s: 6.5, c: MUT });
   const d = new Date().toLocaleDateString('de-CH', { day: 'numeric', month: 'long', year: 'numeric' });
   txt('Energiebericht', W - M - B.widthOfTextAtSize('Energiebericht', 16), y - 18, { f: B, s: 16 });
   txt(d, W - M - F.widthOfTextAtSize(d, 9), y - 32, { s: 9, c: MUT });

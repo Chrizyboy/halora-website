@@ -2,25 +2,20 @@
 import Base from '../../layouts/Base.astro';
 import Legal from '../../components/sec/Legal.astro';
 import { firma } from '../../site';
+const i = firma.inhaber;
 ---
-<Base title="Impressum | Halora Energie AG" description="Impressum der Halora Energie AG, Aarauerstrasse 7, 5630 Muri AG.">
+<Base title="Impressum | Halora Energie" description={`Impressum von Halora Energie, einer Marke der ${i.name}, Muri AG.`}>
   <Legal title="Impressum" stand="Stand: Dezember 2026">
-    <p class="lg-entwurf">Entwurf – vor der Veröffentlichung prüfen lassen. UID folgt nach dem Handelsregistereintrag.</p>
     <h2>Betreiberin der Website</h2>
-    <p>{firma.name}<br />{firma.strasse}<br />{firma.plz} {firma.ort}<br />Schweiz</p>
-    <p>E-Mail: <a href={`mailto:${firma.mail}`}>{firma.mail}</a>{firma.telefon && <><br />Telefon: {firma.telefon}</>}</p>
-    <h2>Vertretungsberechtigte Person</h2>
-    <p>Andreas Meyer, Geschäftsführer</p>
-    <h2>Handelsregister</h2>
-    <p>Eingetragen im Handelsregister des Kantons Aargau<br />Unternehmens-Identifikationsnummer (UID): CHE-XXX.XXX.XXX</p>
-    <h2>Haftungsausschluss</h2>
-    <p>Wir prüfen die Inhalte dieser Website sorgfältig. Trotzdem übernehmen wir keine Gewähr für die Richtigkeit, Vollständigkeit und Aktualität der Informationen. Richtpreise, Rechner und Förderangaben sind unverbindliche Schätzungen; verbindlich ist allein unsere schriftliche Offerte.</p>
-    <p>Haftungsansprüche gegen uns wegen Schäden materieller oder immaterieller Art, die aus dem Zugriff auf, der Nutzung oder Nichtnutzung der veröffentlichten Informationen entstehen, sind ausgeschlossen, soweit gesetzlich zulässig.</p>
-    <h2>Links auf andere Websites</h2>
-    <p>Für Inhalte externer Websites, auf die wir verlinken, sind ausschliesslich deren Betreiber verantwortlich.</p>
-    <h2>Urheberrechte</h2>
-    <p>Texte, Bilder, Grafiken und das Logo auf dieser Website gehören der {firma.name} oder den genannten Rechteinhabern. Jede Verwendung ausserhalb des privaten Gebrauchs braucht unsere schriftliche Zustimmung.</p>
-    <h2>Datenquellen</h2>
-    <p>Dach- und Adressdaten: Bundesamt für Energie (sonnendach.ch) und Bundesamt für Landestopografie swisstopo, über geo.admin.ch.</p>
+    <p>{i.name}<br />{i.strasse}<br />{i.plz} {i.ort}<br />Schweiz</p>
+    <p>UID: {i.uid}<br />Eingetragen im Handelsregister des Kantons Aargau</p>
+    <p>Vertretungsberechtigt: {i.vertretung}</p>
+    <h2>Halora Energie</h2>
+    <p>Halora Energie ist eine Marke der {i.name}.</p>
+    <p>{firma.strasse}, {firma.plz} {firma.ort}<br />E-Mail: <a href={`mailto:${firma.mail}`}>{firma.mail}</a>{firma.telefon && <><br />Telefon: {firma.telefon}</>}</p>
+    <h2>Haftung</h2>
+    <p>Wir prüfen die Inhalte dieser Website sorgfältig, übernehmen aber keine Gewähr für Richtigkeit, Vollständigkeit und Aktualität. Richtpreise, Rechner und Förderangaben sind unverbindliche Schätzungen. Verbindlich ist allein unsere schriftliche Offerte. Für Inhalte externer Websites, auf die wir verlinken, sind deren Betreiber verantwortlich.</p>
+    <h2>Urheberrecht</h2>
+    <p>Texte, Bilder, Grafiken und Logo gehören der {i.name} oder den genannten Rechteinhabern. Luftbilder, Gebäude- und Dachdaten: Bundesamt für Landestopografie swisstopo und Bundesamt für Energie (BFE).</p>
   </Legal>
 </Base>

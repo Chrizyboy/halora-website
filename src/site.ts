@@ -1,6 +1,8 @@
 // Zentrale Firmendaten – hier anpassen, wirkt auf allen Seiten.
 export const firma = {
-  name: 'Halora Energie AG',
+  name: 'Halora Energie', // nach Handelsregistereintrag: 'Halora Energie AG' (erst nach GO von Chris)
+  // Inhaberin der Marke Halora Energie und Betreiberin der Website
+  inhaber: { name: 'Voltavia GmbH', strasse: 'Luzernerstrasse 35', plz: '5630', ort: 'Muri AG', uid: 'CHE-341.860.042', vertretung: 'Andreas Meyer, Geschäftsführer' },
   strasse: 'Aarauerstrasse 7',
   plz: '5630',
   ort: 'Muri AG',

@@ -55,6 +55,6 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     console.error('[lead] internes Mail fehlgeschlagen', id, e);
     return json({ ok: false, error: 'Ihre Anfrage ist gespeichert, aber das Mail konnte nicht gesendet werden. Bitte schreiben Sie uns zusätzlich an info@halora.ch.' }, 502);
   }
-  sendMail({ to: mail, subject: 'Ihre Anfrage bei Halora Energie AG', html: kundenMail(name, d.Leistung) }).catch((e) => console.error('[lead] Bestätigung fehlgeschlagen', id, e));
+  sendMail({ to: mail, subject: 'Ihre Anfrage bei Halora Energie', html: kundenMail(name, d.Leistung) }).catch((e) => console.error('[lead] Bestätigung fehlgeschlagen', id, e));
   return json({ ok: true, id });
 };

@@ -3,9 +3,9 @@ interface Props { dark?: boolean; size?: number; sub?: boolean }
 const { dark = false, size = 30, sub = false } = Astro.props;
 const ink = dark ? '#fff' : '#111';
 ---
-<span class:list={['logo', { dark }]} style={`--s:${size}px`} aria-label="halora Energie AG">
+<span class:list={['logo', { dark }]} style={`--s:${size}px`} aria-label="halora Energie">
   <span class="word" aria-hidden="true">hal<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="none" stroke={ink} stroke-width="5.5"/><circle cx="20" cy="20" r="6.5" fill="#E8A317"/></svg>ra</span>
-  {sub && <span class="sub" aria-hidden="true">ENERGIE AG</span>}
+  {sub && <span class="sub" aria-hidden="true">ENERGIE</span>}
 </span>
 <style>
 .logo{display:inline-flex;flex-direction:column;align-items:flex-start;gap:calc(var(--s)*.18);color:#111;line-height:1}

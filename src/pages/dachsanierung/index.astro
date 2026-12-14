@@ -4,7 +4,6 @@ import PageHero from '../../components/sec/PageHero.astro';
 import QuickCheck from '../../components/QuickCheck.astro';
 import Module from '../../components/sec/Module.astro';
 import Preis from '../../components/sec/Preis.astro';
-import Steps from '../../components/sec/Steps.astro';
 import Foerderung from '../../components/sec/Foerderung.astro';
 import Faq from '../../components/sec/Faq.astro';
 import Cta from '../../components/sec/Cta.astro';
@@ -25,10 +24,9 @@ const faq = [
   { q: 'Wer führt die Arbeiten aus?', a: 'Die Dacharbeiten führen wir mit unserem festen Dachpartner aus. Planung, Koordination und Verantwortung liegen bei Halora – Sie haben einen Vertragspartner und einen Ansprechpartner.' },
   { q: 'Gibt es Förderbeiträge für die Dachsanierung?', a: 'Für die Wärmedämmung des Dachs zahlen Kantone im Rahmen des Gebäudeprogramms Beiträge pro Quadratmeter. Zudem sind energetische Massnahmen meist vom steuerbaren Einkommen abziehbar. Das Gesuch muss vor Baubeginn eingereicht werden – wir übernehmen das.' },
   { q: 'Wie lange dauert eine Dachsanierung?', a: 'Beim Einfamilienhaus meist zwei bis vier Wochen, je nach Umfang und Wetter. Das Dach ist in dieser Zeit immer witterungsgeschützt.' },
-  { q: 'Welche Gewährleistung habe ich?', a: 'Für Arbeiten an Gebäuden gilt nach Schweizer Werkvertragsrecht eine Gewährleistung von fünf Jahren ab Abnahme.' },
 ];
 ---
-<Base title="Dachsanierung, Dämmung und Spenglerarbeiten | Halora Energie AG" description="Steildach, Flachdach, Wärmedämmung und Spenglerarbeiten – auf Wunsch direkt mit Solaranlage. Halora aus Muri AG plant und koordiniert Ihre Dachsanierung aus einer Hand, inklusive Förder-Gesuch.">
+<Base title="Dachsanierung, Dämmung und Spenglerarbeiten | Halora Energie" description="Steildach, Flachdach, Wärmedämmung und Spenglerarbeiten – auf Wunsch direkt mit Solaranlage. Halora aus Muri AG plant und koordiniert Ihre Dachsanierung aus einer Hand, inklusive Förder-Gesuch.">
   <PageHero kicker="Dachsanierung" title='Ein neues Dach.<br /><span class="u">Für Jahrzehnte.</span>' lead="Wir sanieren Steil- und Flachdächer, dämmen sie richtig und bereiten sie auf Wunsch gleich für eine Solaranlage vor. Ein Gerüst, ein Ablauf, ein Ansprechpartner.">
     <div slot="side" class="ph-card">
       <QuickCheck leistung="dachsanierung" title="Worum geht es bei Ihrem Dach?" sub="Zwei Fragen – wir melden uns innert eines Arbeitstags." btn="Kostenlose Dachprüfung anfragen"
@@ -57,7 +55,6 @@ const faq = [
     cta2={{ href: '/photovoltaik/', t: 'Mit Solaranlage kombinieren' }}
   />
 
-  <Steps />
   <Foerderung title="Förderung für die Dämmung." lead="Wer das Dach dämmt, erhält in den meisten Kantonen Beiträge aus dem Gebäudeprogramm. Wir prüfen, was Ihnen zusteht, und reichen das Gesuch vor Baubeginn ein." massnahme="dach" />
   <Faq items={faq} title="Fragen zur<br />Dachsanierung." />
   <Cta title="Ist Ihr Dach fit für<br />die nächsten Jahrzehnte?" lead="Wir prüfen den Zustand vor Ort und sagen Ihnen ehrlich, was nötig ist – und was nicht." href="/offerte/?leistung=dachsanierung" btn="Kostenlose Dachprüfung anfragen" />

@@ -1,17 +1,15 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Icon from '../../components/Icon.astro';
-import Team from '../../components/Team.astro';
 import LeadForm from '../../components/LeadForm.astro';
 import { firma } from '../../site';
 ---
-<Base title="Kontakt | Halora Energie AG, Muri AG" description="Kontakt zu Halora Energie AG in Muri AG: Schreiben Sie uns – wir antworten innert eines Arbeitstags. Kostenlose Erstberatung vor Ort für Solaranlage, Wärmepumpe, Dach und Klima.">
+<Base title="Kontakt | Halora Energie, Muri AG" description="Kontakt zu Halora Energie in Muri AG: Schreiben Sie uns – wir antworten innert eines Arbeitstags. Kostenlose Erstberatung vor Ort für Solaranlage, Wärmepumpe, Dach und Klima.">
   <section class="ph kt" data-hero>
     <div class="wrap kt-in">
       <div>
-        <p class="kicker">Kontakt</p>
-        <h1>Kontakt zu Halora<br /><span class="u">in Muri AG</span></h1>
-        <p class="lead">Innert eines Arbeitstags – persönlich, nicht automatisch. Für eine Offerte geht es mit dem <a href="/offerte/">Offert-Assistenten</a> noch schneller.</p>
+        <h1>Kontakt</h1>
+        <p class="lead">Wir antworten innert eines Arbeitstags. Für eine Offerte geht es mit dem <a href="/offerte/">Offert-Assistenten</a> schneller.</p>
         <ul class="ab-loc">
           <li><Icon name="mail" size={22} /><a href={`mailto:${firma.mail}`}>{firma.mail}</a></li>
           {firma.telefon && <li><Icon name="uhr" size={22} /><a href={`tel:${firma.telefon.replace(/\s/g, '')}`}>{firma.telefon}</a></li>}
@@ -20,15 +18,6 @@ import { firma } from '../../site';
         </ul>
       </div>
       <div class="ph-card kt-card"><LeadForm art="kontakt" /></div>
-    </div>
-  </section>
-  <section class="tr">
-    <div class="wrap">
-      <div class="sec-h reveal">
-        <h2>Ihre Ansprechpartner.</h2>
-        <p class="lead">Wer Ihre Anfrage bearbeitet, begleitet Sie auch durch das Projekt.</p>
-      </div>
-      <Team />
     </div>
   </section>
 </Base>

@@ -4,7 +4,6 @@ import PageHero from '../../components/sec/PageHero.astro';
 import QuickCheck from '../../components/QuickCheck.astro';
 import Module from '../../components/sec/Module.astro';
 import Preis from '../../components/sec/Preis.astro';
-import Steps from '../../components/sec/Steps.astro';
 import Foerderung from '../../components/sec/Foerderung.astro';
 import Faq from '../../components/sec/Faq.astro';
 import Cta from '../../components/sec/Cta.astro';
@@ -25,10 +24,9 @@ const faq = [
   { q: 'Ist eine Luft/Wasser-Wärmepumpe laut?', a: 'Moderne Geräte sind leise. Wir planen den Standort so, dass die Lärmschutzvorschriften gegenüber den Nachbarn eingehalten werden, und reichen den Nachweis mit dem Gesuch ein.' },
   { q: 'Luft/Wasser oder Erdsonde – was ist besser?', a: 'Die Erdsonde ist effizienter und leiser, kostet wegen der Bohrung aber mehr und braucht eine Bewilligung. Luft/Wasser ist günstiger und schneller umgesetzt. Wir vergleichen beide Varianten für Ihr Gebäude.' },
   { q: 'Wie lange dauert der Heizungsersatz?', a: 'Der Umbau selbst dauert meist wenige Tage. Wir planen ihn so, dass Sie möglichst kurz ohne Heizung sind – wenn nötig mit einer Notheizung.' },
-  { q: 'Welche Gewährleistung habe ich?', a: 'Für fest eingebaute Anlagen gilt nach Schweizer Werkvertragsrecht eine Gewährleistung von fünf Jahren ab Abnahme. Dazu kommt die Garantie des Herstellers, die wir für Sie abwickeln.' },
 ];
 ---
-<Base title="Wärmepumpen und Heizungsersatz | Halora Energie AG, Muri AG" description="Ölheizung oder Gasheizung ersetzen: Luft/Wasser- und Erdsonden-Wärmepumpen von Halora aus Muri AG. Kostenschätzung, Rückbau, Förder-Gesuche und Fixpreis-Offerte aus einer Hand.">
+<Base title="Wärmepumpen und Heizungsersatz | Halora Energie, Muri AG" description="Ölheizung oder Gasheizung ersetzen: Luft/Wasser- und Erdsonden-Wärmepumpen von Halora aus Muri AG. Kostenschätzung, Rückbau, Förder-Gesuche und Fixpreis-Offerte aus einer Hand.">
   <PageHero kicker="Wärmepumpen" title='Welche Wärmepumpe<br /><span class="u">passt zu Ihrem Haus?</span>' lead="Wir ersetzen Ihre Öl-, Gas- oder Elektroheizung durch eine Wärmepumpe, die zu Ihrem Gebäude passt – inklusive Rückbau der alten Anlage und aller Gesuche.">
     <div slot="side" class="ph-card">
       <QuickCheck mode="wp" leistung="waermepumpe" title="Was kostet Ihr Heizungsersatz?" sub="Drei Fragen – erste Schätzung sofort." btn="Kostenlose Beratung anfragen"
@@ -74,7 +72,6 @@ const faq = [
     cta2={{ href: '/foerderung/', t: 'Förderung ansehen' }}
   />
 
-  <Steps />
   <Foerderung title="Förderung für Ihren Heizungsersatz." lead="Kantone und viele Gemeinden unterstützen den Ersatz von Öl-, Gas- und Elektroheizungen. Wir prüfen die Möglichkeiten für Ihr Gebäude und stellen die Gesuche. Was Ihnen zusteht, und reichen das Gesuch rechtzeitig vor Baubeginn ein." massnahme="wp" />
   <Faq items={faq} title="Fragen zur<br />Wärmepumpe." />
   <Cta title="Raus aus Öl und Gas.<br />Wir zeigen Ihnen, wie." lead="Wir kommen vorbei, schauen uns Heizung und Gebäude an und rechnen Ihnen ehrlich vor, was eine Wärmepumpe kostet und bringt." href="/offerte/?leistung=waermepumpe" />

@@ -6,7 +6,6 @@ import SolarCheck from '../../components/SolarCheck.astro';
 import Module from '../../components/sec/Module.astro';
 import Preis from '../../components/sec/Preis.astro';
 import SystemFlow from '../../components/SystemFlow.astro';
-import Steps from '../../components/sec/Steps.astro';
 import Foerderung from '../../components/sec/Foerderung.astro';
 import Faq from '../../components/sec/Faq.astro';
 import Cta from '../../components/sec/Cta.astro';
@@ -28,10 +27,9 @@ const faq = [
   { q: 'Was passiert mit dem Strom, den ich nicht selbst brauche?', a: 'Er fliesst ins Netz, und Ihr Netzbetreiber vergütet ihn. Die Höhe der Rückliefervergütung ist je nach Gemeinde verschieden – wir berücksichtigen sie in der Berechnung.' },
   { q: 'Lohnt sich ein Batteriespeicher?', a: 'Das hängt davon ab, wie viel Strom Sie abends brauchen und wie hoch die Rückliefervergütung ist. Wir rechnen beide Varianten – mit und ohne Speicher – offen gegeneinander.' },
   { q: 'Wie lange dauert die Montage?', a: 'Bei einem Einfamilienhaus meist zwei bis drei Tage auf dem Dach, dazu der elektrische Anschluss durch unsere Elektro-Partnerfirma. Vom Auftrag bis zur Inbetriebnahme vergehen je nach Bewilligung und Liefertermin einige Wochen.' },
-  { q: 'Welche Gewährleistung habe ich?', a: 'Für fest eingebaute Anlagen gilt nach Schweizer Werkvertragsrecht eine Gewährleistung von fünf Jahren ab Abnahme. Dazu kommen die Garantien der Hersteller auf Module und Wechselrichter, die wir für Sie abwickeln.' },
 ];
 ---
-<Base title="Photovoltaik und Solaranlagen | Halora Energie AG, Muri AG" description="Solaranlage mit Speicher, Ladestation und Energiemanagement – geplant und gebaut von Halora aus Muri AG. Dach-Check für Ihre Adresse, Richtpreise, Fixpreis-Offerte und Förderung inklusive.">
+<Base title="Photovoltaik und Solaranlagen | Halora Energie, Muri AG" description="Solaranlage mit Speicher, Ladestation und Energiemanagement – geplant und gebaut von Halora aus Muri AG. Dach-Check für Ihre Adresse, Richtpreise, Fixpreis-Offerte und Förderung inklusive.">
   <PageHero kicker="Photovoltaik" title='Strom vom<br /><span class="u">eigenen Dach.</span>' lead="Wir planen Ihre Solaranlage so, dass möglichst viel Sonnenstrom im eigenen Haus bleibt – mit Speicher, Ladestation und Wärmepumpe, wenn es sich für Sie lohnt.">
     <Fragment slot="side"><div class="ph-art"><HouseScene /></div><div class="ph-card"><SolarCheck /></div></Fragment>
   </PageHero>
@@ -65,7 +63,6 @@ const faq = [
     </div>
   </section>
 
-  <Steps />
   <Foerderung title="Förderung für Ihre Solaranlage." lead="Der Bund zahlt eine Einmalvergütung, manche Kantone und Gemeinden legen etwas drauf. Wir prüfen, was Ihnen zusteht, rechnen es in die Offerte ein und reichen das Gesuch ein." massnahme="pv" />
   <Faq items={faq} title="Fragen zur<br />Solaranlage." />
   <Cta title="Wie viel Sonne hat<br />Ihr Dach?" lead="Wir kommen vorbei, schauen uns Dach und Zähler an und rechnen Ihnen ehrlich vor, was eine Solaranlage bringt." href="/offerte/?leistung=photovoltaik" />

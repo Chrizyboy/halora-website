@@ -2,42 +2,38 @@
 import Base from '../../layouts/Base.astro';
 import Legal from '../../components/sec/Legal.astro';
 import { firma } from '../../site';
+const i = firma.inhaber;
+// Google Analytics nur erwähnen, wenn es eingebaut ist (Mess-ID gesetzt)
+const GA = !!import.meta.env.PUBLIC_GA_ID;
 ---
-<Base title="Datenschutzerklärung | Halora Energie AG" description="Wie die Halora Energie AG Personendaten auf dieser Website und bei Anfragen bearbeitet – nach dem Schweizer Datenschutzgesetz (DSG).">
-  <Legal title="Datenschutzerklärung" stand="Stand: Dezember 2026">
-    <p class="lg-entwurf">Entwurf – vor der Veröffentlichung juristisch prüfen lassen.</p>
-    <p>In dieser Datenschutzerklärung erklären wir, wie wir Personendaten bearbeiten, wenn Sie unsere Website besuchen, unsere Werkzeuge nutzen oder uns eine Anfrage senden. Massgebend ist das Schweizer Bundesgesetz über den Datenschutz (DSG).</p>
+<Base title="Datenschutz | Halora Energie" description="Wie Halora Energie Personendaten auf dieser Website und bei Anfragen bearbeitet, nach dem Schweizer Datenschutzgesetz (DSG).">
+  <Legal title="Datenschutz" stand="Stand: Dezember 2026">
+    <p>Hier steht, welche Personendaten wir bearbeiten, wenn Sie diese Website nutzen oder uns eine Anfrage senden. Massgebend ist das Schweizer Datenschutzgesetz (DSG).</p>
 
-    <h2>1. Verantwortliche Stelle</h2>
-    <p>{firma.name}, {firma.strasse}, {firma.plz} {firma.ort}<br />E-Mail: <a href={`mailto:${firma.mail}`}>{firma.mail}</a></p>
-    <p>Fragen zum Datenschutz richten Sie bitte an diese Adresse.</p>
+    <h2>1. Verantwortlich</h2>
+    <p>{i.name}, {i.strasse}, {i.plz} {i.ort} (Inhaberin der Marke Halora Energie)<br />E-Mail: <a href={`mailto:${firma.mail}`}>{firma.mail}</a></p>
 
     <h2>2. Besuch der Website</h2>
-    <p>Beim Aufruf unserer Website speichert unser Hosting-Anbieter technische Angaben in Server-Protokollen: IP-Adresse, Datum und Uhrzeit, aufgerufene Seite, Browser und Betriebssystem. Diese Daten brauchen wir, um die Website sicher und stabil zu betreiben. Die Website wird in der Schweiz gehostet. Die Protokolle werden nach kurzer Zeit gelöscht.</p>
-    <p>Schriften und Grafiken laden wir von unserem eigenen Server, nicht von Drittanbietern.</p>
+    <p>Unser Hosting-Anbieter in der Schweiz speichert beim Aufruf technische Angaben: IP-Adresse, Zeitpunkt, aufgerufene Seite, Browser und Betriebssystem. Wir brauchen sie für einen sicheren Betrieb. Diese Protokolle werden nach spätestens 30 Tagen gelöscht. Schriften, Skripte und Grafiken liegen auf unserem eigenen Server.</p>
 
-    <h2>3. Anfragen, Offert-Assistent und Kontaktformular</h2>
-    <p>Wenn Sie uns eine Anfrage senden, bearbeiten wir die Angaben, die Sie uns geben: Name, E-Mail, Telefon, Adresse, Angaben zu Gebäude und Projekt, Nachricht und allenfalls Fotos oder Dokumente. Wir verwenden diese Daten, um Ihre Anfrage zu beantworten, einen Termin zu vereinbaren und eine Offerte zu erstellen.</p>
-    <p>Die Anfrage wird auf unserem Server gespeichert und per E-Mail an unser Postfach gesendet. Sie erhalten eine Bestätigung per E-Mail. Für E-Mails nutzen wir Microsoft 365 (Microsoft Ireland Operations Ltd.). Dabei können Daten in Rechenzentren in der EU oder in anderen Ländern bearbeitet werden; Microsoft verpflichtet sich vertraglich zu einem angemessenen Datenschutz.</p>
-    <p>Wir bewahren Anfragen so lange auf, wie es für die Bearbeitung und allfällige gesetzliche Aufbewahrungspflichten nötig ist. Kommt kein Auftrag zustande, löschen wir die Daten spätestens nach zwei Jahren.</p>
+    <h2>3. Anfragen</h2>
+    <p>Wenn Sie uns über ein Formular oder per E-Mail schreiben, bearbeiten wir Ihre Angaben (zum Beispiel Name, Kontaktdaten, Adresse, Angaben zum Gebäude, Fotos), um Ihre Anfrage zu beantworten und eine Offerte zu erstellen. Anfragen speichern wir auf unserem Server und senden sie per E-Mail an unser Postfach. Für E-Mails nutzen wir Microsoft 365. Dabei können Daten auch in der EU oder den USA bearbeitet werden. Microsoft ist unter dem Swiss-U.S. Data Privacy Framework zertifiziert und hat sich vertraglich zu angemessenem Datenschutz verpflichtet.</p>
+    <p>Kommt kein Auftrag zustande, löschen wir Ihre Anfrage nach spätestens zwei Jahren. Bei einem Auftrag gelten die gesetzlichen Aufbewahrungsfristen (in der Regel zehn Jahre).</p>
 
-    <h2>4. Dach-Check, Förder-Check und Solarrechner</h2>
-    <p>Wenn Sie im Dach-Check eine Adresse oder im Förder-Check eine Postleitzahl eingeben, fragt Ihr Browser diese direkt bei den Geodiensten des Bundes ab (api3.geo.admin.ch, betrieben vom Bundesamt für Landestopografie swisstopo). Dabei werden die Eingabe und Ihre IP-Adresse an diesen Dienst übermittelt. Wir selbst speichern diese Eingaben nicht, solange Sie keine Anfrage senden. Das Ergebnis wird nur in Ihrem Browser zwischengespeichert, damit Sie es in die Anfrage übernehmen können.</p>
+    <h2>4. Rechner und Karten</h2>
+    <p>Geben Sie im Rechner eine Adresse ein, lädt Ihr Browser Adresse, Luftbild, Gebäude- und Dachdaten direkt von den Geodiensten des Bundes (geo.admin.ch, swisstopo). Dabei erhält dieser Dienst Ihre Eingabe und Ihre IP-Adresse. Wir speichern Ihre Eingaben erst, wenn Sie uns eine Anfrage senden.</p>
 
-    <h2>5. Cookies, lokaler Speicher und Google Analytics</h2>
-    <p>Wir speichern in Ihrem Browser nur, was für die Funktion nötig ist: Ihre Cookie-Wahl, den Fortschritt im Offert-Assistenten und das Ergebnis des Dach-Checks.</p>
-    <p>Nur wenn Sie im Cookie-Banner einwilligen, nutzen wir Google Analytics 4 (Google Ireland Ltd.), um anonymisiert zu verstehen, wie unsere Website genutzt wird. Dabei setzt Google Cookies und bearbeitet Nutzungsdaten, auch in den USA. Google ist unter dem Swiss-U.S. Data Privacy Framework zertifiziert. Sie können Ihre Einwilligung jederzeit über «Cookie-Einstellungen» am Ende jeder Seite widerrufen.</p>
+    <h2>5. Speicher im Browser{GA && ' und Statistik'}</h2>
+    <p>Im Speicher Ihres Browsers legen wir nur ab, was für die Funktion nötig ist: das Ergebnis des Rechners und den Fortschritt im Offert-Assistenten{GA && ', ausserdem Ihre Wahl im Cookie-Hinweis'}.{!GA && ' Wir verwenden keine Cookies für Werbung oder Statistik.'}</p>
+    {GA && <p>Nur wenn Sie zustimmen, nutzen wir Google Analytics (Google Ireland Ltd.), um zu sehen, wie die Website genutzt wird. Google setzt dafür Cookies und bearbeitet Nutzungsdaten, auch in den USA (zertifiziert unter dem Swiss-U.S. Data Privacy Framework). Ihre Zustimmung können Sie jederzeit unter «Cookie-Einstellungen» am Ende jeder Seite widerrufen.</p>}
 
-    <h2>6. Weitergabe an Dritte</h2>
-    <p>Wir geben Personendaten nur weiter, wenn es für Ihr Projekt nötig ist – zum Beispiel an unsere Partnerfirmen für Elektro- und Dacharbeiten, an Behörden und Netzbetreiber für Bewilligungen und Meldungen oder an Förderstellen für Gesuche. Wir verkaufen keine Daten.</p>
+    <h2>6. Weitergabe</h2>
+    <p>Wir geben Daten nur weiter, wenn es für Ihr Projekt nötig ist: an Partnerfirmen für Elektro- und Dacharbeiten, an Gemeinde und Netzbetreiber für Bewilligungen und Meldungen und an Förderstellen für Gesuche. Wir verkaufen keine Daten.</p>
 
     <h2>7. Ihre Rechte</h2>
-    <p>Sie können jederzeit Auskunft über Ihre bei uns gespeicherten Daten verlangen und deren Berichtigung oder Löschung beantragen, soweit keine gesetzliche Aufbewahrungspflicht besteht. Sie können eine Einwilligung jederzeit widerrufen. Schreiben Sie uns dazu an <a href={`mailto:${firma.mail}`}>{firma.mail}</a>. Sie haben zudem das Recht, sich beim Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten (EDÖB) zu beschweren.</p>
+    <p>Sie können Auskunft über Ihre Daten verlangen, sie berichtigen oder löschen lassen, soweit keine gesetzliche Pflicht zur Aufbewahrung besteht. Schreiben Sie an <a href={`mailto:${firma.mail}`}>{firma.mail}</a>. Sie können sich zudem beim Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten (EDÖB) beschweren.</p>
 
-    <h2>8. Datensicherheit</h2>
-    <p>Die Verbindung zu unserer Website ist verschlüsselt (HTTPS). Wir schützen Ihre Daten mit angemessenen technischen und organisatorischen Massnahmen.</p>
-
-    <h2>9. Änderungen</h2>
-    <p>Wir passen diese Datenschutzerklärung an, wenn sich unsere Website oder die Rechtslage ändert. Es gilt die jeweils hier veröffentlichte Fassung.</p>
+    <h2>8. Sicherheit und Änderungen</h2>
+    <p>Die Verbindung zur Website ist verschlüsselt (HTTPS). Wir passen diesen Text an, wenn sich die Website oder das Recht ändert. Es gilt die hier veröffentlichte Fassung.</p>
   </Legal>
 </Base>
