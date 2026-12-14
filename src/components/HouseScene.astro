@@ -148,6 +148,9 @@ const leaves = [[644, 300, 34], [620, 324, 30], [666, 326, 28], [642, 340, 32], 
     <circle cx="62" cy="424" r="13" fill="#0b0b0b"/><circle cx="62" cy="424" r="6.5" fill="#cfcfcf"/><circle cx="62" cy="424" r="2" fill="#E8A317"/>
     <circle cx="130" cy="424" r="13" fill="#0b0b0b"/><circle cx="130" cy="424" r="6.5" fill="#cfcfcf"/><circle cx="130" cy="424" r="2" fill="#E8A317"/>
   </g>
+  <!-- Sonnenstrahlen auf die Module -->
+  <g fill="none" stroke="#E8A317" stroke-opacity=".25" stroke-width="5" stroke-linecap="round"><path d="M566 112 L452 156"/><path d="M572 122 L466 178"/><path d="M580 128 L494 234"/></g>
+  <g class="ray" fill="none" stroke="#E8A317" stroke-width="3.2" stroke-linecap="round"><path d="M566 112 L452 156"/><path style="animation-delay:-.4s" d="M572 122 L466 178"/><path style="animation-delay:-.8s" d="M580 128 L494 234"/></g>
   <!-- Energiefluss -->
   <g fill="none" stroke="#E8A317" stroke-opacity=".28" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M480 268 V342 H452 V356"/><path d="M474 420 H522"/><path d="M186 300 H170 V350"/></g>
   <g class="ef" fill="none" stroke="#E8A317" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
@@ -160,6 +163,7 @@ const leaves = [[644, 300, 34], [620, 324, 30], [666, 326, 28], [642, 340, 32], 
 @keyframes glow{50%{opacity:.75;transform:scale(1.08)}}
 .pnl{animation:pnl 3.2s ease-in-out infinite;animation-delay:var(--d)}
 @keyframes pnl{0%,70%,100%{opacity:1}35%{opacity:.86}}
+.ray path{stroke-dasharray:10 12;animation:efl 1.2s linear infinite}
 .ef path{stroke-dasharray:10 12;animation:efl 1.2s linear infinite}
 @keyframes efl{to{stroke-dashoffset:-22}}
 .fan{transform-origin:560px 394px;animation:spin 3s linear infinite}
