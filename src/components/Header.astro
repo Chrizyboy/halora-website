@@ -99,4 +99,13 @@ import { leistungen, nav } from '../site';
 .mnav-small{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0}
 .mnav-small a{padding:9px 14px;border-radius:999px;background:var(--soft);text-decoration:none;font-weight:500;font-size:14.5px}
 .mnav-cta{width:100%;min-height:50px;font-size:15px}
+/* Desktop: Solarrechner als Menüpunkt mit Sonne, nur «Kostenlose Beratung» ist ein Knopf (Chris 14.12.) */
+@media (min-width:521px){
+  .hd-calc{background:none;color:var(--ink);border:0;padding:0 6px;min-height:46px;gap:8px;font-weight:600;position:relative}
+  .hd-calc:hover{background:none}
+  .hd-calc span{position:relative}
+  .hd-calc span::after{content:"";position:absolute;left:0;right:0;bottom:-5px;height:2px;background:var(--gold);transform-origin:left;transition:transform .25s}
+  .hd-calc:hover span::after{transform:scaleX(.4)}
+  .hd-calc .hd-sun{width:22px;height:22px}
+}
 </style>
