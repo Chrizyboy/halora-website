@@ -56,6 +56,8 @@ const leaves = [[644, 300, 34], [620, 324, 30], [666, 326, 28], [642, 340, 32], 
     <linearGradient id="hs-ray" gradientUnits="userSpaceOnUse" x1="600" y1="92" x2="380" y2="170"><stop offset="0" stop-color="#F3B93A" stop-opacity=".85"/><stop offset="1" stop-color="#F3B93A" stop-opacity=".12"/></linearGradient>
     <linearGradient id="hs-warm" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8A317" stop-opacity=".3"/><stop offset="1" stop-color="#E8A317" stop-opacity=".1"/></linearGradient>
     <linearGradient id="hs-sheen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".45" stop-color="#FFE3A0" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset=".55" stop-color="#FFE3A0" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="hs-wallsun" x1="1" y1="0" x2="0" y2=".4"><stop offset="0" stop-color="#E8A317" stop-opacity=".14"/><stop offset=".6" stop-color="#E8A317" stop-opacity="0"/></linearGradient>
+    <filter id="hs-rayblur" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.4"/></filter>
     <filter id="hs-blur" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
     <filter id="hs-soft" x="-10%" y="-10%" width="120%" height="140%"><feDropShadow dx="-3" dy="5" stdDeviation="4" flood-color="#111" flood-opacity=".16"/></filter>
   </defs>
@@ -64,6 +66,9 @@ const leaves = [[644, 300, 34], [620, 324, 30], [666, 326, 28], [642, 340, 32], 
   <circle class="glow" cx="600" cy="92" r="170" fill="url(#hs-glow)"/>
   <g class="sun"><circle cx="600" cy="92" r="52" fill="#E8A317" opacity=".12"/><circle cx="600" cy="92" r="36" fill="url(#hs-sun)"/></g>
 
+  <!-- Wolken -->
+  <g class="cloud c1" fill="#fff" filter="url(#hs-soft)"><ellipse cx="150" cy="120" rx="46" ry="14"/><circle cx="132" cy="110" r="16"/><circle cx="160" cy="104" r="20"/></g>
+  <g class="cloud c2" fill="#fff" opacity=".9" filter="url(#hs-soft)"><ellipse cx="360" cy="70" rx="34" ry="10"/><circle cx="348" cy="62" r="12"/><circle cx="370" cy="58" r="15"/></g>
   <!-- Landschaft -->
   <path d="M0 440 V350 C70 330 140 318 230 330 C320 342 380 300 470 296 C560 292 630 322 700 334 V440 Z" fill="url(#hs-hill1)"/>
   <path d="M0 440 V384 C90 366 170 372 260 382 C360 392 470 360 560 362 C620 364 670 374 700 380 V440 Z" fill="url(#hs-hill2)"/>
@@ -86,6 +91,7 @@ const leaves = [[644, 300, 34], [620, 324, 30], [666, 326, 28], [642, 340, 32], 
   <!-- Haus -->
   <g data-part="haus">
     <rect x="186" y="262" width="308" height="174" fill="url(#hs-wall)"/>
+    <rect x="186" y="262" width="308" height="174" fill="url(#hs-wallsun)"/>
     <rect x="186" y="262" width="308" height="26" fill="url(#hs-eave)"/>
     <rect x="186" y="420" width="308" height="16" fill="#cfcfcf"/>
     <rect x="186" y="420" width="308" height="3" fill="#111"/>
@@ -147,11 +153,12 @@ const leaves = [[644, 300, 34], [620, 324, 30], [666, 326, 28], [642, 340, 32], 
   <!-- Ladestation + Auto -->
   <g data-part="auto">
     <rect x="160" y="350" width="20" height="34" rx="4" fill="#111"/><rect x="164" y="354" width="12" height="8" rx="2" fill="#3a3a3a"/><circle cx="170" cy="368" r="2.6" fill="#E8A317"/>
-    <path d="M170 384 C170 410 152 404 142 404" stroke="#111" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-    <path d="M28 424 V406 c0-7 5-11 11-12 l21-4 19-15 c4-3 9-5 15-5 h30 c7 0 11 2 15 6 l14 15 9 2 c5 1 7 5 7 9 v22 z" fill="url(#hs-car)"/>
-    <path d="M70 391 l15-13 h22 l1 13 z M113 391 l-1-13 h4 c3 0 5 1 7 3 l10 10 z" fill="url(#hs-carwin)"/>
-    <path d="M36 404 H150" stroke="#777" stroke-width="1.5" opacity=".7"/>
-    <rect x="146" y="401" width="9" height="4" rx="2" fill="#E8A317"/><rect x="28" y="404" width="6" height="5" rx="2" fill="#8a8a8a"/>
+    <path d="M170 384 C170 408 160 400 154 400" stroke="#111" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <path d="M24 422 V405 Q24 395 33 392 L50 387 Q62 371 80 369 H112 Q124 369 133 378 L142 388 L149 390 Q156 392 156 402 V422 Q156 426 152 426 H28 Q24 426 24 422 Z" fill="url(#hs-car)"/>
+    <path d="M30 392 Q60 385 80 372 H112 Q124 372 132 380" stroke="#fff" stroke-opacity=".18" stroke-width="2" fill="none"/>
+    <path d="M58 388 Q67 375 82 374 H100 V388 Z M104 374 H113 Q121 374 127 380 L134 388 H104 Z" fill="url(#hs-carwin)"/>
+    <path d="M32 404 H150" stroke="#777" stroke-width="1.2" opacity=".6"/><path d="M100 390 V418" stroke="#000" stroke-opacity=".35" stroke-width="1.2"/><rect x="88" y="395" width="8" height="2" rx="1" fill="#888"/>
+    <rect x="144" y="397" width="12" height="3.5" rx="1.75" fill="#E8A317"/><rect x="24" y="398" width="7" height="3.5" rx="1.75" fill="#8a8a8a"/>
     <circle cx="62" cy="424" r="13" fill="#0b0b0b"/><circle cx="62" cy="424" r="6.5" fill="#cfcfcf"/><circle cx="62" cy="424" r="2" fill="#E8A317"/>
     <circle cx="130" cy="424" r="13" fill="#0b0b0b"/><circle cx="130" cy="424" r="6.5" fill="#cfcfcf"/><circle cx="130" cy="424" r="2" fill="#E8A317"/>
   </g>
@@ -161,7 +168,7 @@ const leaves = [[644, 300, 34], [620, 324, 30], [666, 326, 28], [642, 340, 32], 
     <rect x="140" y="140" width="400" height="125" fill="url(#hs-warm)"/>
     <rect class="sheen" x="60" y="120" width="170" height="170" fill="url(#hs-sheen)" transform="skewX(-28)"/>
   </g>
-  <g class="rays">{[[262, 138], [330, 138], [398, 138], [462, 138], [486, 168], [508, 214], [526, 252]].map(([x, y], i) => <polygon style={`animation-delay:${(-i * 0.4).toFixed(2)}s`} points={ray(x, y)} fill="url(#hs-ray)"/>)}</g>
+  <g class="rays" filter="url(#hs-rayblur)">{[[262, 138], [330, 138], [398, 138], [462, 138], [486, 168], [508, 214], [526, 252]].map(([x, y], i) => <polygon style={`animation-delay:${(-i * 0.4).toFixed(2)}s`} points={ray(x, y)} fill="url(#hs-ray)"/>)}</g>
   <!-- Energiefluss -->
   <g fill="none" stroke="#E8A317" stroke-opacity=".28" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M480 268 V342 H452 V356"/><path d="M474 420 H522"/><path d="M186 300 H170 V350"/></g>
   <g class="ef" fill="none" stroke="#E8A317" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
@@ -178,6 +185,9 @@ const leaves = [[644, 300, 34], [620, 324, 30], [666, 326, 28], [642, 340, 32], 
 @keyframes rayp{0%,100%{opacity:.55}50%{opacity:1}}
 .sheen{animation:sheen 6s ease-in-out infinite}
 @keyframes sheen{0%{transform:skewX(-28deg) translateX(0)}80%,100%{transform:skewX(-28deg) translateX(560px)}}
+.cloud{animation:drift 38s ease-in-out infinite alternate}
+.c2{animation-duration:46s;animation-delay:-12s}
+@keyframes drift{to{transform:translateX(60px)}}
 .ef path{stroke-dasharray:10 12;animation:efl 1.2s linear infinite}
 @keyframes efl{to{stroke-dashoffset:-22}}
 .fan{transform-origin:560px 394px;animation:spin 3s linear infinite}
