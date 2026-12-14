@@ -125,6 +125,15 @@ const vgl = t === 1 ? 'gestern' : `den ${t} Tagen davor`;
       <a href="/" class="ix-logo"><Logo size={28} /></a>
       <span class="ix-live"><i></i>{d.live === 1 ? '1 Person' : `${d.live} Personen`} gerade auf der Website</span>
       <nav class="ix-range" aria-label="Zeitraum">{BEREICHE.map((b) => <a href={`/intern/?t=${b.t}`} aria-current={b.t === t ? 'page' : undefined}>{b.l}</a>)}</nav>
+      <details class="ix-exp">
+        <summary>Export</summary>
+        <div class="ix-exp-m">
+          <p>Excel-Datei (CSV), Zeitraum: {BEREICHE.find((b) => b.t === t)!.l}</p>
+          <a href={`/intern/export?art=anfragen&t=${t}`} download>Anfragen<small>Alle Angaben der Kundinnen und Kunden</small></a>
+          <a href={`/intern/export?art=tage&t=${t}`} download>Besucher pro Tag<small>Besucher, Aufrufe, Rechner, Anfragen</small></a>
+          <a href={`/intern/export?art=aufrufe&t=${t}`} download>Alle Aufrufe<small>Jeder Seitenaufruf einzeln</small></a>
+        </div>
+      </details>
       <a class="ix-out" href="/intern/?abmelden">Abmelden</a>
     </div>
   </header>
@@ -284,6 +293,16 @@ body.ix section.ix-box{padding:20px 22px}
 .ix-leads td:first-child{padding-left:0}
 .ix-scroll{overflow-x:auto}
 .ix-empty{margin:0;color:var(--mut)}
+.ix-exp{position:relative}
+.ix-exp summary{list-style:none;cursor:pointer;background:var(--gold,#E8A317);color:#1d1d1f;font-weight:500;font-size:14px;padding:9px 16px;border-radius:999px;display:inline-flex;align-items:center;gap:6px}
+.ix-exp summary::-webkit-details-marker{display:none}
+.ix-exp summary::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg)}
+.ix-exp[open] summary::after{transform:translateY(1px) rotate(225deg)}
+.ix-exp-m{position:absolute;right:0;top:calc(100% + 8px);width:290px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 20px 40px -16px rgba(0,0,0,.25);padding:8px;z-index:10}
+.ix-exp-m p{font-size:12px;color:var(--mut);margin:6px 10px 6px}
+.ix-exp-m a{display:block;padding:10px;border-radius:12px;color:var(--ink);text-decoration:none;font-weight:500;font-size:14px}
+.ix-exp-m a:hover{background:#FFF5DC}
+.ix-exp-m small{display:block;font-weight:400;color:var(--mut);font-size:12px;margin-top:2px}
 .ix-foot{font-size:13px;color:var(--mut);margin:8px 0 0}
 @media (max-width:1000px){.ix-kpis{grid-template-columns:repeat(2,1fr)}.ix-kpi:last-child{grid-column:1/-1}.ix-two{grid-template-columns:1fr}.ix-live{display:none}}
 @media (max-width:560px){.ix-top-in{flex-wrap:wrap;height:auto;padding-top:12px;padding-bottom:12px;gap:12px}.ix-range{order:3;margin-left:0;width:100%;justify-content:space-between}.ix-out{margin-left:auto}.ix-chart{height:200px}.ix-bh span{display:none}.ix-bh{margin-bottom:10px}}

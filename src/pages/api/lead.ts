@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, extname } from 'node:path';
 import { randomBytes } from 'node:crypto';
+import { anCrm, crmDaten } from '../../lib/crm';
 import { saveLead, sendMail, internMail, kundenMail, hasMail, UPLOAD_DIR, type Att } from '../../lib/lead';
 
 export const prerender = false;
@@ -49,6 +50,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
       if (total + buf.length <= MAX_ATT) { att.push({ name: f.name, type: f.type, data: buf }); total += buf.length; }
     }
   }
+  await anCrm(crmDaten(id, d, names));
   try {
     await sendMail({ to: process.env.LEAD_TO || 'info@halora.ch', subject: `Anfrage ${id}: ${d.Leistung || 'Kontakt'} – ${name}${d.Ort ? ', ' + d.Ort : ''}`, html: internMail(id, d, names.length > att.length ? names.map((n, i) => (i < att.length ? n : n + ' (nicht angehängt, auf dem Server)')) : names), replyTo: mail, att });
   } catch (e) {
