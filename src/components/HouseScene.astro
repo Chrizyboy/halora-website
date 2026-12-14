@@ -68,6 +68,15 @@ const leaves = [[644, 300, 34], [620, 324, 30], [666, 326, 28], [642, 340, 32], 
     <linearGradient id="hs-wallsun" x1="1" y1="0" x2="0" y2=".4"><stop offset="0" stop-color="#E8A317" stop-opacity=".14"/><stop offset=".6" stop-color="#E8A317" stop-opacity="0"/></linearGradient>
     <filter id="hs-rayblur" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2"/></filter>
     <radialGradient id="hs-rim" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#e6e6e6"/><stop offset="1" stop-color="#8c8c8c"/></radialGradient>
+    <filter id="hs-plaster" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .09 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+    <filter id="hs-lawn" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9 .25" numOctaves="3" seed="8"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .22 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+    <filter id="hs-cloud" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="1.6"/></filter>
+    <linearGradient id="hs-ao" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".1"/><stop offset=".12" stop-color="#000" stop-opacity="0"/><stop offset=".9" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".05"/></linearGradient>
+    <linearGradient id="hs-reveal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".28"/><stop offset=".25" stop-color="#000" stop-opacity="0"/></linearGradient>
+    <linearGradient id="hs-sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fdfdfd"/><stop offset=".5" stop-color="#d9dde0"/><stop offset="1" stop-color="#9ea4a9"/></linearGradient>
+    <linearGradient id="hs-pave" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bdbdbd"/><stop offset="1" stop-color="#a9a9a9"/></linearGradient>
+    <linearGradient id="hs-gutter" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a9a9a"/><stop offset=".5" stop-color="#d8d8d8"/><stop offset="1" stop-color="#7a7a7a"/></linearGradient>
+    <linearGradient id="hs-pipe" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a7a7a"/><stop offset=".5" stop-color="#d8d8d8"/><stop offset="1" stop-color="#8a8a8a"/></linearGradient>
     <filter id="hs-blur" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
     <filter id="hs-soft" x="-10%" y="-10%" width="120%" height="140%"><feDropShadow dx="-3" dy="5" stdDeviation="4" flood-color="#111" flood-opacity=".16"/></filter>
   </defs>
@@ -77,12 +86,17 @@ const leaves = [[644, 300, 34], [620, 324, 30], [666, 326, 28], [642, 340, 32], 
   <g class="sun"><circle cx="600" cy="92" r="52" fill="#E8A317" opacity=".12"/><circle cx="600" cy="92" r="36" fill="url(#hs-sun)"/></g>
 
   <!-- Wolken -->
-  <g class="cloud c1" fill="#fff" filter="url(#hs-soft)"><ellipse cx="150" cy="120" rx="46" ry="14"/><circle cx="132" cy="110" r="16"/><circle cx="160" cy="104" r="20"/></g>
-  <g class="cloud c2" fill="#fff" opacity=".9" filter="url(#hs-soft)"><ellipse cx="360" cy="70" rx="34" ry="10"/><circle cx="348" cy="62" r="12"/><circle cx="370" cy="58" r="15"/></g>
+  <g class="cloud c1" fill="#fff" filter="url(#hs-cloud)"><ellipse cx="152" cy="124" rx="48" ry="12" fill="#dedede"/><ellipse cx="150" cy="120" rx="46" ry="14"/><circle cx="132" cy="110" r="16"/><circle cx="160" cy="104" r="20"/></g>
+  <g class="cloud c2" fill="#fff" opacity=".9" filter="url(#hs-cloud)"><ellipse cx="362" cy="73" rx="36" ry="9" fill="#dedede"/><ellipse cx="360" cy="70" rx="34" ry="10"/><circle cx="348" cy="62" r="12"/><circle cx="370" cy="58" r="15"/></g>
   <!-- Landschaft -->
   <path d="M0 440 V350 C70 330 140 318 230 330 C320 342 380 300 470 296 C560 292 630 322 700 334 V440 Z" fill="url(#hs-hill1)"/>
   <path d="M0 440 V384 C90 366 170 372 260 382 C360 392 470 360 560 362 C620 364 670 374 700 380 V440 Z" fill="url(#hs-hill2)"/>
   <path d="M0 434 C140 426 560 426 700 434 V470 C560 482 140 482 0 470 Z" fill="url(#hs-grass)"/>
+  <path d="M0 434 C140 426 560 426 700 434 V470 C560 482 140 482 0 470 Z" fill="#fff" filter="url(#hs-lawn)"/>
+  <path d="M14 432 L186 430 L196 470 L4 472 Z" fill="url(#hs-pave)"/>
+  <path d="M60 431 L52 471 M110 431 L108 471 M160 430 L166 470 M10 450 L190 449" stroke="#999" stroke-width=".8"/>
+  <path d="M310 436 H360 L372 476 H300 Z" fill="url(#hs-pave)"/>
+  <path d="M302 452 H366 M300 466 H370" stroke="#999" stroke-width=".8"/>
   <path d="M0 434 C140 426 560 426 700 434" stroke="#111" stroke-width="2" fill="none" opacity=".85"/>
 
   <!-- Schatten am Boden -->
@@ -103,14 +117,21 @@ const leaves = [[644, 300, 34], [620, 324, 30], [666, 326, 28], [642, 340, 32], 
   <g data-part="haus">
     <rect x="186" y="262" width="308" height="174" fill="url(#hs-wall)"/>
     <rect x="186" y="262" width="308" height="174" fill="url(#hs-wallsun)"/>
+    <rect x="186" y="262" width="308" height="174" fill="#fff" filter="url(#hs-plaster)"/>
+    <rect x="186" y="262" width="308" height="174" fill="url(#hs-ao)"/>
     <rect x="186" y="262" width="308" height="26" fill="url(#hs-eave)"/>
     <rect x="186" y="420" width="308" height="16" fill="#cfcfcf"/>
     <rect x="186" y="420" width="308" height="3" fill="#111"/>
+    <rect x="186" y="423" width="308" height="13" fill="#fff" filter="url(#hs-plaster)"/>
   </g>
   <g data-part="dach">
     <polygon points={roof} fill="url(#hs-roof)"/>
     <polygon points={`${rl},${T} ${rr},${T} ${rr + 6},${T + 6} ${rl - 6},${T + 6}`} fill="#555"/>
+    <g stroke="#000" stroke-opacity=".35" stroke-width="1">{[150, 162, 174, 186, 198, 210, 222, 234, 246].map((y) => <path d={`M${(rl - (y - T) * slope).toFixed(1)} ${y}H${(rr + (y - T) * slope).toFixed(1)}`} />)}</g>
+    <g stroke="#fff" stroke-opacity=".06" stroke-width="1">{[151, 163, 175, 187, 199, 211, 223, 235, 247].map((y) => <path d={`M${(rl - (y - T) * slope).toFixed(1)} ${y}H${(rr + (y - T) * slope).toFixed(1)}`} />)}</g>
     <rect x={rl - ov - 8} y={B - 2} width={rr - rl + 2 * ov + 16} height="9" rx="2" fill="#0b0b0b"/>
+    <rect x={rl - ov - 6} y={B + 6} width={rr - rl + 2 * ov + 12} height="6" rx="3" fill="url(#hs-gutter)"/>
+    <rect x="486" y={B + 10} width="5" height={436 - B - 10} rx="2" fill="url(#hs-pipe)"/>
     <rect x={rl - ov - 8} y={B - 2} width={rr - rl + 2 * ov + 16} height="2" fill="#666"/>
   </g>
   <g data-part="pv">
@@ -124,46 +145,55 @@ const leaves = [[644, 300, 34], [620, 324, 30], [666, 326, 28], [642, 340, 32], 
     <rect x="196" y="298" width="18" height="80" rx="1.5" fill="#2a2a2a"/><rect x="282" y="298" width="18" height="80" rx="1.5" fill="#3a3a3a"/>
     <path d="M198 306h14M198 314h14M198 322h14M198 330h14M198 338h14M198 346h14M198 354h14M198 362h14M198 370h14M284 306h14M284 314h14M284 322h14M284 330h14M284 338h14M284 346h14M284 354h14M284 362h14M284 370h14" stroke="#555" stroke-width="1.6"/>
     <rect x="214" y="298" width="68" height="78" fill="#f4f5f6"/>
-    <rect x="219" y="303" width="58" height="68" fill="url(#hs-glass)"/>
+    <rect x="219" y="303" width="58" height="68" fill="url(#hs-sky)"/>
+    <rect x="219" y="303" width="58" height="68" fill="url(#hs-reveal)"/>
     <path d="M248 303v68M219 337h58" stroke="#f4f5f6" stroke-width="4"/>
     <path d="M224 366 L244 308 L254 308 L234 366 Z" fill="#fff" opacity=".28"/>
     <rect x="208" y="376" width="80" height="5" rx="1" fill="#d9d9d9"/>
+    <rect x="210" y="381" width="76" height="4" fill="#000" opacity=".08"/>
   </g>
   <!-- Tür -->
   <g data-part="tuer">
     <rect x="300" y="326" width="72" height="5" rx="1" fill="#111"/><rect x="300" y="331" width="72" height="6" fill="#000" opacity=".08"/>
     <rect x="306" y="338" width="56" height="82" fill="#111"/>
     <rect x="309" y="341" width="50" height="79" fill="url(#hs-wood)"/>
-    <rect x="316" y="348" width="36" height="26" rx="1" fill="url(#hs-glass)"/>
+    <rect x="316" y="348" width="36" height="26" rx="1" fill="url(#hs-sky)"/>
+    <rect x="309" y="341" width="50" height="10" fill="url(#hs-reveal)"/>
     <path d="M316 386h36M316 396h36M316 406h36" stroke="#555" stroke-width="1.2" opacity=".8"/>
     <rect x="348" y="380" width="3" height="14" rx="1.5" fill="#E8A317"/>
+    <rect x="300" y="420" width="68" height="6" rx="1" fill="#bdbdbd"/><rect x="300" y="426" width="68" height="10" fill="#aaa"/>
+    <rect x="370" y="344" width="10" height="12" rx="2" fill="#111"/><rect x="372" y="347" width="6" height="6" rx="1" fill="#E8A317" opacity=".9"/>
+    <rect x="382" y="360" width="12" height="9" rx="1" fill="#111"/><text x="388" y="367" font-size="7" font-family="sans-serif" fill="#fff" text-anchor="middle">7</text>
   </g>
   <!-- Klimagerät innen -->
   <g data-part="klima" filter="url(#hs-soft)">
     <rect x="392" y="286" width="82" height="24" rx="8" fill="url(#hs-unit)"/>
-    <rect x="400" y="302" width="66" height="3" rx="1.5" fill="#c4c4c4"/>
+    <rect x="400" y="302" width="66" height="3" rx="1.5" fill="#c4c4c4"/><rect x="396" y="288" width="74" height="4" rx="2" fill="#fff" opacity=".8"/><path d="M398 306 Q433 312 468 306" stroke="#9a9a9a" stroke-width="1.2" fill="none"/>
     <circle cx="464" cy="293" r="1.8" fill="#E8A317"/>
   </g>
   <path class="air" d="M410 318c0 6-5 6-5 12M432 318c0 6-5 6-5 12M454 318c0 6-5 6-5 12" stroke="#9a9a9a" stroke-width="2" fill="none" stroke-linecap="round"/>
   <!-- Speicher -->
   <g data-part="speicher" filter="url(#hs-soft)">
     <rect x="430" y="356" width="44" height="80" rx="6" fill="url(#hs-unit)"/>
-    <rect x="441" y="370" width="22" height="9" rx="2" fill="#E8A317"/><rect x="441" y="384" width="22" height="9" rx="2" fill="#E8A317"/><rect x="441" y="398" width="22" height="9" rx="2" fill="#E8A317" class="blink"/><rect x="441" y="412" width="22" height="9" rx="2" fill="#e3e3e3"/>
+    <rect x="441" y="370" width="22" height="9" rx="2" fill="#E8A317"/><rect x="441" y="384" width="22" height="9" rx="2" fill="#E8A317"/><rect x="441" y="398" width="22" height="9" rx="2" fill="#E8A317" class="blink"/><rect x="441" y="412" width="22" height="9" rx="2" fill="#e3e3e3"/><rect x="436" y="361" width="32" height="4" rx="2" fill="#111" opacity=".85"/><rect x="474" y="364" width="2" height="66" fill="#000" opacity=".08"/>
   </g>
   <!-- Wärmepumpe -->
   <g data-part="wp" filter="url(#hs-soft)">
     <rect x="522" y="358" width="106" height="72" rx="6" fill="url(#hs-unit)"/>
-    <rect x="530" y="430" width="10" height="7" fill="#333"/><rect x="610" y="430" width="10" height="7" fill="#333"/>
+    <rect x="514" y="434" width="122" height="6" rx="1" fill="#b0b0b0"/>
+    <rect x="530" y="430" width="10" height="5" fill="#333"/><rect x="610" y="430" width="10" height="5" fill="#333"/>
+    <rect x="522" y="358" width="106" height="6" rx="3" fill="#fff" opacity=".7"/>
     <circle cx="560" cy="394" r="27" fill="#161616"/>
     <circle cx="560" cy="394" r="27" fill="none" stroke="#cfcfcf" stroke-width="2"/>
     <g class="fan" fill="#4a4a4a"><path d="M560 394 C556 380 560 371 568 370 C570 380 566 388 560 394 Z"/><path d="M560 394 C574 392 582 398 581 406 C571 406 564 400 560 394 Z"/><path d="M560 394 C552 405 542 407 537 400 C544 393 552 392 560 394 Z"/></g>
     <circle cx="560" cy="394" r="4" fill="#E8A317"/>
-    <path d="M538 394h44M560 372v44" stroke="#cfcfcf" stroke-width=".8" opacity=".5"/>
-    <path d="M598 372h20M598 382h20M598 392h20M598 402h20M598 412h20" stroke="#b5b5b5" stroke-width="2.4" stroke-linecap="round"/>
+    <g stroke="#cfcfcf" stroke-width=".7" opacity=".55" fill="none"><circle cx="560" cy="394" r="21"/><circle cx="560" cy="394" r="15"/><circle cx="560" cy="394" r="9"/><path d="M533 394h54M560 367v54"/></g>
+    <g stroke-linecap="round"><path d="M597 370h22M597 377h22M597 384h22M597 391h22M597 398h22M597 405h22M597 412h22" stroke="#9a9a9a" stroke-width="2.2"/><path d="M597 371.5h22M597 378.5h22M597 385.5h22M597 392.5h22M597 399.5h22M597 406.5h22M597 413.5h22" stroke="#fff" stroke-width="1" opacity=".8"/></g>
+    <rect x="598" y="419" width="20" height="5" rx="1" fill="#E8A317"/>
   </g>
   <!-- Ladestation + Auto -->
   <g data-part="auto">
-    <rect x="160" y="350" width="20" height="34" rx="4" fill="#111"/><rect x="164" y="354" width="12" height="8" rx="2" fill="#3a3a3a"/><circle cx="170" cy="368" r="2.6" fill="#E8A317"/>
+    <rect x="160" y="350" width="20" height="34" rx="4" fill="#111" filter="url(#hs-soft)"/><rect x="161" y="351" width="18" height="3" rx="1.5" fill="#444"/><rect x="164" y="356" width="12" height="7" rx="1.5" fill="#2b2b2b"/><rect x="165" y="357" width="10" height="2" fill="#E8A317" opacity=".8"/><circle cx="170" cy="370" r="3" fill="#222" stroke="#E8A317" stroke-width="1.2"/>
     <path d="M170 384 C170 408 160 400 154 400" stroke="#111" stroke-width="2.6" fill="none" stroke-linecap="round"/>
     <path d="M24 422 V405 Q24 395 33 392 L50 387 Q62 371 80 369 H112 Q124 369 133 378 L142 388 L149 390 Q156 392 156 402 V422 Q156 426 152 426 H28 Q24 426 24 422 Z" fill="url(#hs-car)"/>
     <path d="M30 392 Q60 385 80 372 H112 Q124 372 132 380" stroke="#fff" stroke-opacity=".18" stroke-width="2" fill="none"/>
