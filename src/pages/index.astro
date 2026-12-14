@@ -48,12 +48,42 @@ const faq = [
     </picture>
     <div class="wrap hp-in">
       <div class="hp-txt">
+        <p class="hp-live" data-live hidden><i aria-hidden="true"></i><span data-live-t></span></p>
         <h1><span class="h1-t">Ihr Strom im Mittelpunkt.</span></h1>
         <p class="lead">Solaranlage, Wärmepumpe, Dach und Klima. Als Ganzes geplant, von Leuten aus Muri.</p>
       </div>
       <div class="hp-card"><HeroCheck /></div>
     </div>
   </section>
+  <script>
+    // Live: Sonnenstand in Muri AG (47.27 N, 8.34 E) und Leistung eines 10-kWp-Dachs bei klarem Himmel.
+    const el = document.querySelector('[data-live]') as HTMLElement | null;
+    const t = document.querySelector('[data-live-t]') as HTMLElement | null;
+    const rad = Math.PI / 180, lat = 47.27 * rad, lon = 8.34;
+    function hoehe(d: Date) {
+      const n = d.getTime() / 864e5 - 10957.5; // Tage seit J2000
+      const L = (280.46 + 0.9856474 * n) % 360, g = ((357.528 + 0.9856003 * n) % 360) * rad;
+      const lam = (L + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * rad, eps = (23.439 - 4e-7 * n) * rad;
+      const dec = Math.asin(Math.sin(eps) * Math.sin(lam));
+      const ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam));
+      const gmst = (18.697374558 + 24.06570982441908 * n) % 24;
+      const ha = ((gmst * 15 + lon) * rad - ra);
+      return Math.asin(Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(ha)) / rad;
+    }
+    function zeig() {
+      if (!el || !t) return;
+      const h = hoehe(new Date());
+      if (h > 2) {
+        const cz = Math.sin(h * rad), ghi = 1098 * cz * Math.exp(-0.057 / cz);
+        const kw = (10 * ghi / 1000 * 0.9).toLocaleString('de-CH', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+        t.textContent = `Jetzt in Muri: Sonne ${Math.round(h)}° hoch. Ein 10-kWp-Dach liefert bei klarem Himmel rund ${kw} kW.`;
+      } else {
+        t.textContent = 'Jetzt in Muri: Die Sonne ist untergegangen. Morgen liefert Ihr Dach wieder Strom.';
+      }
+      el.hidden = false;
+    }
+    zeig(); setInterval(zeig, 60000);
+  </script>
   <div class="hp-band"><div class="wrap"><dl class="hp-facts"><div><dt>Ansprechpartner</dt><dd>einer für alles</dd></div><div><dt>Antwort</dt><dd>innert 1 Arbeitstag</dd></div><div><dt>Förderung</dt><dd>beantragen wir</dd></div></dl></div></div>
   ) : (
   <section class="hero" data-hero>
