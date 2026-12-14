@@ -96,7 +96,7 @@ const leaves = [[644, 300, 34], [620, 324, 30], [666, 326, 28], [642, 340, 32], 
 
   <!-- Schatten am Boden -->
   <g fill="#111" opacity=".22" filter="url(#hs-blur)">
-    <ellipse cx="318" cy="440" rx="200" ry="9"/><ellipse cx="90" cy="440" rx="74" ry="6"/><ellipse cx="566" cy="440" rx="64" ry="6"/><ellipse cx="632" cy="440" rx="46" ry="6"/>
+    <ellipse cx="318" cy="440" rx="200" ry="9"/><ellipse cx="92" cy="438" rx="78" ry="6"/><ellipse cx="170" cy="438" rx="14" ry="3"/><ellipse cx="566" cy="440" rx="64" ry="6"/><ellipse cx="632" cy="440" rx="46" ry="6"/>
   </g>
 
   <!-- Baum -->
@@ -105,7 +105,6 @@ const leaves = [[644, 300, 34], [620, 324, 30], [666, 326, 28], [642, 340, 32], 
     <path d="M638 372 C628 360 620 350 612 336 M640 362 C650 348 660 338 668 326 M640 350 C640 336 642 322 640 300" stroke="#2a2a2a" stroke-width="3.2" stroke-linecap="round" fill="none"/>
     {base.map(([x, y, r]) => <circle cx={x.toFixed(1)} cy={y.toFixed(1)} r={r.toFixed(1)} fill="#6a6a6a"/>)}
     {crown.map(([x, y, r, k]) => <circle cx={x.toFixed(1)} cy={y.toFixed(1)} r={r.toFixed(1)} fill={leafCol[k]}/>)}
-    <path d="M626 330 C630 342 636 352 640 360" stroke="#2a2a2a" stroke-width="2" stroke-linecap="round" fill="none" opacity=".8"/>
   </g>
 
   <!-- Haus -->
@@ -188,19 +187,26 @@ const leaves = [[644, 300, 34], [620, 324, 30], [666, 326, 28], [642, 340, 32], 
   </g>
   <!-- Ladestation + Auto -->
   <g data-part="auto">
-    <rect x="160" y="350" width="20" height="34" rx="4" fill="#111" filter="url(#hs-soft)"/><rect x="161" y="351" width="18" height="3" rx="1.5" fill="#444"/><rect x="164" y="356" width="12" height="7" rx="1.5" fill="#2b2b2b"/><rect x="165" y="357" width="10" height="2" fill="#E8A317" opacity=".8"/><circle cx="170" cy="370" r="3" fill="#222" stroke="#E8A317" stroke-width="1.2"/>
-    <path d="M170 384 C170 408 160 400 154 400" stroke="#111" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-    <path d="M24 422 V405 Q24 395 33 392 L50 387 Q62 371 80 369 H112 Q124 369 133 378 L142 388 L149 390 Q156 392 156 402 V422 Q156 426 152 426 H28 Q24 426 24 422 Z" fill="url(#hs-car)"/>
-    <path d="M30 392 Q60 385 80 372 H112 Q124 372 132 380" stroke="#fff" stroke-opacity=".18" stroke-width="2" fill="none"/>
-    <path d="M46 426 A16 16 0 0 1 78 426 Z M114 426 A16 16 0 0 1 146 426 Z" fill="#050505"/>
-    <path d="M78 420 H114" stroke="#050505" stroke-width="5"/>
-    <path d="M70 369.5 H118" stroke="#666" stroke-width="2" stroke-linecap="round"/>
-    <path d="M128 385 l6 -3 v5 z" fill="#111"/>
-    <path d="M58 388 Q67 375 82 374 H100 V388 Z M104 374 H113 Q121 374 127 380 L134 388 H104 Z" fill="url(#hs-carwin)"/>
-    <path d="M32 404 H150" stroke="#777" stroke-width="1.2" opacity=".6"/><path d="M100 390 V418" stroke="#000" stroke-opacity=".35" stroke-width="1.2"/><rect x="88" y="395" width="8" height="2" rx="1" fill="#888"/>
-    <path d="M140 396 H156 V400 H143 Z" fill="#E8A317"/><path d="M150 410 H156" stroke="#333" stroke-width="2"/><rect x="24" y="398" width="7" height="3.5" rx="1.75" fill="#8a8a8a"/>
-    <g transform="translate(62 424)"><circle r="13.5" fill="#0b0b0b"/><circle r="8.5" fill="url(#hs-rim)"/><path d="M0 -7.5 L0 7.5 M-7.1 -2.3 L7.1 2.3 M-4.4 6.1 L4.4 -6.1 M7.1 -2.3 L-7.1 2.3 M-4.4 -6.1 L4.4 6.1" stroke="#555" stroke-width="1.6"/><circle r="2.4" fill="#E8A317"/></g>
-    <g transform="translate(130 424)"><circle r="13.5" fill="#0b0b0b"/><circle r="8.5" fill="url(#hs-rim)"/><path d="M0 -7.5 L0 7.5 M-7.1 -2.3 L7.1 2.3 M-4.4 6.1 L4.4 -6.1 M7.1 -2.3 L-7.1 2.3 M-4.4 -6.1 L4.4 6.1" stroke="#555" stroke-width="1.6"/><circle r="2.4" fill="#E8A317"/></g>
+    <!-- Ladesäule -->
+    <rect x="164" y="380" width="12" height="56" rx="2" fill="#1a1a1a"/>
+    <rect x="160" y="432" width="20" height="5" rx="1.5" fill="#9a9a9a"/>
+    <rect x="160" y="350" width="20" height="34" rx="4" fill="#111"/><rect x="161" y="351" width="18" height="3" rx="1.5" fill="#444"/><rect x="164" y="356" width="12" height="7" rx="1.5" fill="#2b2b2b"/><rect x="165" y="357" width="10" height="2" fill="#E8A317" opacity=".8"/><circle cx="170" cy="370" r="3" fill="#222" stroke="#E8A317" stroke-width="1.2"/>
+    <path d="M166 376 C160 392 162 400 156 402" stroke="#111" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <!-- Auto -->
+    <path d="M18 416 V404 Q18 396 26 394 L36 391 C48 382 58 372 74 369 L104 367 C118 368 126 374 134 382 L150 388 Q160 391 161 400 V412 Q161 419 154 420 H151 A15 15 0 0 0 121 420 H65 A15 15 0 0 0 35 420 H22 Q18 420 18 416 Z" fill="url(#hs-car)"/>
+    <path d="M22 397 C60 392 110 390 158 392" stroke="#fff" stroke-opacity=".22" stroke-width="1.6" fill="none"/>
+    <path d="M38 391 C49 383 59 374 75 371.5 L91 371 V389 Z" fill="url(#hs-carwin)"/>
+    <path d="M95 371 L104 370.5 C115 371.5 122 376 128 383 L130 387 H95 Z" fill="url(#hs-carwin)"/>
+    <path d="M44 389 C54 381 62 376 72 374" stroke="#fff" stroke-opacity=".35" stroke-width="1.4" fill="none"/>
+    <path d="M93 390 V416 M60 391 V416" stroke="#000" stroke-opacity=".4" stroke-width="1"/>
+    <rect x="76" y="396" width="9" height="1.8" rx=".9" fill="#7a7a7a"/><rect x="106" y="396" width="9" height="1.8" rx=".9" fill="#7a7a7a"/>
+    <path d="M65 415 H121" stroke="#050505" stroke-width="5"/>
+    <path d="M35 420 A15 15 0 0 1 65 420 Z M121 420 A15 15 0 0 1 151 420 Z" fill="#0b0b0b"/>
+    <path d="M128 384 l7 -3 v6 z" fill="#0b0b0b"/>
+    <path d="M147 393 Q156 394 160 398 L159 400 Q153 397 146 396 Z" fill="#E8A317"/>
+    <path d="M18 399 H26 V402 H18 Z" fill="#4a4a4a"/>
+    <g transform="translate(50 422)"><circle r="14" fill="#141414"/><circle r="13" fill="none" stroke="#2c2c2c" stroke-width="2"/><circle r="9" fill="url(#hs-rim)"/><g stroke="#6a6a6a" stroke-width="2.2" stroke-linecap="round"><path d="M0 -8V-2.5"/><path d="M7.6 -2.5L2.4 -.8"/><path d="M4.7 6.5L1.5 2"/><path d="M-4.7 6.5L-1.5 2"/><path d="M-7.6 -2.5L-2.4 -.8"/></g><circle r="2.4" fill="#E8A317"/></g>
+    <g transform="translate(136 422)"><circle r="14" fill="#141414"/><circle r="13" fill="none" stroke="#2c2c2c" stroke-width="2"/><circle r="9" fill="url(#hs-rim)"/><g stroke="#6a6a6a" stroke-width="2.2" stroke-linecap="round"><path d="M0 -8V-2.5"/><path d="M7.6 -2.5L2.4 -.8"/><path d="M4.7 6.5L1.5 2"/><path d="M-4.7 6.5L-1.5 2"/><path d="M-7.6 -2.5L-2.4 -.8"/></g><circle r="2.4" fill="#E8A317"/></g>
   </g>
   <!-- Sonnenlicht: feine Strahlen und wandernder Glanz auf allen Modulen -->
   <clipPath id="hs-pvclip">{panels.map((p) => <polygon points={p}/>)}</clipPath>
@@ -211,9 +217,9 @@ const leaves = [[644, 300, 34], [620, 324, 30], [666, 326, 28], [642, 340, 32], 
   <defs>{rayEnds.map(([x, y], i) => <linearGradient id={`hs-ray${i}`} gradientUnits="userSpaceOnUse" x1="600" y1="92" x2={x} y2={y}><stop offset="0" stop-color="#F3B93A" stop-opacity=".85"/><stop offset=".45" stop-color="#F3B93A" stop-opacity=".45"/><stop offset=".8" stop-color="#F3B93A" stop-opacity=".12"/><stop offset="1" stop-color="#F3B93A" stop-opacity="0"/></linearGradient>)}</defs>
   <g class="rays" filter="url(#hs-rayblur)">{rayEnds.map(([x, y], i) => <polygon style={`animation-delay:${(-i * 0.4).toFixed(2)}s`} points={ray(x, y)} fill={`url(#hs-ray${i})`}/>)}</g>
   <!-- Energiefluss -->
-  <g fill="none" stroke="#E8A317" stroke-opacity=".28" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M480 268 V342 H452 V356"/><path d="M474 420 H522"/><path d="M186 300 H170 V350"/></g>
+  <g fill="none" stroke="#E8A317" stroke-opacity=".28" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M480 268 V342 H452 V356"/><path d="M474 420 H522"/><path d="M186 412 H176"/></g>
   <g class="ef" fill="none" stroke="#E8A317" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M480 268 V342 H452 V356"/><path d="M474 420 H522" style="animation-delay:-.6s"/><path d="M186 300 H170 V350" style="animation-delay:-1.1s"/>
+    <path d="M480 268 V342 H452 V356"/><path d="M474 420 H522" style="animation-delay:-.6s"/><path d="M186 412 H176" style="animation-delay:-1.1s"/>
   </g>
 </svg>
 <style>
