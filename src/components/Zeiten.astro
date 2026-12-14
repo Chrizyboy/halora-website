@@ -3,7 +3,7 @@
 import { firma } from '../site';
 interface Props { dark?: boolean }
 const { dark = false } = Astro.props;
-const hm = (m: number) => `${Math.floor(m / 60)}.${String(m % 60).padStart(2, '0')}`;
+const hm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 ---
 <div class:list={['oz', { dark }]} data-oz={JSON.stringify(firma.zeiten.map((z) => [z.d, z.bloecke]))}>
   <p class="oz-s" data-oz-s hidden><span class="oz-dot"></span><span data-oz-t></span></p>
@@ -11,13 +11,13 @@ const hm = (m: number) => `${Math.floor(m / 60)}.${String(m % 60).padStart(2, '0
     {firma.zeiten.map((z) => (
       <div data-oz-d={z.d.join(',')}>
         <dt>{z.tage}</dt>
-        {z.bloecke.length ? z.bloecke.map(([a, b]) => <dd>{hm(a)}–{hm(b)}</dd>) : <dd class="oz-zu">geschlossen</dd>}
+        {z.bloecke.length ? z.bloecke.map(([a, b]) => <dd>{hm(a)} – {hm(b)}</dd>) : <dd class="oz-zu">geschlossen</dd>}
       </div>
     ))}
   </dl>
 </div>
 <script>
-  const hm = (m: number) => `${Math.floor(m / 60)}.${String(m % 60).padStart(2, '0')}`;
+  const hm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
   const TAG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
   document.querySelectorAll<HTMLElement>('[data-oz]').forEach((el) => {
     const z: [number[], [number, number][]][] = JSON.parse(el.dataset.oz!);
@@ -27,10 +27,10 @@ const hm = (m: number) => `${Math.floor(m / 60)}.${String(m % 60).padStart(2, '0
     el.querySelectorAll<HTMLElement>('[data-oz-d]').forEach((r) => r.classList.toggle('heute', r.dataset.ozD!.split(',').map(Number).includes(tag)));
     const jetzt = bl(tag).find(([a, b]) => min >= a && min < b);
     let t: string;
-    if (jetzt) t = `Jetzt geöffnet · bis ${hm(jetzt[1])}`;
+    if (jetzt) t = `Jetzt geöffnet · bis ${hm(jetzt[1])} Uhr`;
     else {
       let s = '';
-      for (let i = 0; i < 8 && !s; i++) { const d = (tag + i) % 7; const n = bl(d).find(([a]) => i > 0 || a > min); if (n) s = `${i === 0 ? 'heute' : i === 1 ? 'morgen' : TAG[d]} ${hm(n[0])}`; }
+      for (let i = 0; i < 8 && !s; i++) { const d = (tag + i) % 7; const n = bl(d).find(([a]) => i > 0 || a > min); if (n) s = `${i === 0 ? '' : i === 1 ? 'morgen ' : TAG[d] + ' '}um ${hm(n[0])} Uhr`; }
       t = `Geschlossen${s ? ' · öffnet ' + s : ''}`;
     }
     el.classList.toggle('offen', !!jetzt);
@@ -40,8 +40,8 @@ const hm = (m: number) => `${Math.floor(m / 60)}.${String(m % 60).padStart(2, '0
 </script>
 <style>
 .oz{font-size:15px;min-width:min(100%,280px)}
-.oz-s{display:flex;align-items:center;white-space:nowrap;gap:8px;font-weight:600;font-size:14px;margin:0 0 10px}
-.oz-dot{width:8px;height:8px;border-radius:50%;background:#b0b0b0;flex:none}
+.oz-s{display:flex;align-items:baseline;gap:8px;font-weight:600;font-size:14px;margin:0 0 10px}
+.oz-dot{width:8px;height:8px;border-radius:50%;background:#b0b0b0;flex:none;transform:translateY(-1px)}
 .oz.offen .oz-dot{background:#2e9e5b;box-shadow:0 0 0 4px rgba(46,158,91,.16)}
 .oz-t{margin:0;display:grid;grid-template-columns:auto auto auto;justify-content:start;column-gap:16px}
 .oz-t>div{display:grid;grid-template-columns:subgrid;grid-column:1/-1;padding:7px 0;border-top:1px solid var(--line)}
