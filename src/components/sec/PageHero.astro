@@ -6,8 +6,7 @@ const { kicker, title, lead, trust = ['Erstberatung vor Ort kostenlos', 'Offerte
 <section class="ph" data-hero>
   <div class="wrap ph-in">
     <div class="ph-txt">
-      <p class="kicker">{kicker}</p>
-      <h1 set:html={title} />
+      <h1><span class="kicker h1-k">{kicker}</span><span class="h1-t" set:html={title} /></h1>
       <p class="lead">{lead}</p>
       {(cta || cta2) && <div class="ph-btns">{cta && <a class="btn btn-gold" href={cta.href}>{cta.t}</a>}{cta2 && <a class="btn btn-line" href={cta2.href}>{cta2.t}</a>}</div>}
       <ul class="trust">{trust.map((t) => <li><span class="ring"></span>{t}</li>)}</ul>

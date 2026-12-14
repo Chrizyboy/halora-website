@@ -1,0 +1,59 @@
+---
+// Öffnungszeiten als kleine Tabelle mit Live-Status (Zeitzone Zürich)
+import { firma } from '../site';
+interface Props { dark?: boolean }
+const { dark = false } = Astro.props;
+const hm = (m: number) => `${Math.floor(m / 60)}.${String(m % 60).padStart(2, '0')}`;
+---
+<div class:list={['oz', { dark }]} data-oz={JSON.stringify(firma.zeiten.map((z) => [z.d, z.bloecke]))}>
+  <p class="oz-s" data-oz-s hidden><span class="oz-dot"></span><span data-oz-t></span></p>
+  <dl class="oz-t">
+    {firma.zeiten.map((z) => (
+      <div data-oz-d={z.d.join(',')}>
+        <dt>{z.tage}</dt>
+        {z.bloecke.length ? z.bloecke.map(([a, b]) => <dd>{hm(a)}–{hm(b)}</dd>) : <dd class="oz-zu">geschlossen</dd>}
+      </div>
+    ))}
+  </dl>
+</div>
+<script>
+  const hm = (m: number) => `${Math.floor(m / 60)}.${String(m % 60).padStart(2, '0')}`;
+  const TAG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+  document.querySelectorAll<HTMLElement>('[data-oz]').forEach((el) => {
+    const z: [number[], [number, number][]][] = JSON.parse(el.dataset.oz!);
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Zurich', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+    const tag = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday), min = +p.hour * 60 + +p.minute;
+    const bl = (d: number) => z.find(([ds]) => ds.includes(d))?.[1] ?? [];
+    el.querySelectorAll<HTMLElement>('[data-oz-d]').forEach((r) => r.classList.toggle('heute', r.dataset.ozD!.split(',').map(Number).includes(tag)));
+    const jetzt = bl(tag).find(([a, b]) => min >= a && min < b);
+    let t: string;
+    if (jetzt) t = `Jetzt geöffnet · bis ${hm(jetzt[1])}`;
+    else {
+      let s = '';
+      for (let i = 0; i < 8 && !s; i++) { const d = (tag + i) % 7; const n = bl(d).find(([a]) => i > 0 || a > min); if (n) s = `${i === 0 ? 'heute' : i === 1 ? 'morgen' : TAG[d]} ${hm(n[0])}`; }
+      t = `Geschlossen${s ? ' · öffnet ' + s : ''}`;
+    }
+    el.classList.toggle('offen', !!jetzt);
+    el.querySelector('[data-oz-t]')!.textContent = t;
+    (el.querySelector('[data-oz-s]') as HTMLElement).hidden = false;
+  });
+</script>
+<style>
+.oz{font-size:15px;min-width:min(100%,280px)}
+.oz-s{display:flex;align-items:center;white-space:nowrap;gap:8px;font-weight:600;font-size:14px;margin:0 0 10px}
+.oz-dot{width:8px;height:8px;border-radius:50%;background:#b0b0b0;flex:none}
+.oz.offen .oz-dot{background:#2e9e5b;box-shadow:0 0 0 4px rgba(46,158,91,.16)}
+.oz-t{margin:0;display:grid;grid-template-columns:auto auto auto;justify-content:start;column-gap:16px}
+.oz-t>div{display:grid;grid-template-columns:subgrid;grid-column:1/-1;padding:7px 0;border-top:1px solid var(--line)}
+.oz-t>div:last-child{border-bottom:1px solid var(--line)}
+.oz-t dt{font-weight:600;position:relative;padding-left:14px;white-space:nowrap}
+.oz-t dt::before{content:'';position:absolute;left:0;top:.62em;width:6px;height:6px;border-radius:50%;background:transparent}
+.oz-t dd{margin:0;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink2)}
+.oz-t .oz-zu{grid-column:span 2;color:var(--mut)}
+.oz-t .heute dt,.oz-t .heute dd{color:var(--ink)}
+.oz-t .heute dt::before{background:var(--gold)}
+.oz.dark .oz-t>div{border-color:rgba(255,255,255,.12)}
+.oz.dark .oz-t dt,.oz.dark .oz-s{color:#fff}
+.oz.dark .oz-t dd{color:#a9a9a9}
+.oz.dark .oz-t .heute dd{color:#fff}
+</style>

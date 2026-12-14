@@ -1,4 +1,5 @@
 ---
+import Zeiten from './Zeiten.astro';
 import Logo from './Logo.astro';
 import { firma, leistungen } from '../site';
 const jahr = new Date().getFullYear();
@@ -28,7 +29,7 @@ const jahr = new Date().getFullYear();
         <p>{firma.name}<br />{firma.strasse}<br />{firma.plz} {firma.ort}</p>
         <a href={`mailto:${firma.mail}`}>{firma.mail}</a>
         {firma.telefon && <a href={`tel:${firma.telefon.replace(/\s/g, '')}`}>{firma.telefon}</a>}
-        <p class="ft-zeit">{firma.zeiten.map(([t, z]) => <span>{t} {z}</span>)}</p>
+        <div class="ft-zeit"><Zeiten dark /></div>
       </div>
     </div>
     <div class="ft-bot">
@@ -46,7 +47,7 @@ const jahr = new Date().getFullYear();
 .ft-col a{text-decoration:none;color:#e9e9e9;width:fit-content}
 .ft-col a:hover{color:var(--gold)}
 .ft-col p{color:#e9e9e9;line-height:1.55}
-.ft-zeit{display:flex;flex-direction:column;color:#a9a9a9!important;font-size:14.5px;margin-top:6px}
+.ft-zeit{margin-top:14px;max-width:300px}.ft-zeit .oz{font-size:14px}
 .ft-bot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;border-top:1px solid #2b2b2b;margin-top:64px;padding-top:26px;font-size:14px;color:#a3a3a3}
 .ft-bot span{display:flex;gap:22px;flex-wrap:wrap}
 .ft-bot a,.ft-bot button{color:#a3a3a3;text-decoration:none;background:none;border:0;font:inherit;padding:0;cursor:pointer}

@@ -1,4 +1,5 @@
 ---
+import Zeiten from '../../components/Zeiten.astro';
 import Base from '../../layouts/Base.astro';
 import Icon from '../../components/Icon.astro';
 import LeadForm from '../../components/LeadForm.astro';
@@ -14,7 +15,7 @@ import { firma } from '../../site';
           <li><Icon name="mail" size={22} /><a href={`mailto:${firma.mail}`}>{firma.mail}</a></li>
           {firma.telefon && <li><Icon name="uhr" size={22} /><a href={`tel:${firma.telefon.replace(/\s/g, '')}`}>{firma.telefon}</a></li>}
           <li><Icon name="ort" size={22} /><span>{firma.name}<br />{firma.strasse}<br />{firma.plz} {firma.ort}</span></li>
-          <li><Icon name="uhr" size={22} /><span>{firma.zeiten.map(([d, z]) => <>{d} {z}<br /></>)}</span></li>
+          <li><Icon name="uhr" size={22} /><Zeiten /></li>
         </ul>
       </div>
       <div class="ph-card kt-card"><LeadForm art="kontakt" /></div>

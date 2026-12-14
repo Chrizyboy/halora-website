@@ -15,7 +15,9 @@ const ld = {
   '@context': 'https://schema.org', '@type': 'HomeAndConstructionBusiness', name: firma.name,
   url: Astro.site?.href, email: firma.mail, ...(firma.telefon ? { telephone: firma.telefon } : {}),
   address: { '@type': 'PostalAddress', streetAddress: firma.strasse, postalCode: firma.plz, addressLocality: 'Muri', addressRegion: 'AG', addressCountry: 'CH' },
-  areaServed: 'Deutschschweiz',
+  areaServed: ['Muri AG', 'Freiamt', 'Kanton Aargau', 'Kanton Luzern', 'Kanton Zug', 'Kanton Zürich', 'Deutschschweiz'],
+  parentOrganization: { '@type': 'Organization', name: firma.inhaber.name, taxID: firma.inhaber.uid },
+  knowsAbout: ['Solaranlage', 'Photovoltaik', 'Batteriespeicher', 'Wärmepumpe', 'Heizungsersatz', 'Dachsanierung', 'Klimaanlage'],
   openingHoursSpecification: [
     { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday','Tuesday','Wednesday','Thursday'], opens: '08:00', closes: '12:00' },
     { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday','Tuesday','Wednesday','Thursday'], opens: '13:30', closes: '17:00' },
