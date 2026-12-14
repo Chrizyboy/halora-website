@@ -27,7 +27,6 @@ for (let r = 0; r < rows; r++) {
 const roof = `${rl},${T} ${rr},${T} ${rr + ov},${B} ${rl - ov},${B}`;
 // Laub: Kreise mit Licht oben rechts
 const leaves = [[644, 300, 34], [620, 324, 30], [666, 326, 28], [642, 340, 32], [630, 282, 22], [660, 286, 24], [646, 266, 22]];
-const bush = [[176, 428, 14], [196, 424, 16], [214, 430, 12], [500, 430, 12], [512, 426, 14]];
 ---
 <svg class="scene" viewBox="0 0 700 520" role="img" aria-labelledby="scene-t">
   <title id="scene-t">Einfamilienhaus mit Solaranlage auf dem Dach, Batteriespeicher, Wärmepumpe, Klimagerät und Ladestation für das Elektroauto</title>
@@ -138,8 +137,6 @@ const bush = [[176, 428, 14], [196, 424, 16], [214, 430, 12], [500, 430, 12], [5
     <path d="M538 394h44M560 372v44" stroke="#cfcfcf" stroke-width=".8" opacity=".5"/>
     <path d="M598 372h20M598 382h20M598 392h20M598 402h20M598 412h20" stroke="#b5b5b5" stroke-width="2.4" stroke-linecap="round"/>
   </g>
-  <!-- Büsche -->
-  {bush.map(([x, y, r]) => <circle cx={x} cy={y} r={r} fill="url(#hs-leaf)"/>)}
   <!-- Ladestation + Auto -->
   <g data-part="auto">
     <rect x="160" y="350" width="20" height="34" rx="4" fill="#111"/><rect x="164" y="354" width="12" height="8" rx="2" fill="#3a3a3a"/><circle cx="170" cy="368" r="2.6" fill="#E8A317"/>
@@ -152,7 +149,8 @@ const bush = [[176, 428, 14], [196, 424, 16], [214, 430, 12], [500, 430, 12], [5
     <circle cx="130" cy="424" r="13" fill="#0b0b0b"/><circle cx="130" cy="424" r="6.5" fill="#cfcfcf"/><circle cx="130" cy="424" r="2" fill="#E8A317"/>
   </g>
   <!-- Energiefluss -->
-  <g class="ef" fill="none" stroke="#E8A317" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <g fill="none" stroke="#E8A317" stroke-opacity=".28" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M480 268 V342 H452 V356"/><path d="M474 420 H522"/><path d="M186 300 H170 V350"/></g>
+  <g class="ef" fill="none" stroke="#E8A317" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
     <path d="M480 268 V342 H452 V356"/><path d="M474 420 H522" style="animation-delay:-.6s"/><path d="M186 300 H170 V350" style="animation-delay:-1.1s"/>
   </g>
 </svg>
@@ -162,7 +160,7 @@ const bush = [[176, 428, 14], [196, 424, 16], [214, 430, 12], [500, 430, 12], [5
 @keyframes glow{50%{opacity:.75;transform:scale(1.08)}}
 .pnl{animation:pnl 3.2s ease-in-out infinite;animation-delay:var(--d)}
 @keyframes pnl{0%,70%,100%{opacity:1}35%{opacity:.86}}
-.ef path{stroke-dasharray:0 11;animation:efl 1.1s linear infinite}
+.ef path{stroke-dasharray:10 12;animation:efl 1.2s linear infinite}
 @keyframes efl{to{stroke-dashoffset:-22}}
 .fan{transform-origin:560px 394px;animation:spin 3s linear infinite}
 .blink{animation:blink 2.4s ease-in-out infinite}
