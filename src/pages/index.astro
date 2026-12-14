@@ -24,10 +24,10 @@ const tags = [
 const heroTeam = [[andy, 'Andreas Meyer'], [chris, 'Chris Rosenberg'], [loris, 'Loris Pisciotta'], [davis, 'Davis Valentino Rosenberg']] as const;
 
 const lst = [
-  { slug: 'photovoltaik', n: 'Photovoltaik', d: 'Eigener Strom vom Dach, genutzt im eigenen Haus.', tags: ['Speicher', 'Ladestation', 'ZEV'], cta: 'Solarpotenzial prüfen', icon: 'pv' },
-  { slug: 'waermepumpen', n: 'Wärmepumpen', d: 'Weg von Öl und Gas, mit einer Heizung, die passt.', tags: ['Luft/Wasser', 'Erdsonde', 'Heizungsersatz'], cta: 'Heizung prüfen', icon: 'wp' },
-  { slug: 'dachsanierung', n: 'Dachsanierung', d: 'Dicht und gedämmt für die nächsten Jahrzehnte.', tags: ['Steildach', 'Flachdach', 'Dämmung'], cta: 'Dach planen', icon: 'dach' },
-  { slug: 'klimaanlagen', n: 'Klimaanlagen', d: 'Leise Kühlung für Wohnung und Büro.', tags: ['Split-Geräte', 'Wohnen', 'Gewerbe'], cta: 'Klimaanlage planen', icon: 'klima' },
+  { slug: 'photovoltaik', n: 'Photovoltaik', d: 'Eigener Strom vom Dach, genutzt im eigenen Haus.', tags: ['Speicher', 'Ladestation', 'ZEV'], cta: 'Solarpotenzial prüfen', icon: 'pv', img: 'pv', alt: 'Ziegeldach mit Solarmodulen' },
+  { slug: 'waermepumpen', n: 'Wärmepumpen', d: 'Weg von Öl und Gas, mit einer Heizung, die passt.', tags: ['Luft/Wasser', 'Erdsonde', 'Heizungsersatz'], cta: 'Heizung prüfen', icon: 'wp', img: 'wp', alt: 'Wärmepumpe im Garten eines Einfamilienhauses' },
+  { slug: 'dachsanierung', n: 'Dachsanierung', d: 'Dicht und gedämmt für die nächsten Jahrzehnte.', tags: ['Steildach', 'Flachdach', 'Dämmung'], cta: 'Dach planen', icon: 'dach', img: 'dach', alt: 'Dachdecker auf einem Ziegeldach' },
+  { slug: 'klimaanlagen', n: 'Klimaanlagen', d: 'Leise Kühlung für Wohnung und Büro.', tags: ['Split-Geräte', 'Wohnen', 'Gewerbe'], cta: 'Klimaanlage planen', icon: 'klima', img: 'klima', alt: 'Aussengeräte einer Klimaanlage an der Fassade' },
 ];
 const faq = [
   { q: 'Was kostet die Erstberatung?', a: 'Nichts. Wir schauen das Gebäude an und besprechen, was sinnvoll ist. Danach erhalten Sie eine Offerte zum Fixpreis.' },
@@ -66,22 +66,20 @@ const faq = [
   <section class="lst" id="leistungen">
     <div class="wrap">
       <div class="sec-h reveal">
-        <h2>Vier Gewerke.<br />Ein Ansprechpartner.</h2>
-        <p class="lead">Dach, Strom und Wärme gehören zusammen. Wir planen sie zusammen.</p>
+        <h2>Was wir für Ihr Haus bauen</h2>
+        <p class="lead">Dach, Strom und Wärme planen wir zusammen, damit alles zusammenpasst.</p>
       </div>
-      <ol class="rows">
+      <ul class="tiles">
         {lst.map((l, i) => (
-          <li class="reveal">
-            <a href={`/${l.slug}/`} class="row">
-              <span class="row-n">0{i + 1}</span>
-              <span class="row-t">{l.n}</span>
-              <span class="row-d">{l.d}<span class="row-tags">{l.tags.map((t) => <span>{t}</span>)}</span></span>
-              <span class="row-ic" aria-hidden="true"><Icon name={l.icon} size={52} /></span>
-              <span class="row-go"><span class="row-cta">{l.cta}</span><span class="go-ring"><Icon name="pfeil" size={20} /></span></span>
+          <li class="reveal" style={`--rd:${i * 90}ms`}>
+            <a href={`/${l.slug}/`} class="tile">
+              <span class="tile-img"><img src={`/img/stock/${l.img}-800.webp`} srcset={`/img/stock/${l.img}-420.webp 420w, /img/stock/${l.img}-800.webp 800w`} sizes="(max-width:700px) 92vw, (max-width:1100px) 46vw, 300px" width="800" height="1000" alt={l.alt} loading="lazy" decoding="async" /></span>
+              <span class="tile-t">{l.n}<span class="go-ring"><Icon name="pfeil" size={18} /></span></span>
+              <span class="tile-d">{l.d}</span>
             </a>
           </li>
         ))}
-      </ol>
+      </ul>
       <a href="/service/" class="serv reveal">
         <Icon name="service" size={26} />
         <span><b>Service und Wartung</b> Feste Preise, auch für bestehende Anlagen.</span>
