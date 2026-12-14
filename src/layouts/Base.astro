@@ -51,7 +51,13 @@ const ld = {
 <CookieConsent />
 <script>
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
-  document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+  document.querySelectorAll<HTMLElement>('.reveal').forEach((el) => {
+    // Geschwister nacheinander einblenden (max. 6 Stufen)
+    const sib = [...(el.parentElement?.children || [])].filter((c) => c.classList.contains('reveal'));
+    const i = sib.indexOf(el);
+    if (i > 0) el.style.setProperty('--rd', Math.min(i, 6) * 70 + 'ms');
+    io.observe(el);
+  });
 </script>
 <style is:global>
 .skip{position:absolute;left:12px;top:-60px;z-index:100;background:#111;color:#fff;padding:10px 16px;border-radius:8px}

@@ -1,20 +1,20 @@
 ---
-interface Item { t: string; d: string; e: string }
+interface Item { t: string; d: string; e?: string }
 interface Props { items?: Item[]; title?: string; lead?: string }
 const def: Item[] = [
-  { t: 'Erstberatung vor Ort', d: 'Wir schauen Dach, Keller und Zähler an und hören zu.', e: 'Eine ehrliche Einschätzung, was bei Ihrem Gebäude Sinn macht. Kostenlos.' },
-  { t: 'Planung und Fixpreis-Offerte', d: 'Wir planen die Lösung für Ihr Gebäude.', e: 'Eine Offerte mit festem Preis, klarem Leistungsumfang und Förderung.' },
-  { t: 'Förderung und Bewilligung', d: 'Gesuche und Meldungen an Gemeinde und Netzbetreiber.', e: 'Wir übernehmen die Gesuche und Meldungen, Sie unterschreiben nur.' },
-  { t: 'Realisierung', d: 'Abgestimmte Montage und Inbetriebnahme.', e: 'Ein fester Ansprechpartner, der weiss, was auf Ihrer Baustelle läuft.' },
-  { t: 'Übergabe und Service', d: 'Wir erklären Ihnen die Anlage in Ruhe.', e: 'Anlagendokumentation, Garantieunterlagen und auf Wunsch Wartung.' },
+  { t: 'Erstberatung', d: 'Kostenlos bei Ihnen vor Ort.' },
+  { t: 'Fixpreis-Offerte', d: 'Schriftlich, mit Förderung.' },
+  { t: 'Gesuche', d: 'Förderung und Meldungen übernehmen wir.' },
+  { t: 'Montage', d: 'Ein Ansprechpartner auf der Baustelle.' },
+  { t: 'Übergabe', d: 'Mit Dokumentation und Service.' },
 ];
-const { items = def, title = 'Ihr Projekt in<br />fünf Schritten.', lead = 'Sie wissen jederzeit, was als Nächstes passiert, was es kostet und wer verantwortlich ist.' } = Astro.props;
+const { items = def, title = 'Ihr Projekt in<br />fünf Schritten.', lead = '' } = Astro.props;
 ---
 <section class="abl">
   <div class="wrap">
     <div class="sec-h reveal">
       <h2 set:html={title} />
-      <p class="lead">{lead}</p>
+      {lead && <p class="lead">{lead}</p>}
     </div>
     <ol class="steps reveal" style={`--n:${items.length}`}>
       {items.map((s, i) => (
@@ -22,7 +22,6 @@ const { items = def, title = 'Ihr Projekt in<br />fünf Schritten.', lead = 'Sie
           <span class="step-n"><span>{i + 1}</span></span>
           <h3>{s.t}</h3>
           <p>{s.d}</p>
-          <p class="step-e"><b>Sie erhalten:</b> {s.e}</p>
         </li>
       ))}
     </ol>

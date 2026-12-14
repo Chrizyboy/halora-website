@@ -3,7 +3,7 @@ import Icon from '../Icon.astro';
 interface Props { title?: string; lead?: string; href?: string; btn?: string }
 const {
   title = 'Ihr Zuhause hat Potenzial.<br />Finden wir heraus, wie viel.',
-  lead = 'Ob Solarstrom, neue Heizung, Dachsanierung oder Klimaanlage: Wir kommen zu Ihnen, prüfen Ihre Möglichkeiten und besprechen die passende Lösung.',
+  lead = 'Wir kommen vorbei und besprechen, was passt.',
   href = '/offerte/', btn = 'Kostenlose Erstberatung anfragen',
 } = Astro.props;
 ---
@@ -11,7 +11,7 @@ const {
   <div class="wrap cta-in">
     <svg class="cta-sun" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="none" stroke="#fff" stroke-width="5.5"/><circle cx="20" cy="20" r="6.5" fill="#E8A317"/></svg>
     <h2 class="reveal" set:html={title} />
-    <p class="lead reveal">{lead}</p>
+    {lead && <p class="lead reveal">{lead}</p>}
     <a href={href} class="btn btn-gold reveal">{btn} <Icon name="pfeil" size={20} /></a>
     <p class="cta-small reveal">Unverbindlich · Persönlich · Antwort innert eines Arbeitstags</p>
   </div>

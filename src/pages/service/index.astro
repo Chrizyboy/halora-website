@@ -9,31 +9,30 @@ import Sticky from '../../components/sec/Sticky.astro';
 // VORSCHLAG – Preise von Chris bestätigen lassen (inkl. 8.1 % MWST).
 const pakete = [
   { i: 'pv', t: 'Solaranlage', items: [
-    { n: 'Solar-Check', d: 'Sichtkontrolle, Messung, Wechselrichter, Befestigung, kurzer Bericht', p: 'CHF 420', u: 'einmalig, bis 20 kWp' },
-    { n: 'Monitoring-Abo', d: 'Wir überwachen den Ertrag und melden uns, bevor Ihnen etwas auffällt', p: 'CHF 130', u: 'pro Jahr' },
-    { n: 'Modulreinigung', d: 'Schonend mit entmineralisiertem Wasser, ohne Chemie', p: 'ab CHF 390', u: 'pro Einsatz' },
+    { n: 'Solar-Check', d: 'Kontrolle, Messung, Bericht', p: 'CHF 420', u: 'einmalig, bis 20 kWp' },
+    { n: 'Monitoring-Abo', d: 'Wir melden uns, bevor Ihnen etwas auffällt', p: 'CHF 130', u: 'pro Jahr' },
+    { n: 'Modulreinigung', d: 'Mit reinem Wasser, ohne Chemie', p: 'ab CHF 390', u: 'pro Einsatz' },
   ] },
   { i: 'wp', t: 'Wärmepumpe', featured: true, items: [
-    { n: 'Wartungsabo', d: 'Jährliche Wartung, Effizienzkontrolle, Dichtheitsprüfung wo vorgeschrieben', p: 'CHF 390', u: 'pro Jahr' },
-    { n: 'Einzelwartung', d: 'Wartung ohne Abo, zum Beispiel für ältere Anlagen', p: 'CHF 540', u: 'pro Einsatz' },
-    { n: 'Heizungs-Check', d: 'Einstellungen optimieren, Heizkurve anpassen, Stromverbrauch senken', p: 'CHF 290', u: 'pro Einsatz' },
+    { n: 'Wartungsabo', d: 'Jährlich, mit Effizienzkontrolle', p: 'CHF 390', u: 'pro Jahr' },
+    { n: 'Einzelwartung', d: 'Ohne Abo', p: 'CHF 540', u: 'pro Einsatz' },
+    { n: 'Heizungs-Check', d: 'Heizkurve einstellen, Strom sparen', p: 'CHF 290', u: 'pro Einsatz' },
   ] },
   { i: 'klima', t: 'Klimaanlage', items: [
-    { n: 'Wartung Split-Gerät', d: 'Filter, Wärmetauscher, Kondensat, Funktionskontrolle', p: 'CHF 260', u: 'pro Gerät und Jahr' },
+    { n: 'Wartung Split-Gerät', d: 'Filter, Wärmetauscher, Funktion', p: 'CHF 260', u: 'pro Gerät und Jahr' },
     { n: 'Jedes weitere Gerät', d: 'am gleichen Termin', p: 'CHF 120', u: 'pro Gerät' },
-    { n: 'Desinfektion', d: 'Gegen Gerüche und Keime im Innengerät', p: 'CHF 150', u: 'pro Gerät' },
+    { n: 'Desinfektion', d: 'Gegen Gerüche und Keime', p: 'CHF 150', u: 'pro Gerät' },
   ] },
 ];
 
 const faq = [
-  { q: 'Warten Sie auch Anlagen, die Sie nicht selbst gebaut haben?', a: 'Ja. Wir übernehmen Solaranlagen, Wärmepumpen und Klimageräte anderer Installateure. Beim ersten Termin prüfen wir die Anlage und sagen Ihnen, in welchem Zustand sie ist.' },
-  { q: 'Was passiert bei einer Störung?', a: 'Rufen Sie uns an oder schreiben Sie uns. Wir melden uns innert eines Arbeitstags und planen den Einsatz. Einen Pikettdienst rund um die Uhr bieten wir nicht an.' },
-  { q: 'Kann ich ein Abo kündigen?', a: 'Ja, unsere Abos laufen jeweils ein Jahr und lassen sich auf das Ende der Laufzeit kündigen.' },
-  { q: 'Was kostet ein Serviceeinsatz ausserhalb eines Abos?', a: 'Wir verrechnen eine Anfahrtspauschale und die Arbeitszeit nach Aufwand. Material wird separat ausgewiesen. Die Ansätze stehen oben auf dieser Seite.' },
+  { q: 'Warten Sie auch Anlagen, die Sie nicht selbst gebaut haben?', a: 'Ja. Beim ersten Termin prüfen wir den Zustand.' },
+  { q: 'Was passiert bei einer Störung?', a: 'Schreiben Sie uns. Wir melden uns innert eines Arbeitstags.' },
+  { q: 'Kann ich ein Abo kündigen?', a: 'Ja, jeweils auf Ende Jahr.' },
 ];
 ---
 <Base title="Wartung Solaranlage & Wärmepumpe | Halora Energie" description="Wartung für Solaranlagen, Wärmepumpen und Klimaanlagen – mit Preisen, die Sie vorher kennen. Auch für Anlagen anderer Installateure. Halora Energie, Muri AG.">
-  <PageHero kicker="Service und Wartung für Solaranlage, Wärmepumpe und Klimaanlage" title='Damit es läuft.<br /><span class="u">Jahr für Jahr.</span>' lead="Regelmässige Wartung hält Ihre Anlage effizient und verhindert teure Ausfälle. Bei uns kennen Sie die Preise vorher – auch für Anlagen, die nicht wir gebaut haben." cta={{ href: '/offerte/?leistung=service', t: 'Service anfragen' }} trust={['Feste Preise', 'Auch für fremde Anlagen', 'Antwort innert eines Arbeitstags']}>
+  <PageHero kicker="Service und Wartung für Solaranlage, Wärmepumpe und Klimaanlage" title='Damit es läuft.<br /><span class="u">Jahr für Jahr.</span>' lead="Feste Preise. Auch für Anlagen, die nicht wir gebaut haben." cta={{ href: '/offerte/?leistung=service', t: 'Service anfragen' }} trust={['Feste Preise', 'Auch für fremde Anlagen', 'Antwort innert eines Arbeitstags']}>
     <div slot="side" class="sv-hero">
       <div><b>3</b><span>Anlagentypen<br />aus einer Hand</span></div>
       <div><b>1</b><span>Arbeitstag bis<br />zur Rückmeldung</span></div>
@@ -46,7 +45,7 @@ const faq = [
       <div class="sec-h reveal">
         <p class="kicker">Preise</p>
         <h2>Wartung zum Festpreis.</h2>
-        <p class="lead">Wartungspreise inklusive Anfahrt in der Region und 8,1 % MWST. Material und Ersatzteile weisen wir separat aus.</p>
+        <p class="lead">Inklusive Anfahrt in der Region und MWST. Material separat.</p>
       </div>
       <div class="sv-grid">
         {pakete.map((p) => (
@@ -62,13 +61,13 @@ const faq = [
         ))}
       </div>
       <div class="sv-fall reveal">
-        <div><h3>Servicefall und Reparatur</h3><p>Wenn etwas nicht läuft: Wir melden uns innert eines Arbeitstags und kommen während unserer Bürozeiten vorbei. Einen Pikettdienst bieten wir nicht an.</p></div>
+        <div><h3>Servicefall und Reparatur</h3><p>Antwort innert eines Arbeitstags, Einsatz zu Bürozeiten.</p></div>
         <dl><div><dt>Anfahrtspauschale</dt><dd>CHF 120</dd></div><div><dt>Arbeitszeit</dt><dd>CHF 120 pro Stunde</dd></div></dl>
       </div>
     </div>
   </section>
 
   <Faq items={faq} title="Fragen zum<br />Service." />
-  <Cta title="Ihre Anlage verdient<br />gute Pflege." lead="Sagen Sie uns, welche Anlage Sie haben – wir schlagen Ihnen das passende Paket vor." href="/offerte/?leistung=service" btn="Service anfragen" />
+  <Cta title="Ihre Anlage verdient<br />gute Pflege." lead="Sagen Sie uns, welche Anlage Sie haben." href="/offerte/?leistung=service" btn="Service anfragen" />
   <Sticky href="/offerte/?leistung=service" label="Service anfragen" />
 </Base>

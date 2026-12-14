@@ -12,37 +12,36 @@ import Cta from '../../components/sec/Cta.astro';
 import Sticky from '../../components/sec/Sticky.astro';
 
 const module = [
-  { i: 'pv', t: 'Solaranlage auf dem Dach', d: 'Aufdachanlage auf Ziegel-, Faserzement-, Blech- oder Flachdach. Ältere Faserzementplatten (vor 1990) können Asbest enthalten; das prüfen wir vor der Montage.' },
-  { i: 'dach', t: 'Indach und Fassade', d: 'Die Module ersetzen Ziegel oder Fassadenplatten. Ideal bei Neubau, Dachsanierung oder heiklen Ortsbildern.', tag: 'Höhere Förderung' },
-  { i: 'akku', t: 'Batteriespeicher', d: 'Sonnenstrom vom Mittag für den Abend. Wir rechnen offen, ob sich ein Speicher für Sie lohnt.' },
-  { i: 'auto', t: 'Ladestation', d: 'Das E-Auto mit dem eigenen Strom laden – auf Wunsch gesteuert, wenn die Sonne scheint.' },
-  { i: 'netz', t: 'Energiemanagement', d: 'Steuert Wärmepumpe, Boiler, Speicher und Ladestation so, dass möglichst viel Sonnenstrom im Haus bleibt.' },
-  { i: 'mfh', t: 'ZEV für Mehrparteienhäuser', d: 'Zusammenschluss zum Eigenverbrauch: Alle Parteien nutzen den Strom vom gemeinsamen Dach. Inklusive Abrechnungslösung.' },
+  { i: 'pv', t: 'Aufdach', d: 'Auf Ziegel, Blech oder Flachdach. Asbest prüfen wir vorher.' },
+  { i: 'dach', t: 'Indach und Fassade', d: 'Module statt Ziegel oder Fassadenplatten.', tag: 'Höhere Förderung' },
+  { i: 'akku', t: 'Batteriespeicher', d: 'Sonnenstrom vom Mittag für den Abend.' },
+  { i: 'auto', t: 'Ladestation', d: 'Das E-Auto mit eigenem Strom laden.' },
+  { i: 'netz', t: 'Energiemanagement', d: 'Verteilt den Strom auf Wärmepumpe, Boiler und Auto.' },
+  { i: 'mfh', t: 'ZEV', d: 'Ein Dach, Strom für alle Parteien, mit Abrechnung.' },
 ];
 
 const faq = [
-  { q: 'Wie gross sollte meine Solaranlage sein?', a: 'In der Regel nutzen wir die gut geeigneten Dachflächen möglichst vollständig. Eine grössere Anlage kostet pro kWp weniger, und Wärmepumpe oder E-Auto kommen oft später dazu. Wir rechnen Ihnen Varianten durch.' },
-  { q: 'Wie viel Strom produziert eine Anlage im Jahr?', a: 'Im Mittelland rechnet man mit rund 900 bis 1’100 kWh pro kWp und Jahr – je nach Ausrichtung, Neigung und Verschattung. Der Dach-Check oben zeigt eine erste Schätzung für Ihre Adresse.' },
-  { q: 'Braucht es eine Baubewilligung?', a: 'Gut angepasste Solaranlagen auf Dächern in Bau- und Landwirtschaftszonen sind meist nur meldepflichtig. Bei Schutzobjekten oder in Kernzonen braucht es eine Bewilligung. Wir klären das mit Ihrer Gemeinde und übernehmen die Meldung.' },
-  { q: 'Was passiert mit dem Strom, den ich nicht selbst brauche?', a: 'Er fliesst ins Netz, und Ihr Netzbetreiber vergütet ihn. Die Höhe der Rückliefervergütung ist je nach Gemeinde verschieden – wir berücksichtigen sie in der Berechnung.' },
-  { q: 'Lohnt sich ein Batteriespeicher?', a: 'Das hängt davon ab, wie viel Strom Sie abends brauchen und wie hoch die Rückliefervergütung ist. Wir rechnen beide Varianten – mit und ohne Speicher – offen gegeneinander.' },
-  { q: 'Wie lange dauert die Montage?', a: 'Bei einem Einfamilienhaus meist zwei bis drei Tage auf dem Dach, dazu der elektrische Anschluss durch unsere Elektro-Partnerfirma. Vom Auftrag bis zur Inbetriebnahme vergehen je nach Bewilligung und Liefertermin einige Wochen.' },
+  { q: 'Wie gross sollte meine Solaranlage sein?', a: 'So gross wie Ihr Verbrauch, nicht so gross wie das Dach. Faustregel: rund 1,15 kWp pro 1’000 kWh Jahresverbrauch. Überschuss ins Netz bringt kaum noch etwas.' },
+  { q: 'Wie viel Strom produziert eine Anlage?', a: 'Im Mittelland rund 900 bis 1’100 kWh pro kWp und Jahr. Der Solarrechner zeigt den Wert für Ihr Dach.' },
+  { q: 'Braucht es eine Baubewilligung?', a: 'Meist genügt eine Meldung an die Gemeinde. Bei Schutzobjekten oder in Kernzonen braucht es eine Bewilligung. Beides übernehmen wir.' },
+  { q: 'Lohnt sich ein Batteriespeicher?', a: 'Mit einem Speicher nutzen Sie den Sonnenstrom auch am Abend. Wir rechnen beide Varianten offen gegeneinander.' },
+  { q: 'Wie lange dauert die Montage?', a: 'Beim Einfamilienhaus zwei bis drei Tage auf dem Dach. Vom Auftrag bis zum Betrieb vergehen einige Wochen.' },
 ];
 ---
 <Base title="Solaranlage & Photovoltaik im Aargau | Halora Energie" description="Solaranlage mit Speicher, Ladestation und Energiemanagement – geplant und gebaut von Halora aus Muri AG. Dach-Check für Ihre Adresse, Richtpreise, Fixpreis-Offerte und Förderung inklusive.">
-  <PageHero kicker="Solaranlage und Photovoltaik aus Muri AG" title='Strom vom<br /><span class="u">eigenen Dach.</span>' lead="Wir planen Ihre Solaranlage so, dass möglichst viel Sonnenstrom im eigenen Haus bleibt – mit Speicher, Ladestation und Wärmepumpe, wenn es sich für Sie lohnt.">
+  <PageHero kicker="Solaranlage und Photovoltaik aus Muri AG" title='Strom vom<br /><span class="u">eigenen Dach.</span>' lead="Geplant nach Ihrem Verbrauch, damit der Strom im Haus bleibt.">
     <Fragment slot="side"><div class="ph-art"><HouseScene /></div><div class="ph-card"><SolarCheck /></div></Fragment>
   </PageHero>
 
-  <Module kicker="Was wir für Sie bauen" title="Eine Anlage, die zu<br />Ihrem Haus passt." lead="Vom kleinen Einfamilienhaus bis zum Gewerbedach: Wir kombinieren nur, was bei Ihnen Sinn ergibt." items={module} />
+  <Module kicker="Was wir für Sie bauen" title="Eine Anlage, die zu<br />Ihrem Haus passt." lead="" items={module} />
 
   <Preis
     title="Was kostet eine<br />Solaranlage?"
-    lead="Mit diesen Kosten rechnen Sie bei einem typischen Einfamilienhaus. Ihren genauen Preis erhalten Sie nach der Besichtigung als Fixpreis-Offerte."
+    lead="Richtwerte für ein typisches Einfamilienhaus."
     beispiel="Beispiel: Einfamilienhaus, 10 kWp Aufdachanlage"
     rows={[
       { t: 'Solaranlage komplett montiert', s: 'inkl. Wechselrichter, Anschluss und MWST', v: 'CHF 19’000–25’000' },
-      { t: 'Einmalvergütung des Bundes', s: 'Pronovo, Inbetriebnahme bis 31.3.2027: CHF 360 pro kWp, ab 1.4.2027: CHF 400 pro kWp', v: '– ca. CHF 3’600–4’000' },
+      { t: 'Einmalvergütung des Bundes', s: 'Pronovo: CHF 360 pro kWp, ab 1.4.2027 CHF 400', v: '– ca. CHF 3’600–4’000' },
       { t: 'Batteriespeicher, ca. 10 kWh', s: 'optional', v: '+ CHF 4’500–7’000' },
       { t: 'Ladestation', s: 'optional, je nach Leitungsweg', v: '+ CHF 2’000–3’500' },
     ]}
@@ -57,14 +56,14 @@ const faq = [
       <div class="sec-h reveal">
         <p class="kicker">Mehr Eigenverbrauch</p>
         <h2>Sonnenstrom dort,<br />wo er gebraucht wird.</h2>
-        <p class="lead">Je mehr Strom Sie selbst nutzen, desto schneller rechnet sich die Anlage. Ein Energiemanager verteilt den Sonnenstrom automatisch – auf Haushalt, Wärmepumpe, Speicher und E-Auto.</p>
+        <p class="lead">Je mehr Sie selbst nutzen, desto schneller rechnet sich die Anlage.</p>
       </div>
       <SystemFlow />
     </div>
   </section>
 
-  <Foerderung title="Förderung für Ihre Solaranlage." lead="Der Bund zahlt eine Einmalvergütung, manche Kantone und Gemeinden legen etwas drauf. Wir prüfen, was Ihnen zusteht, rechnen es in die Offerte ein und reichen das Gesuch ein." massnahme="pv" />
+  <Foerderung title="Förderung für Ihre Solaranlage." lead="Der Bund zahlt eine Einmalvergütung. Das Gesuch reichen wir ein." massnahme="pv" />
   <Faq items={faq} title="Fragen zur<br />Solaranlage." />
-  <Cta title="Wie viel Sonne hat<br />Ihr Dach?" lead="Wir kommen vorbei, schauen uns Dach und Zähler an und rechnen Ihnen ehrlich vor, was eine Solaranlage bringt." href="/offerte/?leistung=photovoltaik" />
+  <Cta title="Wie viel Sonne hat<br />Ihr Dach?" lead="Wir schauen Dach und Zähler an und rechnen ehrlich." href="/offerte/?leistung=photovoltaik" />
   <Sticky href="/offerte/?leistung=photovoltaik" />
 </Base>

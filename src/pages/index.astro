@@ -12,32 +12,32 @@ import Sticky from '../components/sec/Sticky.astro';
 import { firma } from '../site';
 
 const lst = [
-  { slug: 'photovoltaik', n: 'Photovoltaik', d: 'Produzieren Sie Ihren eigenen Strom – und nutzen Sie ihn dort, wo er gebraucht wird.', tags: ['Solaranlage', 'Speicher', 'Ladestation', 'Energiemanagement', 'ZEV'], cta: 'Solarpotenzial prüfen', icon: 'pv' },
-  { slug: 'waermepumpen', n: 'Wärmepumpen', d: 'Ersetzen Sie Öl, Gas oder Elektro durch eine Heizung, die zu Ihrem Gebäude passt.', tags: ['Luft/Wasser', 'Erdsonde', 'Heizungsersatz', 'Rückbau'], cta: 'Heizung prüfen', icon: 'wp' },
-  { slug: 'dachsanierung', n: 'Dachsanierung', d: 'Machen Sie Ihr Dach fit für die nächsten Jahrzehnte – auf Wunsch direkt mit Solaranlage.', tags: ['Steildach', 'Flachdach', 'Dämmung', 'Spenglerarbeiten'], cta: 'Dach planen', icon: 'dach' },
-  { slug: 'klimaanlagen', n: 'Klimaanlagen', d: 'Angenehme Temperaturen zu Hause und im Büro – leise, effizient, sauber montiert.', tags: ['Split-Geräte', 'Wohnräume', 'Büro und Gewerbe'], cta: 'Klimaanlage planen', icon: 'klima' },
+  { slug: 'photovoltaik', n: 'Photovoltaik', d: 'Eigener Strom vom Dach, genutzt im eigenen Haus.', tags: ['Speicher', 'Ladestation', 'ZEV'], cta: 'Solarpotenzial prüfen', icon: 'pv' },
+  { slug: 'waermepumpen', n: 'Wärmepumpen', d: 'Weg von Öl und Gas, mit einer Heizung, die passt.', tags: ['Luft/Wasser', 'Erdsonde', 'Heizungsersatz'], cta: 'Heizung prüfen', icon: 'wp' },
+  { slug: 'dachsanierung', n: 'Dachsanierung', d: 'Dicht und gedämmt für die nächsten Jahrzehnte.', tags: ['Steildach', 'Flachdach', 'Dämmung'], cta: 'Dach planen', icon: 'dach' },
+  { slug: 'klimaanlagen', n: 'Klimaanlagen', d: 'Leise Kühlung für Wohnung und Büro.', tags: ['Split-Geräte', 'Wohnen', 'Gewerbe'], cta: 'Klimaanlage planen', icon: 'klima' },
 ];
 const warum = [
-  { t: 'Ein fester Ansprechpartner', d: 'Von der ersten Frage bis zur Übergabe sprechen Sie mit derselben Person. Kein Callcenter, keine Weiterleitung.' },
-  { t: 'Alles schriftlich, bevor Sie entscheiden', d: 'Sie wissen vorher, was gemacht wird, was es kostet und welche Förderung möglich ist. Die Offerte gilt zum Fixpreis.' },
-  { t: 'Klare Verantwortung', d: 'Wir koordinieren alle Gewerke – auch die Arbeiten unseres festen Dachpartners und der Elektro-Partnerfirma. Sie haben einen Vertragspartner.' },
-  { t: 'Auch nach der Übergabe für Sie da', d: 'Gesetzliche Mängelrechte, transparente Garantiebedingungen in der Offerte und ein persönlicher Kontakt, wenn später etwas ist.' },
+  { t: 'Ein fester Ansprechpartner', d: 'Vom ersten Besuch bis zur Abnahme dieselbe Person.' },
+  { t: 'Fixpreis, bevor Sie entscheiden', d: 'Leistung, Preis und Förderung stehen schriftlich fest.' },
+  { t: 'Ein Vertragspartner', d: 'Wir koordinieren alle Gewerke, auch die unserer Partner.' },
+  { t: 'Auch danach da', d: 'Service und Wartung aus Muri, mit festen Preisen.' },
 ];
 const kunden = [
-  { i: 'haus', t: 'Einfamilienhäuser', k: 'efh', d: 'Solarstrom, Heizung und Dach aus einer Hand.' },
-  { i: 'mfh', t: 'Mehrfamilienhäuser und STWEG', k: 'mfh', d: 'ZEV, Ladestationen und Heizungsersatz für alle Parteien.' },
-  { i: 'gewerbe', t: 'Gewerbe und Industrie', k: 'gewerbe', d: 'Eigenverbrauch erhöhen, Energiekosten planbar machen.' },
-  { i: 'hof', t: 'Landwirtschaft', k: 'landwirtschaft', d: 'Grosse Dachflächen wirtschaftlich nutzen.' },
-  { i: 'gemeinde', t: 'Gemeinden und Verwaltungen', k: 'gemeinde', d: 'Öffentliche Gebäude sanieren und Energie sparen.' },
+  { i: 'haus', t: 'Einfamilienhäuser', k: 'efh', d: 'Strom, Heizung, Dach.' },
+  { i: 'mfh', t: 'Mehrfamilienhäuser und STWEG', k: 'mfh', d: 'ZEV, Laden, Heizungsersatz.' },
+  { i: 'gewerbe', t: 'Gewerbe und Industrie', k: 'gewerbe', d: 'Energiekosten planbar machen.' },
+  { i: 'hof', t: 'Landwirtschaft', k: 'landwirtschaft', d: 'Grosse Dächer nutzen.' },
+  { i: 'gemeinde', t: 'Gemeinden und Verwaltungen', k: 'gemeinde', d: 'Öffentliche Bauten sanieren.' },
 ];
 const faq = [
-  { q: 'Was kostet die Erstberatung?', a: 'Nichts. Wir kommen bei Ihnen vorbei, schauen uns das Gebäude an und besprechen, was sinnvoll ist. Erst danach erhalten Sie eine Offerte – zum Fixpreis.' },
-  { q: 'Was ist der Unterschied zwischen Schätzung und Fixpreis-Offerte?', a: 'Dach-Check und Rechner geben Ihnen eine erste Orientierung aus öffentlichen Daten. Die Fixpreis-Offerte erstellen wir nach der Besichtigung vor Ort – sie ist verbindlich.' },
-  { q: 'Braucht es für eine Solaranlage eine Baubewilligung?', a: 'Gut angepasste Solaranlagen auf Dächern in Bau- und Landwirtschaftszonen sind in der Schweiz meist nur meldepflichtig. Bei Schutzobjekten oder in Kernzonen braucht es eine Bewilligung. Wir klären das mit Ihrer Gemeinde und übernehmen die Meldung.' },
-  { q: 'Welche Förderbeiträge gibt es?', a: 'Für Solaranlagen die Einmalvergütung des Bundes (Pronovo). Für den Heizungsersatz und die Dämmung Beiträge von Kantonen und Gemeinden. Zudem sind energetische Investitionen oft vom steuerbaren Einkommen abziehbar. Wir prüfen, was für Sie gilt, und reichen die Gesuche ein.' },
-  { q: 'Funktioniert eine Wärmepumpe auch in einem älteren Haus?', a: 'In den meisten Fällen ja. Entscheidend sind Wärmebedarf und Vorlauftemperatur. Wir rechnen das bei der Erstberatung durch und sagen Ihnen ehrlich, ob vorher zum Beispiel eine Dachsanierung oder Dämmung sinnvoll ist.' },
-  { q: 'Lohnt sich ein Batteriespeicher?', a: 'Das hängt davon ab, wie viel Strom Sie abends brauchen und wie hoch die Rückliefervergütung Ihres Netzbetreibers ist. Wir rechnen beide Varianten – mit und ohne Speicher – offen gegeneinander.' },
-  { q: 'Welche Gewährleistung habe ich auf meine Anlage?', a: 'Für fest mit dem Gebäude verbundene Anlagen und Arbeiten am Dach gilt nach Schweizer Obligationenrecht grundsätzlich eine Frist von fünf Jahren ab Abnahme für Mängelansprüche. Offensichtliche Mängel melden Sie uns innert 60 Tagen ab Abnahme, versteckte Mängel innert 60 Tagen, nachdem Sie sie entdeckt haben. Über zusätzliche Herstellergarantien, etwa auf Module oder Wechselrichter, informieren wir Sie transparent in der Offerte.' },
+  { q: 'Was kostet die Erstberatung?', a: 'Nichts. Wir schauen das Gebäude an und besprechen, was sinnvoll ist. Danach erhalten Sie eine Offerte zum Fixpreis.' },
+  { q: 'Was ist der Unterschied zwischen Schätzung und Fixpreis-Offerte?', a: 'Der Rechner gibt eine erste Orientierung aus öffentlichen Daten. Die Offerte nach der Besichtigung ist verbindlich.' },
+  { q: 'Braucht es für eine Solaranlage eine Baubewilligung?', a: 'Meist genügt eine Meldung an die Gemeinde. Bei Schutzobjekten oder in Kernzonen braucht es eine Bewilligung. Beides übernehmen wir.' },
+  { q: 'Welche Förderbeiträge gibt es?', a: 'Für Solaranlagen die Einmalvergütung des Bundes, für Heizung und Dämmung Beiträge von Kanton und Gemeinde. Wir reichen die Gesuche ein.' },
+  { q: 'Funktioniert eine Wärmepumpe auch in einem älteren Haus?', a: 'Meistens ja. Entscheidend sind Wärmebedarf und Vorlauftemperatur. Das prüfen wir bei der Erstberatung.' },
+  { q: 'Lohnt sich ein Batteriespeicher?', a: 'Mit einem Speicher nutzen Sie den Sonnenstrom auch am Abend. Wir rechnen beide Varianten offen gegeneinander.' },
+  { q: 'Welche Gewährleistung habe ich auf meine Anlage?', a: 'Nach Obligationenrecht fünf Jahre ab Abnahme. Mängel melden Sie innert 60 Tagen, nachdem Sie sie entdeckt haben. Herstellergarantien stehen in der Offerte.' },
   { q: 'Wie schnell melden Sie sich?', a: 'Innert eines Arbeitstags. Wir vereinbaren dann einen Termin für die kostenlose Erstberatung bei Ihnen vor Ort.' },
 ];
 ---
@@ -48,7 +48,7 @@ const faq = [
     <div class="wrap hero-in">
       <div class="hero-txt">
         <h1><span class="kicker h1-k">Solaranlagen, Wärmepumpen, Dächer und Klimaanlagen aus Muri AG</span><span class="h1-t">Ihre Energie.<br />Unser <span class="u">Handwerk</span>.</span></h1>
-        <p class="lead">Solaranlagen, Wärmepumpen, Dächer und Klimaanlagen für die ganze Deutschschweiz. Geplant und gebaut von unserem Team in Muri im Freiamt, mit einer Ansprechperson vom ersten Besuch bis zur Abnahme.</p>
+        <p class="lead">Geplant und gebaut von unserem Team in Muri im Freiamt. Für die ganze Deutschschweiz.</p>
         <ul class="hero-trust">
           <li><svg class="ht-o" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="none" stroke="currentColor" stroke-width="5.5"/><circle cx="20" cy="20" r="6.5" fill="#E8A317"/></svg><span><b>Kostenlose Erstberatung</b> bei Ihnen vor Ort</span></li>
           <li><svg class="ht-o" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="none" stroke="currentColor" stroke-width="5.5"/><circle cx="20" cy="20" r="6.5" fill="#E8A317"/></svg><span><b>Verbindliche Offerte</b> zum Fixpreis</span></li>
@@ -65,7 +65,7 @@ const faq = [
     <div class="wrap">
       <div class="sec-h reveal">
         <h2>Vier Gewerke.<br />Ein Ansprechpartner.</h2>
-        <p class="lead">Dach, Strom und Wärme gehören zusammen. Darum planen wir sie zusammen – und Sie haben für alles eine Person, die den Überblick hat.</p>
+        <p class="lead">Dach, Strom und Wärme gehören zusammen. Wir planen sie zusammen.</p>
       </div>
       <ol class="rows">
         {lst.map((l, i) => (
@@ -82,7 +82,7 @@ const faq = [
       </ol>
       <a href="/service/" class="serv reveal">
         <Icon name="service" size={26} />
-        <span><b>Service und Wartung</b> Wartungsabos, Monitoring und Reinigung – mit Preisen, die Sie vorher kennen. Auch für bestehende Anlagen.</span>
+        <span><b>Service und Wartung</b> Feste Preise, auch für bestehende Anlagen.</span>
         <span class="go-ring"><Icon name="pfeil" size={18} /></span>
       </a>
     </div>
@@ -94,7 +94,7 @@ const faq = [
       <div class="sec-h reveal">
         <p class="kicker">Das vernetzte Halora-Energiesystem</p>
         <h2>Ein Haus.<br />Ein Energiesystem.</h2>
-        <p class="lead">Solaranlage, Speicher, Wärmepumpe und Ladestation arbeiten zusammen. Ein Energiemanager sorgt dafür, dass möglichst viel Sonnenstrom im eigenen Haus bleibt – zu jeder Tageszeit.</p>
+        <p class="lead">Ein Energiemanager hält den Sonnenstrom im eigenen Haus.</p>
       </div>
       <SystemFlow />
     </div>
@@ -105,7 +105,7 @@ const faq = [
     <div class="wrap">
       <div class="sec-h reveal">
         <h2>Sie sollen wissen, wem Sie Ihr Zuhause anvertrauen.</h2>
-        <p class="lead">Bei Halora sprechen Sie mit den Menschen, die Ihr Projekt planen und verantworten. Persönlich, direkt und aus Muri AG.</p>
+        <p class="lead">Sie sprechen direkt mit den Menschen, die Ihr Projekt planen.</p>
       </div>
       <ul class="tr-list">
         {warum.map((w, i) => <li class="reveal"><span class="ring"></span><h3>{w.t}</h3><p>{w.d}</p></li>)}

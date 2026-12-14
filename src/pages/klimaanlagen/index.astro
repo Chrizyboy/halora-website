@@ -10,24 +10,23 @@ import Cta from '../../components/sec/Cta.astro';
 import Sticky from '../../components/sec/Sticky.astro';
 
 const module = [
-  { i: 'klima', t: 'Split-Klimagerät', d: 'Ein Innengerät, ein Aussengerät: die einfache Lösung für Schlafzimmer, Büro oder Dachwohnung.' },
-  { i: 'haus', t: 'Multi-Split für mehrere Räume', d: 'Ein Aussengerät versorgt bis zu fünf Räume. Jeder Raum lässt sich einzeln regeln.' },
-  { i: 'gewerbe', t: 'Büro und Gewerbe', d: 'Kühlung für Büros, Praxen, Läden und Serverräume – geplant nach Raumlast und Nutzung.' },
-  { i: 'wp', t: 'Kühlen und heizen', d: 'Moderne Klimageräte sind Luft/Luft-Wärmepumpen und heizen in der Übergangszeit sehr effizient.' },
-  { i: 'pv', t: 'Mit Solarstrom kühlen', d: 'Wenn es heiss ist, scheint die Sonne. Mit einer Solaranlage kühlen Sie zu einem grossen Teil mit eigenem Strom.' },
-  { i: 'service', t: 'Wartung und Dichtheitskontrolle', d: 'Regelmässige Reinigung und die vorgeschriebenen Kontrollen des Kältemittelkreislaufs.' },
+  { i: 'klima', t: 'Split-Gerät', d: 'Für Schlafzimmer, Büro oder Dachwohnung.' },
+  { i: 'haus', t: 'Multi-Split', d: 'Ein Aussengerät für bis zu fünf Räume.' },
+  { i: 'gewerbe', t: 'Büro und Gewerbe', d: 'Praxen, Läden und Serverräume.' },
+  { i: 'wp', t: 'Kühlen und heizen', d: 'Heizt in der Übergangszeit sehr effizient.' },
+  { i: 'pv', t: 'Mit Solarstrom', d: 'Kühlen, wenn die Sonne scheint.' },
+  { i: 'service', t: 'Wartung', d: 'Reinigung und Dichtheitskontrolle.' },
 ];
 
 const faq = [
-  { q: 'Braucht es für eine Klimaanlage eine Bewilligung?', a: 'In vielen Kantonen und Gemeinden ja, weil das Aussengerät die Fassade verändert und Lärm erzeugt. Wir klären das mit Ihrer Gemeinde, erstellen den Lärmschutznachweis und reichen das Gesuch ein.' },
-  { q: 'Wie laut ist ein Split-Gerät?', a: 'Innengeräte sind im Nachtbetrieb kaum hörbar. Beim Aussengerät planen wir den Standort so, dass die Lärmvorschriften gegenüber den Nachbarn eingehalten werden.' },
-  { q: 'Wie viel Strom braucht eine Klimaanlage?', a: 'Moderne Inverter-Geräte sind sehr effizient. Für einen Schlafraum rechnet man im Sommer mit wenigen hundert Kilowattstunden – mit einer Solaranlage zu einem grossen Teil selbst produziert.' },
-  { q: 'Kann ich in einer Mietwohnung eine Klimaanlage einbauen?', a: 'Nur mit schriftlicher Zustimmung des Vermieters bzw. der Stockwerkeigentümergemeinschaft. Wir helfen Ihnen mit den nötigen Unterlagen.' },
-  { q: 'Wie lange dauert die Montage?', a: 'Ein Split-Gerät montieren wir meist in einem Tag. Mehrere Räume dauern entsprechend länger.' },
+  { q: 'Braucht es eine Bewilligung?', a: 'Oft ja, wegen Fassade und Lärm. Gesuch und Lärmschutznachweis übernehmen wir.' },
+  { q: 'Wie laut ist ein Split-Gerät?', a: 'Innen kaum hörbar. Das Aussengerät planen wir nach den Lärmvorschriften.' },
+  { q: 'Wie viel Strom braucht es?', a: 'Für einen Schlafraum wenige hundert kWh pro Sommer.' },
+  { q: 'Geht das in einer Mietwohnung?', a: 'Nur mit schriftlicher Zustimmung von Vermieter oder STWEG.' },
 ];
 ---
 <Base title="Klimaanlage für Haus & Büro im Aargau | Halora Energie" description="Split- und Multi-Split-Klimaanlagen für Wohnräume, Büros und Gewerbe – leise, effizient und sauber montiert. Halora aus Muri AG kümmert sich auch um Bewilligung und Lärmschutznachweis.">
-  <PageHero kicker="Klimaanlage für Haus und Büro aus Muri AG" title='Angenehm kühl.<br /><span class="u">Auch im Hochsommer.</span>' lead="Wir planen und montieren leise, effiziente Klimageräte für Wohnräume, Büros und Gewerbe – inklusive Bewilligung und Lärmschutznachweis.">
+  <PageHero kicker="Klimaanlage für Haus und Büro aus Muri AG" title='Angenehm kühl.<br /><span class="u">Auch im Hochsommer.</span>' lead="Leise Geräte für Wohnung und Büro. Bewilligung inklusive.">
     <div slot="side" class="ph-card">
       <QuickCheck leistung="klimaanlage" title="Welche Räume möchten Sie kühlen?" sub="Zwei Fragen – wir melden uns innert eines Arbeitstags." btn="Kostenlose Beratung anfragen"
         fields={[
@@ -37,11 +36,11 @@ const faq = [
     </div>
   </PageHero>
 
-  <Module kicker="Was wir für Sie bauen" title="Kühlen, wo es<br />gebraucht wird." lead="Vom einzelnen Schlafzimmer bis zum ganzen Büro: Wir planen nach Raumgrösse, Sonneneinstrahlung und Nutzung." items={module} />
+  <Module kicker="Was wir für Sie bauen" title="Kühlen, wo es<br />gebraucht wird." lead="" items={module} />
 
   <Preis
     title="Was kostet eine<br />Klimaanlage?"
-    lead="Diese Richtwerte geben Ihnen eine erste Orientierung. Den genauen Preis erhalten Sie nach der Besichtigung als Fixpreis-Offerte."
+    lead="Richtwerte für Wohnräume."
     beispiel="Richtwerte für Wohnräume, inkl. Montage und MWST"
     rows={[
       { t: 'Split-Gerät für 1 Raum', s: 'Innen- und Aussengerät', v: 'ab ca. CHF 4’000' },
@@ -54,13 +53,13 @@ const faq = [
   />
 
   <Steps items={[
-    { t: 'Beratung vor Ort', d: 'Wir schauen uns Räume, Fassade und Leitungswege an.', e: 'Eine ehrliche Empfehlung, welches Gerät wo Sinn macht. Kostenlos.' },
-    { t: 'Fixpreis-Offerte', d: 'Gerät, Montage und Bewilligung in einem Angebot.', e: 'Einen festen Preis ohne Überraschungen.' },
-    { t: 'Bewilligung', d: 'Gesuch und Lärmschutznachweis an die Gemeinde.', e: 'Wir erledigen das Papier.' },
-    { t: 'Montage', d: 'Sauber, meist an einem Tag pro Gerät.', e: 'Ein Team, das hinter sich aufräumt.' },
-    { t: 'Übergabe und Service', d: 'Einführung und auf Wunsch Wartungsabo.', e: 'Dokumentation und Garantieunterlagen.' },
+    { t: 'Beratung', d: 'Räume und Leitungswege vor Ort.' },
+    { t: 'Fixpreis-Offerte', d: 'Gerät, Montage und Bewilligung.' },
+    { t: 'Bewilligung', d: 'Gesuch und Lärmnachweis übernehmen wir.' },
+    { t: 'Montage', d: 'Meist ein Tag pro Gerät.' },
+    { t: 'Übergabe', d: 'Einführung und auf Wunsch Wartung.' },
   ]} />
   <Faq items={faq} title="Fragen zur<br />Klimaanlage." />
-  <Cta title="Der nächste Sommer<br />kommt bestimmt." lead="Wir beraten Sie gerne – am besten schon jetzt, damit Bewilligung und Montage rechtzeitig erledigt sind." href="/offerte/?leistung=klimaanlage" />
+  <Cta title="Der nächste Sommer<br />kommt bestimmt." lead="Jetzt planen, damit die Bewilligung rechtzeitig da ist." href="/offerte/?leistung=klimaanlage" />
   <Sticky href="/offerte/?leistung=klimaanlage" />
 </Base>

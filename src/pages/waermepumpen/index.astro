@@ -10,24 +10,24 @@ import Cta from '../../components/sec/Cta.astro';
 import Sticky from '../../components/sec/Sticky.astro';
 
 const module = [
-  { i: 'wp', t: 'Luft/Wasser-Wärmepumpe', d: 'Die häufigste Lösung beim Heizungsersatz. Aussen- oder Innenaufstellung, leise Geräte, sorgfältig geplanter Standort.' },
-  { i: 'netz', t: 'Erdsonden-Wärmepumpe', d: 'Holt die Wärme aus dem Boden – besonders effizient und leise. Wir koordinieren Bohrung und Bewilligung.' },
-  { i: 'haus', t: 'Heizungsersatz und Rückbau', d: 'Auf Wunsch entfernen wir Ölheizung, Tank oder Gasanschluss fachgerecht. Den Rückbau weisen wir in der Offerte separat aus.' },
-  { i: 'akku', t: 'Warmwasser-Wärmepumpe', d: 'Ersetzt den Elektroboiler und braucht rund zwei Drittel weniger Strom fürs Warmwasser.' },
-  { i: 'pv', t: 'Kombination mit Solarstrom', d: 'Die Wärmepumpe läuft dann, wenn die Sonne scheint. So heizen Sie zu einem grossen Teil mit eigenem Strom.' },
-  { i: 'check', t: 'Planung, Schall und Gesuche', d: 'Heizlast, Lärmschutznachweis, Bewilligung und Fördergesuch – alles aus einer Hand.' },
+  { i: 'wp', t: 'Luft/Wasser', d: 'Die häufigste Lösung beim Heizungsersatz.' },
+  { i: 'netz', t: 'Erdsonde', d: 'Besonders effizient und leise. Bohrung inklusive.' },
+  { i: 'haus', t: 'Rückbau', d: 'Ölheizung, Tank oder Gasanschluss, separat offeriert.' },
+  { i: 'akku', t: 'Warmwasser-Wärmepumpe', d: 'Braucht zwei Drittel weniger Strom als ein Boiler.' },
+  { i: 'pv', t: 'Mit Solarstrom', d: 'Heizen, wenn die Sonne scheint.' },
+  { i: 'check', t: 'Planung und Gesuche', d: 'Heizlast, Lärmschutz, Bewilligung, Förderung.' },
 ];
 
 const faq = [
-  { q: 'Funktioniert eine Wärmepumpe auch in einem älteren Haus?', a: 'In den meisten Fällen ja. Entscheidend sind Wärmebedarf und Vorlauftemperatur. Wir rechnen das bei der Erstberatung durch und sagen Ihnen ehrlich, ob vorher zum Beispiel eine Dämmung sinnvoll ist.' },
-  { q: 'Kann ich meine Radiatoren behalten?', a: 'Oft ja. Bei grossen Radiatoren und moderaten Vorlauftemperaturen arbeitet eine Wärmepumpe gut. Wo nötig, ersetzen wir einzelne Heizkörper.' },
-  { q: 'Ist eine Luft/Wasser-Wärmepumpe laut?', a: 'Moderne Geräte sind leise. Wir planen den Standort so, dass die Lärmschutzvorschriften gegenüber den Nachbarn eingehalten werden, und reichen den Nachweis mit dem Gesuch ein.' },
-  { q: 'Luft/Wasser oder Erdsonde – was ist besser?', a: 'Die Erdsonde ist effizienter und leiser, kostet wegen der Bohrung aber mehr und braucht eine Bewilligung. Luft/Wasser ist günstiger und schneller umgesetzt. Wir vergleichen beide Varianten für Ihr Gebäude.' },
-  { q: 'Wie lange dauert der Heizungsersatz?', a: 'Der Umbau selbst dauert meist wenige Tage. Wir planen ihn so, dass Sie möglichst kurz ohne Heizung sind – wenn nötig mit einer Notheizung.' },
+  { q: 'Funktioniert eine Wärmepumpe im Altbau?', a: 'Meistens ja. Entscheidend sind Wärmebedarf und Vorlauftemperatur. Das prüfen wir bei der Erstberatung.' },
+  { q: 'Kann ich meine Radiatoren behalten?', a: 'Oft ja. Wo nötig, ersetzen wir einzelne Heizkörper.' },
+  { q: 'Ist eine Luft/Wasser-Wärmepumpe laut?', a: 'Moderne Geräte sind leise. Den Standort planen wir nach den Lärmvorschriften.' },
+  { q: 'Luft/Wasser oder Erdsonde?', a: 'Die Erdsonde ist effizienter, aber teurer und bewilligungspflichtig. Wir vergleichen beide für Ihr Haus.' },
+  { q: 'Wie lange dauert der Umbau?', a: 'Meist wenige Tage, wenn nötig mit Notheizung.' },
 ];
 ---
 <Base title="Wärmepumpe & Heizungsersatz im Aargau | Halora Energie" description="Ölheizung oder Gasheizung ersetzen: Luft/Wasser- und Erdsonden-Wärmepumpen von Halora aus Muri AG. Kostenschätzung, Rückbau, Fördergesuche und Fixpreis-Offerte aus einer Hand.">
-  <PageHero kicker="Wärmepumpe und Heizungsersatz aus Muri AG" title='Welche Wärmepumpe<br /><span class="u">passt zu Ihrem Haus?</span>' lead="Wir ersetzen Ihre Öl-, Gas- oder Elektroheizung durch eine Wärmepumpe, die zu Ihrem Gebäude passt – inklusive Rückbau der alten Anlage und aller Gesuche.">
+  <PageHero kicker="Wärmepumpe und Heizungsersatz aus Muri AG" title='Welche Wärmepumpe<br /><span class="u">passt zu Ihrem Haus?</span>' lead="Raus aus Öl und Gas. Rückbau und Gesuche inklusive.">
     <div slot="side" class="ph-card">
       <QuickCheck mode="wp" leistung="waermepumpe" title="Was kostet Ihr Heizungsersatz?" sub="Drei Fragen – erste Schätzung sofort." btn="Kostenlose Beratung anfragen"
         fields={[
@@ -38,27 +38,27 @@ const faq = [
     </div>
   </PageHero>
 
-  <Module kicker="Was wir für Sie bauen" title="Die richtige Heizung<br />für Ihr Gebäude." lead="Wir berechnen die Heizlast, wählen das passende Gerät und kümmern uns um alles vom Rückbau bis zur Inbetriebnahme." items={module} />
+  <Module kicker="Was wir für Sie bauen" title="Die richtige Heizung<br />für Ihr Gebäude." lead="" items={module} />
 
   <section class="dark vgl">
     <div class="wrap">
       <div class="sec-h reveal">
         <p class="kicker">Betriebskosten</p>
         <h2>Was die Heizung<br />im Jahr kostet</h2>
-        <p class="lead">Eine Wärmepumpe holt rund drei Viertel der Wärme gratis aus Luft oder Boden. Der Rest ist Strom – und den können Sie zum Teil selbst produzieren.</p>
+        <p class="lead">Drei Viertel der Wärme kommen gratis aus Luft oder Boden.</p>
       </div>
       <div class="vgl-bars reveal" role="img" aria-label="Rechenbeispiel Energiekosten pro Jahr bei 2000 Litern Heizöl: Ölheizung etwa 2200 Franken, Luft/Wasser-Wärmepumpe etwa 1530 Franken, Erdsonden-Wärmepumpe etwa 1150 Franken.">
         <div class="vgl-row"><span class="vgl-l">Ölheizung</span><span class="vgl-b"><i style="--w:100%"></i></span><b>ca. CHF 2’200</b></div>
         <div class="vgl-row wp"><span class="vgl-l">Luft/Wasser</span><span class="vgl-b"><i style="--w:70%"></i></span><b>ca. CHF 1’530</b></div>
         <div class="vgl-row wp"><span class="vgl-l">Erdsonde</span><span class="vgl-b"><i style="--w:52%"></i></span><b>ca. CHF 1’150</b></div>
-        <p class="vgl-note">Rechenbeispiel: bisher 2’000 Liter Heizöl pro Jahr zu CHF 110 pro 100 Liter, Kessel mit 85 % Wirkungsgrad (17’000 kWh Wärme). Wärmepumpe mit Jahresarbeitszahl 3 (Luft/Wasser) bzw. 4 (Erdsonde), Strom zu 27 Rp. pro kWh. Mit eigenem Solarstrom sinken die Kosten weiter. Ihre eigenen Zahlen rechnen Sie im <a href="/solarrechner/#heizung">Energierechner</a>.</p>
+        <p class="vgl-note">Beispiel: 2’000 l Heizöl zu CHF 110 pro 100 l, Strom 27 Rp./kWh, JAZ 3 bzw. 4. <a href="/solarrechner/#heizung">Eigene Zahlen rechnen</a></p>
       </div>
     </div>
   </section>
 
   <Preis
     title="Was kostet eine<br />Wärmepumpe?"
-    lead="Mit diesen Kosten rechnen Sie bei einem typischen Einfamilienhaus. Ihren genauen Preis erhalten Sie nach der Besichtigung als Fixpreis-Offerte."
+    lead="Richtwerte für ein typisches Einfamilienhaus."
     beispiel="Beispiel: Einfamilienhaus, rund 180 m², Ölheizung ersetzen"
     rows={[
       { t: 'Luft/Wasser-Wärmepumpe komplett', s: 'inkl. Montage, Anschluss und MWST', v: 'CHF 35’000–48’000' },
@@ -72,8 +72,8 @@ const faq = [
     cta2={{ href: '/foerderung/', t: 'Förderung ansehen' }}
   />
 
-  <Foerderung title="Förderung für Ihren Heizungsersatz." lead="Kantone und viele Gemeinden unterstützen den Ersatz von Öl-, Gas- und Elektroheizungen. Wir prüfen die Möglichkeiten für Ihr Gebäude und stellen die Gesuche. Was Ihnen zusteht, und reichen das Gesuch rechtzeitig vor Baubeginn ein." massnahme="wp" />
+  <Foerderung title="Förderung für Ihren Heizungsersatz." lead="Kanton und Gemeinde zahlen mit. Das Gesuch reichen wir vor Baubeginn ein." massnahme="wp" />
   <Faq items={faq} title="Fragen zur<br />Wärmepumpe." />
-  <Cta title="Raus aus Öl und Gas.<br />Wir zeigen Ihnen, wie." lead="Wir kommen vorbei, schauen uns Heizung und Gebäude an und rechnen Ihnen ehrlich vor, was eine Wärmepumpe kostet und bringt." href="/offerte/?leistung=waermepumpe" />
+  <Cta title="Raus aus Öl und Gas.<br />Wir zeigen Ihnen, wie." lead="Wir schauen Heizung und Haus an und rechnen ehrlich." href="/offerte/?leistung=waermepumpe" />
   <Sticky href="/offerte/?leistung=waermepumpe" />
 </Base>

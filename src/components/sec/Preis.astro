@@ -10,7 +10,7 @@ const { title, lead, beispiel, rows, inkl, note, cta, cta2 } = Astro.props;
     <div class="reveal">
       <p class="kicker">Richtpreise</p>
       <h2 set:html={title} />
-      <p class="lead">{lead}</p>
+      {lead && <p class="lead">{lead}</p>}
       <ul class="pr-inkl">{inkl.map((x) => <li><Icon name="check" size={20} />{x}</li>)}</ul>
     </div>
     <div class="pr-card reveal">
