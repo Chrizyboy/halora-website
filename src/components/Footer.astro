@@ -4,11 +4,11 @@ import Logo from './Logo.astro';
 import { firma, leistungen } from '../site';
 const jahr = new Date().getFullYear();
 ---
-<footer class="ft dark">
+<footer class="ft">
   <div class="wrap">
     <div class="ft-top">
       <div class="ft-brand">
-        <Logo dark size={40} sub />
+        <Logo size={36} sub />
         <p>Photovoltaik, Wärmepumpen, Dachsanierungen und Klimaanlagen aus Muri AG – für die ganze Deutschschweiz.</p>
       </div>
       <div class="ft-col">
@@ -29,7 +29,7 @@ const jahr = new Date().getFullYear();
         <p>{firma.name}<br />{firma.strasse}<br />{firma.plz} {firma.ort}</p>
         <a href={`mailto:${firma.mail}`}>{firma.mail}</a>
         {firma.telefon && <a href={`tel:${firma.telefon.replace(/\s/g, '')}`}>{firma.telefon}</a>}
-        <div class="ft-zeit"><Zeiten dark /></div>
+        <div class="ft-zeit"><Zeiten /></div>
       </div>
     </div>
     <div class="ft-bot">
@@ -39,19 +39,20 @@ const jahr = new Date().getFullYear();
   </div>
 </footer>
 <style>
-.ft{padding:clamp(64px,8vw,100px) 0 32px;border-top:1px solid #1f1f1f}
+/* 14.12. Apple-Stil: heller Fuss in Hellgrau */
+.ft{padding:clamp(56px,7vw,88px) 0 28px;background:var(--soft);color:var(--ink)}
 .ft-top{display:grid;grid-template-columns:1.5fr 1fr 1fr 1.2fr;gap:40px}
-.ft-brand p{color:#a9a9a9;margin-top:22px;max-width:34ch;font-size:15.5px}
-.ft h4{font:500 14px var(--f-b);color:#a3a3a3;margin:6px 0 16px}
-.ft-col{display:flex;flex-direction:column;gap:10px;font-size:15.5px}
-.ft-col a{text-decoration:none;color:#e9e9e9;width:fit-content}
-.ft-col a:hover{color:var(--gold)}
-.ft-col p{color:#e9e9e9;line-height:1.55}
-.ft-zeit{margin-top:14px;max-width:300px}.ft-zeit .oz{font-size:14px}
-.ft-bot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;border-top:1px solid #2b2b2b;margin-top:64px;padding-top:26px;font-size:14px;color:#a3a3a3}
-.ft-bot span{display:flex;gap:22px;flex-wrap:wrap}
-.ft-bot a,.ft-bot button{color:#a3a3a3;text-decoration:none;background:none;border:0;font:inherit;padding:0;cursor:pointer}
-.ft-bot a:hover,.ft-bot button:hover{color:#fff}
+.ft-brand p{color:var(--mut);margin-top:20px;max-width:34ch;font-size:14px;line-height:1.5}
+.ft h4{font:600 13px var(--f-b);color:var(--ink);margin:6px 0 14px}
+.ft-col{display:flex;flex-direction:column;gap:9px;font-size:14px}
+.ft-col a{text-decoration:none;color:var(--mut);width:fit-content}
+.ft-col a:hover{color:var(--ink);text-decoration:underline}
+.ft-col p{color:var(--mut);line-height:1.55}
+.ft-zeit{margin-top:14px;max-width:300px}.ft-zeit .oz{font-size:13px}
+.ft-bot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;border-top:1px solid #d2d2d7;margin-top:52px;padding-top:20px;font-size:12.5px;color:var(--mut)}
+.ft-bot span{display:flex;gap:20px;flex-wrap:wrap}
+.ft-bot a,.ft-bot button{color:var(--mut);text-decoration:none;background:none;border:0;font:inherit;padding:0;cursor:pointer}
+.ft-bot a:hover,.ft-bot button:hover{color:var(--ink)}
 @media (max-width:900px){.ft-top{grid-template-columns:1fr 1fr}.ft-brand{grid-column:1/-1}}
 @media (max-width:520px){.ft-top{grid-template-columns:1fr}.ft-col{gap:2px}.ft-col a{padding:9px 0}.ft-bot a,.ft-bot button{padding:10px 0}}
 </style>

@@ -13,12 +13,17 @@ const {
   href = '/offerte/', btn = 'Kostenlose Erstberatung anfragen',
 } = Astro.props;
 ---
-<section class="cta dark" data-cta>
-  <div class="wrap cta-in">
-    <ul class="cta-faces reveal" aria-label="Unser Team">{leute.map((p) => <li><Image src={p.img} alt={p.n} width={112} height={112} format="webp" quality={80} /></li>)}</ul>
-    <h2 class="reveal" set:html={title} />
-    {lead && <p class="lead reveal">{lead}</p>}
-    <a href={href} class="btn btn-gold reveal">{btn} <Icon name="pfeil" size={20} /></a>
-    <p class="cta-small reveal">Andreas, Chris, Loris und Davis · Aarauerstrasse 7, Muri</p>
+<section class="cta" data-cta>
+  <div class="wrap">
+    <div class="cta-stage">
+      <img class="cta-bg" src="/img/stock/hero-1600.webp" srcset="/img/stock/hero-1000.webp 1000w, /img/stock/hero-1600.webp 1600w, /img/stock/hero-2400.webp 2400w" sizes="(max-width:1400px) 96vw, 1320px" alt="" width="2400" height="1572" loading="lazy" decoding="async" />
+      <div class="cta-glass reveal">
+        <ul class="cta-faces" aria-label="Unser Team">{leute.map((p) => <li><Image src={p.img} alt={p.n} width={112} height={112} format="webp" quality={80} /></li>)}</ul>
+        <h2 set:html={title} />
+        {lead && <p class="lead">{lead}</p>}
+        <a href={href} class="btn btn-gold">{btn} <Icon name="pfeil" size={20} /></a>
+        <p class="cta-small">Andreas, Chris, Loris und Davis · Aarauerstrasse 7, Muri</p>
+      </div>
+    </div>
   </div>
 </section>

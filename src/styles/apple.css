@@ -1,0 +1,67 @@
+/* 14.12.2026 15:24 Chris: «Website im Apple-Design mit Glas».
+   Hell, Systemschrift (SF auf Apple-Geräten, sonst Inter), Hellgrau-Flächen, schwebende Glasflächen. */
+:root{
+  --glass:rgba(255,255,255,.58);
+  --glass-b:1px solid rgba(255,255,255,.72);
+  --glass-f:blur(30px) saturate(1.8);
+  --glass-s:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.25),0 1px 2px rgba(0,0,0,.05),0 24px 60px -24px rgba(0,0,0,.28);
+  --r-l:30px;
+}
+.glass{background:var(--glass);backdrop-filter:var(--glass-f);-webkit-backdrop-filter:var(--glass-f);border:var(--glass-b);box-shadow:var(--glass-s)}
+
+/* Kopfzeile schwebt über dem Einstiegsfoto */
+.hp{margin-top:-88px}
+@media (min-width:701px){
+  .hp{min-height:min(calc(100svh - 80px),968px)}
+  .hp-in{padding-top:calc(88px + clamp(24px,min(4vw,5vh),64px))}
+}
+@media (max-width:700px){.hp{margin-top:-74px}.hp-in{padding-top:calc(74px + 28px)}.hp-txt{min-height:494px}}
+.hp h1{font-weight:600;letter-spacing:-.04em}
+.hp-live{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.hp-card .es{background:rgba(255,255,255,.62)!important;backdrop-filter:blur(34px) saturate(1.9)!important;-webkit-backdrop-filter:blur(34px) saturate(1.9)!important;border:1px solid rgba(255,255,255,.75)!important;box-shadow:var(--glass-s)!important;border-radius:var(--r-l)}
+.hp-card .es-opts span{background:rgba(255,255,255,.7);border-color:rgba(0,0,0,.08)}
+.hp-card .es-opts input:checked+span{background:#fff;border-color:var(--ink)}
+.hp-card .es-row{background:#fff;border-color:rgba(0,0,0,.06)}
+.hp-band{background:#fff;border-bottom:0}
+
+/* Seitenköpfe hell, Karten als Glas */
+.ph{background:linear-gradient(180deg,#fbfbfd,#f5f5f7);border-bottom:0;padding-top:clamp(40px,6vw,96px)}
+.ph h1{font-weight:600}
+.ph-card{background:rgba(255,255,255,.75);backdrop-filter:var(--glass-f);-webkit-backdrop-filter:var(--glass-f);border:var(--glass-b);box-shadow:var(--glass-s);border-radius:var(--r-l)}
+.kicker{color:var(--mut);font-weight:500}
+
+/* Kacheln, Karten: grössere Rundung, weiche Flächen */
+.tile img,.tiles img,.mod-img,.sv-img,.tm-grid img,.lk-map{border-radius:var(--r-l)}
+.sv-card{background:var(--soft);border-radius:34px}
+.sv-card:hover{background:#fff}
+.sv-img{border-radius:24px}
+.tm-grid img{filter:none}
+.serv{background:var(--soft);border-radius:var(--r-l)}
+.lk-card{background:rgba(255,255,255,.68);backdrop-filter:blur(34px) saturate(1.9);-webkit-backdrop-filter:blur(34px) saturate(1.9);border:var(--glass-b);box-shadow:var(--glass-s);border-radius:var(--r-l)}
+.lk-b>span{background:rgba(255,255,255,.75);backdrop-filter:var(--glass-f);-webkit-backdrop-filter:var(--glass-f);border:var(--glass-b)}
+.lk-map{border-radius:0}
+.dd-panel{background:rgba(255,255,255,.78);backdrop-filter:blur(30px) saturate(1.8);-webkit-backdrop-filter:blur(30px) saturate(1.8);border:var(--glass-b);box-shadow:var(--glass-s);border-radius:28px}
+.dd-card:hover{background:rgba(255,255,255,.7)}
+
+/* Abschluss: Glasfläche über Foto */
+.cta{padding:clamp(56px,7vw,104px) 0;text-align:center;background:#fff;color:var(--ink)}
+.cta-stage{position:relative;border-radius:36px;overflow:hidden;min-height:clamp(520px,52vw,640px);display:grid;place-items:center;padding:clamp(20px,4vw,56px)}
+.cta-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 35%;transform:scale(1.04)}
+.cta-glass{position:relative;display:flex;flex-direction:column;align-items:center;width:min(640px,100%);padding:clamp(28px,4vw,52px) clamp(22px,4vw,56px);border-radius:32px;background:rgba(255,255,255,.55);backdrop-filter:blur(36px) saturate(1.9);-webkit-backdrop-filter:blur(36px) saturate(1.9);border:1px solid rgba(255,255,255,.75);box-shadow:var(--glass-s)}
+.cta-glass h2{font-size:clamp(32px,4vw,52px)}
+.cta .lead{margin:16px auto 28px;color:var(--ink2)}
+.cta-small{margin-top:18px;color:var(--ink2);font-size:13.5px}
+.cta-faces{margin:0 0 26px;gap:0}
+.cta-faces li{width:64px;height:64px;margin-left:-10px;background:#ddd;box-shadow:0 0 0 3px rgba(255,255,255,.9),0 6px 16px -6px rgba(0,0,0,.3)}
+.cta-faces li:first-child{margin-left:0}
+
+.lk-card{background:rgba(255,255,255,.84)}
+.hp-card .es{background:rgba(255,255,255,.7)!important}
+/* KI-Vorlagenmuster entfernt (Punkt vor Kicker, goldene Unterstreichung, Ring-Aufzählung) */
+.kicker::before{display:none}
+.kicker{font-size:15px;margin-bottom:16px;letter-spacing:0}
+.u{background:none!important;padding:0}
+.trust{gap:8px;font-size:14px}
+.trust li{padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.7);border:1px solid rgba(0,0,0,.06);box-shadow:inset 0 1px 0 #fff}
+.trust .ring{display:none}
+@media (max-width:700px){.hp-bg,.hp::after{height:634px!important}}
