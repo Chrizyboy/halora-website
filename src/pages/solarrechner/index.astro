@@ -441,6 +441,7 @@ const faq = [
   document.querySelectorAll<HTMLFormElement>('.en-f').forEach((x) => { x.addEventListener('input', (e) => { if ((e.target as HTMLInputElement).name === 'm2') dachAuto = false; gesamt(); }); x.addEventListener('change', gesamt); x.addEventListener('submit', (e) => e.preventDefault()); });
   const pdfBtn = document.querySelector('[data-pdf]') as HTMLButtonElement;
   pdfBtn.addEventListener('click', async () => {
+    (window as any).haloraZaehlen?.('rechner_pdf');
     const t = pdfBtn.textContent; pdfBtn.disabled = true; pdfBtn.textContent = 'PDF wird erstellt …';
     let ok = true; try { gesamt(); await pdfBericht(stand); } catch (e) { console.error(e); ok = false; }
     pdfBtn.disabled = false; pdfBtn.textContent = ok ? t : 'Fehler – bitte nochmals versuchen';

@@ -64,6 +64,7 @@ const opts = [
     if (solar && q.value.trim().length < 3) { e.preventDefault(); msg.textContent = 'Für die Solaranlage brauchen wir Ihre Adresse.'; q.focus(); return; }
     if (hits[0] && active < 0 && q.value.trim() && !hits.some((h) => h.label === q.value)) q.value = hits[0].label;
     if (!q.value.trim()) q.disabled = true; // leere Adresse nicht mitsenden
+    (window as any).haloraZaehlen?.('rechner_start');
   });
   addEventListener('pageshow', () => { q.disabled = false; });
 </script>

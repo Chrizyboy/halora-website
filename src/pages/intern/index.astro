@@ -1,0 +1,292 @@
+---
+// Internes Dashboard für Mitarbeitende. Nicht verlinkt, nicht indexiert, mit Passwort (DASH_PASS).
+import '@fontsource/outfit/400.css';
+import '@fontsource/outfit/500.css';
+import '@fontsource-variable/inter';
+import '../../styles/global.css';
+import Logo from '../../components/Logo.astro';
+import { lesen, tagVon, type Hit } from '../../lib/stats';
+import { COOKIE, PASS, gueltig, ausstellen, passtPasswort, gebremst, fehlversuch, anfragen } from '../../lib/intern';
+
+export const prerender = false;
+
+Astro.response.headers.set('Cache-Control', 'no-store');
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+
+const ip = (process.env.TRUST_PROXY === 'true' ? Astro.request.headers.get('x-forwarded-for')?.split(',')[0].trim() : '') || Astro.clientAddress || '';
+const https = Astro.url.protocol === 'https:' || Astro.request.headers.get('x-forwarded-proto') === 'https';
+let fehler = '';
+
+if (Astro.url.searchParams.has('abmelden')) { Astro.cookies.delete(COOKIE, { path: '/intern/' }); return Astro.redirect('/intern/'); }
+if (Astro.request.method === 'POST' && PASS()) {
+  if (gebremst(ip)) fehler = 'Zu viele Versuche. Bitte in 15 Minuten nochmals.';
+  else {
+    const pw = String((await Astro.request.formData().catch(() => null))?.get('passwort') || '');
+    if (passtPasswort(pw)) {
+      Astro.cookies.set(COOKIE, ausstellen(), { path: '/intern/', httpOnly: true, sameSite: 'strict', secure: https, maxAge: 12 * 3600 });
+      return Astro.redirect('/intern/');
+    }
+    fehlversuch(ip); fehler = 'Das Passwort stimmt nicht.';
+  }
+}
+const drin = gueltig(Astro.cookies.get(COOKIE)?.value);
+
+// ---------- Auswertung ----------
+const BEREICHE = [{ t: 1, l: 'Heute' }, { t: 7, l: '7 Tage' }, { t: 30, l: '30 Tage' }, { t: 90, l: '90 Tage' }];
+const t = BEREICHE.some((b) => b.t === +Astro.url.searchParams.get('t')!) ? +Astro.url.searchParams.get('t')! : 30;
+const fmt = (n: number) => n.toLocaleString('de-CH');
+const pct = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : 0);
+
+let d: any = null;
+if (drin) {
+  const alle = await lesen(t * 2);
+  const tage = Array.from({ length: t }, (_, i) => tagVon(Date.now() - (t - 1 - i) * 864e5));
+  const von = tage[0];
+  const jetzt: Hit[] = [], vorher: Hit[] = [];
+  for (const h of alle) (tagVon(h.t) >= von ? jetzt : vorher).push(h);
+
+  // Besucher = eindeutige Kennung pro Tag (die Kennung wechselt täglich)
+  const kennung = (h: Hit) => tagVon(h.t) + h.v;
+  const kpi = (hs: Hit[]) => {
+    const views = hs.filter((h) => h.e === 'view');
+    const bes = new Set(views.map(kennung)).size;
+    const rechner = new Set(hs.filter((h) => (h.e === 'view' && h.p.startsWith('/solarrechner')) || h.e === 'rechner_start').map(kennung)).size;
+    const pdf = new Set(hs.filter((h) => h.e === 'rechner_pdf').map(kennung)).size;
+    const klick = hs.filter((h) => h.e === 'beratung_klick').length;
+    return { bes, views: views.length, rechner, pdf, klick };
+  };
+  const k = kpi(jetzt), kv = kpi(vorher);
+  const leadsAlle = await anfragen(Date.parse(tagVon(Date.now() - (t * 2 - 1) * 864e5) + 'T00:00:00+01:00'));
+  const leads = leadsAlle.filter((l) => tagVon(Date.parse(l.zeit)) >= von);
+  const leadsV = leadsAlle.length - leads.length;
+
+  const proTag = tage.map((tag) => {
+    const v = jetzt.filter((h) => h.e === 'view' && tagVon(h.t) === tag);
+    return { tag, bes: new Set(v.map((h) => h.v)).size, views: v.length, leads: leads.filter((l) => tagVon(Date.parse(l.zeit)) === tag).length };
+  });
+
+  // erster Aufruf jedes Besuchers: Herkunft und Gerät
+  const erste = new Map<string, Hit>();
+  for (const h of jetzt) if (h.e === 'view' && !erste.has(kennung(h))) erste.set(kennung(h), h);
+  const quelle = (h: Hit) => {
+    if (h.s) return 'Kampagne: ' + h.s;
+    const r = h.r || '';
+    if (!r) return 'Direkt oder Lesezeichen';
+    if (/(^|\.)google\./.test(r)) return 'Google';
+    if (/bing\.|duckduckgo\.|ecosia\.|yahoo\.|search\.ch|startpage\./.test(r)) return 'Andere Suchmaschinen';
+    if (/facebook\.|instagram\.|linkedin\.|lnkd\.|t\.co$|x\.com|tiktok\.|youtube\./.test(r)) return 'Soziale Medien';
+    return r;
+  };
+  const zaehle = (xs: string[]) => [...xs.reduce((m, x) => m.set(x, (m.get(x) || 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1]);
+  const quellen = zaehle([...erste.values()].map(quelle)).slice(0, 8);
+  const geraete = zaehle([...erste.values()].map((h) => h.d || 'Computer'));
+
+  const NAMEN: Record<string, string> = { '/': 'Startseite', '/solarrechner/': 'Solarrechner', '/offerte/': 'Beratung anfragen', '/photovoltaik/': 'Photovoltaik', '/waermepumpen/': 'Wärmepumpen', '/dachsanierung/': 'Dachsanierung', '/klimaanlagen/': 'Klimaanlagen', '/service/': 'Service', '/foerderung/': 'Förderung', '/ueber-uns/': 'Über uns', '/kontakt/': 'Kontakt', '/impressum/': 'Impressum', '/datenschutz/': 'Datenschutz' };
+  const seiten = zaehle(jetzt.filter((h) => h.e === 'view').map((h) => h.p)).slice(0, 10).map(([p, n]) => ({ p, name: NAMEN[p] || p, n }));
+
+  const live = new Set(alle.filter((h) => Date.now() - h.t < 5 * 60e3).map((h) => h.v)).size;
+  const delta = (a: number, b: number) => (b ? Math.round(((a - b) / b) * 100) : null);
+
+  d = { k, kv, leads, leadsV, proTag, quellen, geraete, seiten, live, delta, max: Math.max(1, ...proTag.map((x) => x.bes)) };
+}
+const kurzTag = (s: string) => new Date(s + 'T12:00:00').toLocaleDateString('de-CH', { day: 'numeric', month: 'numeric' });
+const langTag = (s: string) => new Date(s + 'T12:00:00').toLocaleDateString('de-CH', { weekday: 'short', day: 'numeric', month: 'long' });
+const zeit = (iso: string) => new Date(iso).toLocaleString('de-CH', { timeZone: 'Europe/Zurich', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+const pfad = (u = '') => { try { return new URL(u).pathname; } catch { return u; } };
+const vgl = t === 1 ? 'gestern' : `den ${t} Tagen davor`;
+---
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<title>Intern · Halora</title>
+</head>
+<body class="ix">
+{!PASS() ? (
+  <main class="ix-login"><div class="ix-card"><Logo size={34} /><h1>Dashboard</h1><p>Das Dashboard ist noch nicht eingerichtet. Auf dem Server muss die Einstellung <code>DASH_PASS</code> gesetzt werden.</p></div></main>
+) : !drin ? (
+  <main class="ix-login">
+    <form class="ix-card" method="post" action="/intern/">
+      <Logo size={34} />
+      <h1>Dashboard</h1>
+      <p>Nur für Mitarbeitende.</p>
+      <label><span>Passwort</span><input type="password" name="passwort" autocomplete="current-password" required autofocus /></label>
+      {fehler && <p class="ix-err" role="alert">{fehler}</p>}
+      <button class="btn btn-gold" type="submit">Anmelden</button>
+    </form>
+  </main>
+) : (
+  <>
+  <header class="ix-top">
+    <div class="ix-w ix-top-in">
+      <a href="/" class="ix-logo"><Logo size={28} /></a>
+      <span class="ix-live"><i></i>{d.live === 1 ? '1 Person' : `${d.live} Personen`} gerade auf der Website</span>
+      <nav class="ix-range" aria-label="Zeitraum">{BEREICHE.map((b) => <a href={`/intern/?t=${b.t}`} aria-current={b.t === t ? 'page' : undefined}>{b.l}</a>)}</nav>
+      <a class="ix-out" href="/intern/?abmelden">Abmelden</a>
+    </div>
+  </header>
+  <main class="ix-w ix-main">
+    <section class="ix-kpis">
+      {[
+        { l: 'Besucher', n: d.k.bes, v: d.kv.bes },
+        { l: 'Seitenaufrufe', n: d.k.views, v: d.kv.views },
+        { l: 'Solarrechner genutzt', n: d.k.rechner, v: d.kv.rechner },
+        { l: 'Anfragen', n: d.leads.length, v: d.leadsV, gold: true },
+        { l: 'Anfragen pro 100 Besucher', n: pct(d.leads.length, d.k.bes), v: pct(d.leadsV, d.kv.bes), dez: true },
+      ].map((x) => {
+        const dl = d.delta(x.n, x.v);
+        return (
+          <div class:list={['ix-kpi', { gold: x.gold }]}>
+            <span>{x.l}</span>
+            <b>{x.dez ? x.n.toLocaleString('de-CH', { maximumFractionDigits: 1 }) : fmt(x.n)}</b>
+            <small class:list={[{ up: dl !== null && dl > 0, down: dl !== null && dl < 0 }]}>{dl === null ? `vorher ${x.dez ? x.v : fmt(x.v)}` : `${dl > 0 ? '+' : ''}${dl} % gegenüber ${vgl}`}</small>
+          </div>
+        );
+      })}
+    </section>
+
+    {t > 1 && (
+      <section class="ix-box">
+        <div class="ix-bh"><h2>Besucher pro Tag</h2><span>Fahren Sie über einen Balken für Details.</span></div>
+        <div class="ix-chart" style={`--n:${d.proTag.length}`}>
+          <div class="ix-grid"><span>{fmt(d.max)}</span><span>{fmt(Math.round(d.max / 2))}</span><span>0</span></div>
+          <div class="ix-bars">
+            {d.proTag.map((x: any, i: number) => (
+              <div class="ix-col" tabindex="0">
+                <i style={`height:${(x.bes / d.max) * 100}%`}></i>
+                {x.leads > 0 && <em title="Anfrage">{x.leads}</em>}
+                <div class="ix-tip"><b>{langTag(x.tag)}</b>{fmt(x.bes)} Besucher<br />{fmt(x.views)} Aufrufe<br />{x.leads} {x.leads === 1 ? 'Anfrage' : 'Anfragen'}</div>
+                {((d.proTag.length - 1 - i) % (d.proTag.length <= 31 ? 7 : 14) === 0) && <small>{kurzTag(x.tag)}</small>}
+              </div>
+            ))}
+          </div>
+        </div>
+        <p class="ix-note"><em>1</em> Goldene Marke: an diesem Tag kamen Anfragen herein.</p>
+      </section>
+    )}
+
+    <div class="ix-two">
+      <section class="ix-box">
+        <div class="ix-bh"><h2>Meistbesuchte Seiten</h2><span>Aufrufe</span></div>
+        <table class="ix-t">
+          {d.seiten.length ? d.seiten.map((s: any) => <tr><td>{s.name}<i style={`width:${(s.n / d.seiten[0].n) * 100}%`}></i></td><td>{fmt(s.n)}</td></tr>) : <tr><td>Noch keine Daten</td><td></td></tr>}
+        </table>
+      </section>
+      <section class="ix-box">
+        <div class="ix-bh"><h2>Woher die Besucher kommen</h2><span>Besucher</span></div>
+        <table class="ix-t">
+          {d.quellen.length ? d.quellen.map(([q, n]: [string, number]) => <tr><td>{q}<i style={`width:${(n / d.quellen[0][1]) * 100}%`}></i></td><td>{fmt(n)}</td></tr>) : <tr><td>Noch keine Daten</td><td></td></tr>}
+        </table>
+      </section>
+    </div>
+
+    <div class="ix-two">
+      <section class="ix-box">
+        <div class="ix-bh"><h2>Vom Besuch zur Anfrage</h2><span>Anteil der Besucher</span></div>
+        <table class="ix-t ix-funnel">
+          {[
+            ['Besucher', d.k.bes],
+            ['Solarrechner geöffnet', d.k.rechner],
+            ['PDF-Bericht erstellt', d.k.pdf],
+            ['Auf «Beratung» geklickt', d.k.klick],
+            ['Anfrage gesendet', d.leads.length],
+          ].map(([l, n]: any) => <tr><td>{l}<i style={`width:${d.k.bes ? Math.max(1, (n / d.k.bes) * 100) : 0}%`}></i></td><td>{fmt(n)}</td><td>{pct(n, d.k.bes)} %</td></tr>)}
+        </table>
+      </section>
+      <section class="ix-box">
+        <div class="ix-bh"><h2>Geräte</h2><span>Anteil der Besucher</span></div>
+        <table class="ix-t">
+          {d.geraete.length ? d.geraete.map(([g, n]: [string, number]) => <tr><td>{g}<i style={`width:${pct(n, d.k.bes)}%`}></i></td><td>{pct(n, d.k.bes)} %</td></tr>) : <tr><td>Noch keine Daten</td><td></td></tr>}
+        </table>
+      </section>
+    </div>
+
+    <section class="ix-box">
+      <div class="ix-bh"><h2>Neueste Anfragen</h2><span>{d.leads.length} im Zeitraum</span></div>
+      {d.leads.length ? (
+        <div class="ix-scroll"><table class="ix-t ix-leads">
+          <thead><tr><th>Eingang</th><th>Nummer</th><th>Name</th><th>Ort</th><th>Interesse</th><th>Gesendet von</th></tr></thead>
+          <tbody>{d.leads.slice(0, 15).map((l: any) => <tr><td>{zeit(l.zeit)}</td><td>{l.id}</td><td>{l.Name}</td><td>{[l.PLZ, l.Ort].filter(Boolean).join(' ')}</td><td>{l.Leistung || 'Kontakt'}</td><td>{pfad(l.Quelle)}</td></tr>)}</tbody>
+        </table></div>
+      ) : <p class="ix-empty">Im gewählten Zeitraum sind keine Anfragen eingegangen.</p>}
+    </section>
+
+    <p class="ix-foot">Gezählt wird ohne Cookies und ohne fremde Dienste. Besuche mit «Do not track» und Suchmaschinen-Roboter werden nicht gezählt. Ein Besucher ist eine Person an einem Tag.</p>
+  </main>
+  </>
+)}
+<style is:global>
+body.ix{background:#f6f6f4;font-size:15px;line-height:1.5}
+.ix-w{max-width:1240px;margin:0 auto;padding:0 24px}
+.ix-login{min-height:100vh;display:grid;place-items:center;padding:24px}
+.ix-card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:36px;width:min(400px,100%);display:grid;gap:14px}
+.ix-card h1{font:500 28px/1.1 var(--f-h);margin-top:14px}
+.ix-card p{margin:0;color:var(--mut)}
+.ix-card label span{display:block;font-weight:500;margin-bottom:6px}
+.ix-card input{width:100%;box-sizing:border-box;height:48px;border:1.5px solid #ddd;border-radius:12px;padding:0 14px;font:inherit}
+.ix-card input:focus{outline:none;border-color:var(--ink)}
+.ix-card .btn{justify-content:center;margin-top:6px}
+.ix-err{color:#a12a1a!important}
+.ix-top{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.ix-top-in{display:flex;align-items:center;gap:20px;height:68px}
+.ix-logo{display:flex;text-decoration:none}
+.ix-live{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
+.ix-live i{width:8px;height:8px;border-radius:50%;background:#2f9e44;box-shadow:0 0 0 0 rgba(47,158,68,.5);animation:ixp 2s infinite}
+@keyframes ixp{70%{box-shadow:0 0 0 8px rgba(47,158,68,0)}100%{box-shadow:0 0 0 0 rgba(47,158,68,0)}}
+.ix-range{margin-left:auto;display:flex;background:var(--soft);border-radius:999px;padding:4px}
+.ix-range a{padding:7px 14px;border-radius:999px;color:var(--ink2);text-decoration:none;font-size:14px;font-weight:500}
+.ix-range a[aria-current]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.ix-out{font-size:14px;color:var(--mut)}
+.ix-main>*{min-width:0}
+body.ix section{padding-top:0;padding-bottom:0}
+body.ix section.ix-box{padding:20px 22px}
+.ix-main{padding-top:28px;padding-bottom:48px;display:grid;gap:16px}
+.ix-kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.ix-kpi{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 20px;display:grid;gap:4px}
+.ix-kpi span{font-size:14px;color:var(--mut)}
+.ix-kpi b{font:500 34px/1.1 var(--f-h);letter-spacing:-.02em}
+.ix-kpi.gold{border-color:var(--gold);box-shadow:inset 0 3px 0 var(--gold)}
+.ix-kpi small{font-size:13px;color:var(--mut)}
+.ix-kpi small.up{color:#2b7a3b}.ix-kpi small.down{color:#a12a1a}
+.ix-box{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px 22px}
+.ix-bh{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:14px}
+.ix-bh h2{font:500 19px/1.2 var(--f-h);letter-spacing:-.01em}
+.ix-bh span{font-size:13px;color:var(--mut)}
+.ix-two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.ix-chart{display:grid;grid-template-columns:auto 1fr;gap:10px;height:240px;padding-bottom:22px}
+.ix-grid{display:flex;flex-direction:column;justify-content:space-between;font-size:12px;color:var(--mut);text-align:right;margin-bottom:-6px;margin-top:-6px}
+.ix-bars{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:2px;align-items:end;border-bottom:1px solid #ccc;background:linear-gradient(#eee,#eee) 0 0/100% 1px no-repeat,linear-gradient(#eee,#eee) 0 50%/100% 1px no-repeat}
+.ix-col{position:relative;height:100%;display:flex;align-items:flex-end;justify-content:center;outline:none;cursor:default}
+.ix-col i{display:block;width:100%;max-width:28px;min-height:2px;background:var(--ink);border-radius:4px 4px 0 0;transition:background .15s}
+.ix-col:hover i,.ix-col:focus i{background:var(--gold)}
+.ix-col em{position:absolute;top:-4px;font-style:normal;font-size:11px;font-weight:600;width:18px;height:18px;border-radius:50%;background:var(--gold);color:#111;display:grid;place-items:center}
+.ix-col small{position:absolute;bottom:-22px;font-size:12px;color:var(--mut);white-space:nowrap}
+.ix-tip{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#111;color:#fff;font-size:13px;line-height:1.5;padding:8px 12px;border-radius:10px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s;z-index:3}
+.ix-tip b{display:block;font-weight:600}
+.ix-col:hover .ix-tip,.ix-col:focus .ix-tip{opacity:1}
+.ix-col:hover{z-index:4}
+.ix-col:nth-child(-n+3) .ix-tip{left:0;transform:none}
+.ix-col:nth-last-child(-n+3) .ix-tip{left:auto;right:0;transform:none}
+.ix-note{margin:6px 0 0;font-size:13px;color:var(--mut);display:flex;align-items:center;gap:8px}
+.ix-note em{font-style:normal;font-size:11px;font-weight:600;width:18px;height:18px;border-radius:50%;background:var(--gold);display:grid;place-items:center;color:#111}
+.ix-t{width:100%;border-collapse:collapse}
+.ix-t td,.ix-t th{padding:9px 0;border-top:1px solid #efefef;text-align:left;vertical-align:middle}
+.ix-t tr:first-child td{border-top:0}
+.ix-t td:first-child{position:relative;padding-right:16px}
+.ix-t td:first-child i{display:block;height:4px;border-radius:2px;background:var(--gold);margin-top:6px;min-width:2px}
+.ix-t td:not(:first-child){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:16px;width:1%}
+.ix-funnel td:last-child{color:var(--mut)}
+.ix-leads th{font-size:13px;color:var(--mut);font-weight:500;border-top:0}
+.ix-leads td,.ix-leads td:not(:first-child),.ix-leads th{text-align:left;width:auto;padding:9px 20px 9px 0;white-space:nowrap}
+.ix-leads td:first-child{padding-left:0}
+.ix-scroll{overflow-x:auto}
+.ix-empty{margin:0;color:var(--mut)}
+.ix-foot{font-size:13px;color:var(--mut);margin:8px 0 0}
+@media (max-width:1000px){.ix-kpis{grid-template-columns:repeat(2,1fr)}.ix-kpi:last-child{grid-column:1/-1}.ix-two{grid-template-columns:1fr}.ix-live{display:none}}
+@media (max-width:560px){.ix-top-in{flex-wrap:wrap;height:auto;padding-top:12px;padding-bottom:12px;gap:12px}.ix-range{order:3;margin-left:0;width:100%;justify-content:space-between}.ix-out{margin-left:auto}.ix-chart{height:200px}.ix-bh span{display:none}.ix-bh{margin-bottom:10px}}
+</style>
+</body>
+</html>
