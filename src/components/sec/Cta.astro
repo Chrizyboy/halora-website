@@ -1,18 +1,24 @@
 ---
 import Icon from '../Icon.astro';
+import { Image } from 'astro:assets';
+import andy from '../../assets/team/andreas-meyer.png';
+import chris from '../../assets/team/chris-rosenberg.png';
+import loris from '../../assets/team/loris-pisciotta.png';
+import davis from '../../assets/team/davis-valentino-rosenberg.png';
+const leute = [{ img: andy, n: 'Andreas' }, { img: chris, n: 'Chris' }, { img: loris, n: 'Loris' }, { img: davis, n: 'Davis' }];
 interface Props { title?: string; lead?: string; href?: string; btn?: string }
 const {
-  title = 'Ihr Zuhause hat Potenzial.<br />Finden wir heraus, wie viel.',
-  lead = 'Wir kommen vorbei und besprechen, was passt.',
+  title = 'Lernen wir uns kennen.',
+  lead = 'Wir kommen bei Ihnen vorbei und schauen uns Ihr Haus gemeinsam an.',
   href = '/offerte/', btn = 'Kostenlose Erstberatung anfragen',
 } = Astro.props;
 ---
 <section class="cta dark" data-cta>
   <div class="wrap cta-in">
-    <svg class="cta-sun" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="none" stroke="#fff" stroke-width="5.5"/><circle cx="20" cy="20" r="6.5" fill="#E8A317"/></svg>
+    <ul class="cta-faces reveal" aria-label="Unser Team">{leute.map((p) => <li><Image src={p.img} alt={p.n} width={112} height={112} format="webp" quality={80} /></li>)}</ul>
     <h2 class="reveal" set:html={title} />
     {lead && <p class="lead reveal">{lead}</p>}
     <a href={href} class="btn btn-gold reveal">{btn} <Icon name="pfeil" size={20} /></a>
-    <p class="cta-small reveal">Unverbindlich · Persönlich · Antwort innert eines Arbeitstags</p>
+    <p class="cta-small reveal">Andreas, Chris, Loris und Davis · Aarauerstrasse 7, Muri</p>
   </div>
 </section>

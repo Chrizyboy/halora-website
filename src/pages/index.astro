@@ -7,6 +7,7 @@ import HeroCheck from '../components/HeroCheck.astro';
 import EnergieStart from '../components/EnergieStart.astro';
 import Faq from '../components/sec/Faq.astro';
 import Cta from '../components/sec/Cta.astro';
+import Zeiten from '../components/Zeiten.astro';
 import Sticky from '../components/sec/Sticky.astro';
 import { firma } from '../site';
 import { Image } from 'astro:assets';
@@ -140,10 +141,32 @@ const faq = [
   <section class="tr">
     <div class="wrap">
       <div class="sec-h reveal">
-        <h2>Sie sollen wissen, wem Sie Ihr Zuhause anvertrauen.</h2>
-        <p class="lead">Sie sprechen direkt mit den Menschen, die Ihr Projekt planen.</p>
+        <h2>Die Leute hinter Halora</h2>
+        <p class="lead">Von der ersten Beratung bis zur Abnahme haben Sie dieselben Ansprechpartner.</p>
       </div>
       <Team />
+    </div>
+  </section>
+
+  <!-- LOKAL: Büro in Muri -->
+  <section class="lk">
+    <div class="wrap lk-in">
+      <figure class="lk-map reveal">
+        <img src="/img/muri-buero-1200.webp" srcset="/img/muri-buero-720.webp 720w, /img/muri-buero-1200.webp 1200w" sizes="(max-width:900px) 92vw, 620px" width="1200" height="1094" loading="lazy" decoding="async" alt="Luftbild von Muri mit dem Kloster und unserem Büro an der Aarauerstrasse 7" />
+        <span class="lk-pin lk-pin-k" style="left:24.3%;top:21.8%">Kloster Muri</span>
+        <span class="lk-pin lk-pin-b" style="left:59.1%;top:44.6%"><i></i>Halora</span>
+        <figcaption>Luftbild © swisstopo</figcaption>
+      </figure>
+      <div class="lk-txt reveal">
+        <h2>Zuhause in Muri</h2>
+        <p class="lead">Unser Büro steht an der {firma.strasse}. Kommen Sie vorbei, oder wir kommen zu Ihnen und schauen uns alles vor Ort an.</p>
+        <Zeiten />
+        <div class="lk-links">
+          <a class="btn btn-dark" href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(firma.strasse + ', ' + firma.plz + ' Muri AG')}`} target="_blank" rel="noopener">Route planen <Icon name="pfeil" size={18} /></a>
+          <a class="lk-k" href="/kontakt/">Kontakt</a>
+        </div>
+        <p class="lk-orte">Schnell vor Ort im ganzen Freiamt, etwa in Boswil, Bünzen, Aristau, Merenschwand, Sins, Wohlen und Bremgarten. Und gerne auch weiter weg in der Deutschschweiz.</p>
+      </div>
     </div>
   </section>
 

@@ -681,3 +681,25 @@
 .hp{padding:0}
 .hp-card .es{background:rgba(255,255,255,.96);backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5);border:1px solid rgba(255,255,255,.7);box-shadow:0 40px 90px -30px rgba(0,15,45,.55)}
 .hp{overflow:visible}.hp-bg{overflow:hidden}.hp-card{position:relative;z-index:5}
+
+/* 14.12. 15:05 persönlich + lokal: Büro in Muri, Gesichter im Abschluss */
+.lk{padding-top:0}
+.lk-in{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(32px,5vw,80px);align-items:center}
+.lk-map{position:relative;margin:0;border-radius:var(--r);overflow:hidden;background:var(--soft)}
+.lk-map img{display:block;width:100%;height:auto}
+.lk-map figcaption{position:absolute;right:10px;bottom:8px;font-size:12px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.lk-pin{position:absolute;transform:translate(-50%,-50%);font-size:13px;font-weight:500;white-space:nowrap}
+.lk-pin-k{color:#fff;background:rgba(17,17,17,.55);backdrop-filter:blur(4px);padding:4px 10px;border-radius:999px}
+.lk-pin-b{display:flex;align-items:center;gap:8px;background:#fff;color:#111;padding:6px 12px 6px 8px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.25);transform:translate(-14px,-50%)}
+.lk-pin-b i{width:14px;height:14px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 0 rgba(232,163,23,.6);animation:lkp 2.2s infinite}
+@keyframes lkp{70%{box-shadow:0 0 0 12px rgba(232,163,23,0)}100%{box-shadow:0 0 0 0 rgba(232,163,23,0)}}
+.lk-txt h2{margin-bottom:20px}
+.lk-txt .lead{margin-bottom:28px}
+.lk-links{display:flex;align-items:center;gap:24px;margin-top:28px}
+.lk-k{color:var(--ink);font-weight:500}
+.lk-orte{margin:28px 0 0;padding-top:20px;border-top:1px solid var(--line);color:var(--mut);font-size:15px;max-width:52ch}
+@media (max-width:900px){.lk-in{grid-template-columns:1fr}}
+.cta-faces{list-style:none;margin:0 0 36px;padding:0;display:flex}
+.cta-faces li{width:80px;height:80px;border-radius:50%;overflow:hidden;border:3px solid #111;margin-left:-14px;background:#333}
+.cta-faces li:first-child{margin-left:0}
+.cta-faces img{width:100%;height:100%;object-fit:cover;object-position:50% 0;display:block;transform:scale(1.45);transform-origin:50% 8%}
