@@ -88,3 +88,5 @@
 .es-opts input:checked+span i{background:var(--gold)!important;border-color:var(--gold)!important}
 .ow-tile input:checked+span{border-color:var(--gold)!important;background:#FFF5DC!important;color:var(--ink)!important;box-shadow:0 0 0 3px var(--gold-l)}
 .ow-tile:hover span,.es-opts label:hover span{border-color:var(--gold)}
+.cta-faces img{transform:none!important;object-position:50% 50%!important}
+.cta-glass{background:rgba(255,255,255,.88)}
