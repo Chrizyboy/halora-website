@@ -14,6 +14,13 @@ import chris from '../assets/team/chris-rosenberg.png';
 import loris from '../assets/team/loris-pisciotta.png';
 import davis from '../assets/team/davis-valentino-rosenberg.png';
 const HERO = import.meta.env.PUBLIC_HERO || 'haus'; // Chris 14.12.: Haus-Illustration behalten
+const tags = [
+  { t: 'Solaranlage', h: '/photovoltaik/', x: 340, y: 205, p: 'up' },
+  { t: 'Klimaanlage', h: '/klimaanlagen/', x: 464, y: 302, p: 'right' },
+  { t: 'Wärmepumpe', h: '/waermepumpen/', x: 533, y: 412, p: 'up' },
+  { t: 'Speicher', h: '/photovoltaik/', x: 462, y: 420, p: 'down' },
+  { t: 'Ladestation', h: '/photovoltaik/', x: 170, y: 396, p: 'up' },
+] as const;
 const heroTeam = [[andy, 'Andreas Meyer'], [chris, 'Chris Rosenberg'], [loris, 'Loris Pisciotta'], [davis, 'Davis Valentino Rosenberg']] as const;
 
 const lst = [
@@ -36,8 +43,8 @@ const faq = [
   <section class="hero" data-hero>
     <div class="wrap hero-in">
       <div class="hero-txt">
-        <h1><span class="kicker h1-k">Solaranlagen, Wärmepumpen, Dächer und Klimaanlagen aus Muri AG</span><span class="h1-t">Ihre Energie.<br />Unser <span class="u">Handwerk</span>.</span></h1>
-        <p class="lead">Geplant und gebaut von unserem Team in Muri im Freiamt. Für die ganze Deutschschweiz.</p>
+        <h1><span class="kicker h1-k">Halora Energie · Muri AG</span><span class="h1-t">Eigener Strom.<br />Eigene <span class="u">Wärme</span>.</span></h1>
+        <p class="lead">Solaranlage, Wärmepumpe, Dach und Klima. Geplant und gebaut aus einer Hand.</p>
         <ul class="hero-facts"><li>Kostenlose Erstberatung vor Ort</li><li>Fixpreis-Offerte</li><li>Fördergesuche inklusive</li></ul>
       </div>
       {HERO === 'bild' ? (
@@ -45,7 +52,11 @@ const faq = [
       ) : HERO === 'team' ? (
         <ul class="hero-art hero-team">{heroTeam.map(([img, n]) => <li><Image src={img} alt={`Portrait ${n}`} widths={[240, 400]} sizes="(max-width:1000px) 45vw, 250px" loading="eager" quality={82} format="webp" /><span>{n}</span></li>)}</ul>
       ) : (
-        <div class="hero-art"><HouseScene /></div>
+        <div class="hero-art hs-wrap"><HouseScene />
+          <ul class="hs-tags" aria-label="Was wir bauen">
+            {tags.map((t, i) => <li style={`--x:${((t.x - 8) / 692 * 100).toFixed(2)}%;--y:${((t.y - 36) / 446 * 100).toFixed(2)}%;--d:${(1.1 + i * 0.12).toFixed(2)}s`} class={`hs-tag hs-${t.p}`}><a href={t.h}><span>{t.t}</span></a></li>)}
+          </ul>
+        </div>
       )}
       <div class="hero-card"><HeroCheck /></div>
     </div>
