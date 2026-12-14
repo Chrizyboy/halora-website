@@ -1,24 +1,21 @@
 ---
-import Icon from '../Icon.astro';
-interface Item { i: string; t: string; d: string; tag?: string }
+// Leistungsbausteine als Fotokarten (14.12.: überall Stockfotos statt Symbole)
+interface Item { img: string; t: string; d: string; tag?: string }
 interface Props { kicker?: string; title: string; lead?: string; items: Item[] }
-const { kicker, title, lead, items } = Astro.props;
+const { title, lead, items } = Astro.props;
 ---
 <section class="mod">
   <div class="wrap">
     <div class="sec-h reveal">
-      {kicker && <p class="kicker">{kicker}</p>}
       <h2 set:html={title} />
       {lead && <p class="lead">{lead}</p>}
     </div>
-    <ul class="mod-grid">
-      {items.map((m, i) => (
+    <ul class="mod-cards">
+      {items.map((m) => (
         <li class="reveal">
-          <span class="mod-n">{String(i + 1).padStart(2, '0')}</span>
-          <span class="mod-ic"><Icon name={m.i} size={34} /></span>
+          <span class="mod-img"><img src={`/img/stock/${m.img}-800.webp`} srcset={`/img/stock/${m.img}-420.webp 420w, /img/stock/${m.img}-800.webp 800w`} sizes="(max-width:700px) 92vw, (max-width:1100px) 46vw, 400px" alt="" width="800" height="600" loading="lazy" decoding="async" />{m.tag && <span class="mod-tag">{m.tag}</span>}</span>
           <h3>{m.t}</h3>
           <p>{m.d}</p>
-          {m.tag && <span class="mod-tag">{m.tag}</span>}
         </li>
       ))}
     </ul>

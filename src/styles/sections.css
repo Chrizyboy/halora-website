@@ -714,3 +714,69 @@
 .cta-faces{list-style:none;margin:0 0 40px;padding:0;display:flex;gap:12px}
 .cta-faces li{width:76px;height:76px;border-radius:50%;overflow:hidden;background:#2a2a2a;box-shadow:0 0 0 1px rgba(255,255,255,.14)}
 .cta-faces img{width:100%;height:100%;object-fit:cover;object-position:50% 0;display:block;transform:scale(1.45);transform-origin:50% 8%}
+
+/* 14.12. 15:13 Einstieg inkl. Faktenband ohne Scrollen sichtbar (Laptop ab ca. 650 px Höhe) */
+@media (min-width:701px){
+  .hp-in{padding-top:clamp(24px,min(4vw,5vh),64px);padding-bottom:clamp(22px,min(3.5vw,4.5vh),56px);gap:clamp(20px,min(3vw,3.6vh),40px)}
+  .hp-txt{max-width:none}
+  .hp h1{font-size:clamp(44px,min(6.2vw,11vh),100px);margin-bottom:clamp(12px,2vh,22px)}
+  .hp .lead{max-width:none}
+  .hp-live{margin-bottom:clamp(14px,2.6vh,26px)}
+  .hp-band .hp-facts{padding:clamp(14px,2vh,22px) 0}
+}
+@media (min-width:701px) and (max-height:760px){
+  .hp-card .es-h span{display:none}
+  .hp-card .es-top{align-items:center;margin-bottom:14px}
+  .hp-card .es{padding-top:20px;padding-bottom:20px}
+}
+@media (min-width:701px){
+  /* Einstieg füllt genau den Bildschirm: Kopfzeile (89 px) + Foto + Faktenband */
+  .hp{min-height:min(calc(100svh - 89px - 80px),880px);display:flex;align-items:center}
+  .hp h1{font-size:clamp(44px,min(6.4vw,12.5vh),104px)}
+  .hp-band .hp-facts{min-height:80px;box-sizing:border-box;align-content:center;padding:12px 0}
+}
+
+/* 14.12. 15:14 Service-Preiskarten neu: Foto, Name+Beschreibung links, Preis+Einheit rechts */
+.sv-grid{gap:20px}
+.sv-card{border:0;border-radius:24px;padding:10px 10px 26px;gap:0;background:#F6F6F4;transition:background .25s,box-shadow .3s}
+.sv-card:hover{background:#fff;box-shadow:0 30px 70px -40px rgba(17,17,17,.35)}
+.sv-img{display:block;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:var(--soft)}
+.sv-img img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s var(--ease)}
+.sv-card:hover .sv-img img{transform:scale(1.04)}
+.sv-card h3{font:500 clamp(24px,2.1vw,30px)/1.1 var(--f-h);letter-spacing:-.02em;margin:24px 18px 14px}
+.sv-card ul{border-top:0;margin:0 18px}
+.sv-card li{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;padding:16px 0;border-bottom:0;border-top:1px solid rgba(17,17,17,.1)}
+.sv-card li>span:first-child{min-width:0}
+.sv-card li b{font-weight:600;font-size:16px;line-height:1.35}
+.sv-card li small{margin-top:3px!important;font-size:14px}
+.sv-card .sv-p{text-align:right;flex:none}
+.sv-card .sv-p b{font:500 21px/1.2 var(--f-h)!important;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sv-card .sv-p small{white-space:nowrap;font-size:13px}
+.sv-go{margin:auto 18px 0;padding-top:18px;border-top:1px solid rgba(17,17,17,.1);display:flex;align-items:center;justify-content:space-between;color:var(--ink);font-weight:600;text-decoration:none}
+.sv-go svg{transition:transform .25s var(--ease)}
+.sv-go:hover{color:var(--gold-d)}
+.sv-go:hover svg{transform:translateX(4px)}
+@media (max-width:900px){.sv-grid{grid-template-columns:1fr}}
+
+/* 14.12. 15:15 Stockfotos statt Symbole: Leistungsbausteine, Förderarten, Offerte-Kacheln, Service-Zeile */
+.mod-cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(28px,3vw,44px) clamp(16px,2vw,28px)}
+.mod-img{position:relative;display:block;aspect-ratio:4/3;border-radius:var(--r);overflow:hidden;background:var(--soft);margin-bottom:18px}
+.mod-img img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .7s var(--ease)}
+.mod-cards li:hover .mod-img img{transform:scale(1.04)}
+.mod-cards h3{margin-bottom:8px}
+.mod-cards p{color:var(--ink2);font-size:16px;margin:0;max-width:34ch}
+.mod-img .mod-tag{position:absolute;left:14px;top:14px;margin:0;background:#fff;color:var(--ink);box-shadow:0 6px 18px rgba(0,0,0,.15)}
+@media (max-width:1000px){.mod-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.mod-cards{grid-template-columns:1fr}}
+.fa-img{display:block;width:120px;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:var(--soft)}
+.fa-img img{width:100%;height:100%;object-fit:cover;display:block}
+.fa-list li{grid-template-columns:120px minmax(0,.9fr) minmax(0,1.5fr) minmax(0,.8fr)}
+@media (max-width:1000px){.fa-list li{grid-template-columns:96px minmax(0,1fr)}.fa-img{width:96px}}
+.ow-tile span{padding:8px 8px 16px;gap:12px}
+.ow-tiles.sm .ow-tile span{padding:6px 6px 12px;gap:10px}
+.ow-img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;background:var(--soft)}
+.ow-tile b{padding:0 8px}
+.ow-tiles.sm .ow-tile b{padding:0 6px}
+.ow-tile span::after{z-index:2;background-color:rgba(255,255,255,.9)}
+.serv-img{width:72px;height:54px;object-fit:cover;border-radius:10px;flex:none}
+.ow-img{height:auto!important;flex:none}

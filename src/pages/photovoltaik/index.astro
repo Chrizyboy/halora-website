@@ -11,12 +11,12 @@ import Cta from '../../components/sec/Cta.astro';
 import Sticky from '../../components/sec/Sticky.astro';
 
 const module = [
-  { i: 'pv', t: 'Aufdach', d: 'Auf Ziegel, Blech oder Flachdach. Asbest prüfen wir vorher.' },
-  { i: 'dach', t: 'Indach und Fassade', d: 'Module statt Ziegel oder Fassadenplatten.', tag: 'Höhere Förderung' },
-  { i: 'akku', t: 'Batteriespeicher', d: 'Sonnenstrom vom Mittag für den Abend.' },
-  { i: 'auto', t: 'Ladestation', d: 'Das E-Auto mit eigenem Strom laden.' },
-  { i: 'netz', t: 'Energiemanagement', d: 'Verteilt den Strom auf Wärmepumpe, Boiler und Auto.' },
-  { i: 'mfh', t: 'ZEV', d: 'Ein Dach, Strom für alle Parteien, mit Abrechnung.' },
+  { img: 'pv-aufdach', t: 'Aufdach', d: 'Auf Ziegel, Blech oder Flachdach. Asbest prüfen wir vorher.' },
+  { img: 'pv-indach', t: 'Indach und Fassade', d: 'Module statt Ziegel oder Fassadenplatten.', tag: 'Höhere Förderung' },
+  { img: 'pv-speicher', t: 'Batteriespeicher', d: 'Sonnenstrom vom Mittag für den Abend.' },
+  { img: 'pv-laden', t: 'Ladestation', d: 'Das E-Auto mit eigenem Strom laden.' },
+  { img: 'pv-ems', t: 'Energiemanagement', d: 'Verteilt den Strom auf Wärmepumpe, Boiler und Auto.' },
+  { img: 'pv-zev', t: 'ZEV', d: 'Ein Dach, Strom für alle Parteien, mit Abrechnung.' },
 ];
 
 const faq = [
@@ -32,7 +32,7 @@ const faq = [
     <Fragment slot="side"><div class="ph-art"><HouseScene /></div><div class="ph-card"><SolarCheck /></div></Fragment>
   </PageHero>
 
-  <Module kicker="Was wir für Sie bauen" title="Eine Anlage, die zu<br />Ihrem Haus passt." lead="" items={module} />
+  <Module title="Eine Anlage, die zu<br />Ihrem Haus passt." lead="" items={module} />
 
   <Preis
     title="Was kostet eine<br />Solaranlage?"

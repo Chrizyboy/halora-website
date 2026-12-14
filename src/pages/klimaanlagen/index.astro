@@ -9,12 +9,12 @@ import Cta from '../../components/sec/Cta.astro';
 import Sticky from '../../components/sec/Sticky.astro';
 
 const module = [
-  { i: 'klima', t: 'Split-Gerät', d: 'Für Schlafzimmer, Büro oder Dachwohnung.' },
-  { i: 'haus', t: 'Multi-Split', d: 'Ein Aussengerät für bis zu fünf Räume.' },
-  { i: 'gewerbe', t: 'Büro und Gewerbe', d: 'Praxen, Läden und Serverräume.' },
-  { i: 'wp', t: 'Kühlen und heizen', d: 'Heizt in der Übergangszeit sehr effizient.' },
-  { i: 'pv', t: 'Mit Solarstrom', d: 'Kühlen, wenn die Sonne scheint.' },
-  { i: 'service', t: 'Wartung', d: 'Reinigung und Dichtheitskontrolle.' },
+  { img: 'kl-split', t: 'Split-Gerät', d: 'Für Schlafzimmer, Büro oder Dachwohnung.' },
+  { img: 'kl-multi', t: 'Multi-Split', d: 'Ein Aussengerät für bis zu fünf Räume.' },
+  { img: 'kl-gewerbe', t: 'Büro und Gewerbe', d: 'Praxen, Läden und Serverräume.' },
+  { img: 'kl-heizen', t: 'Kühlen und heizen', d: 'Heizt in der Übergangszeit sehr effizient.' },
+  { img: 'kl-solar', t: 'Mit Solarstrom', d: 'Kühlen, wenn die Sonne scheint.' },
+  { img: 'kl-wartung', t: 'Wartung', d: 'Reinigung und Dichtheitskontrolle.' },
 ];
 
 const faq = [
@@ -35,7 +35,7 @@ const faq = [
     </div>
   </PageHero>
 
-  <Module kicker="Was wir für Sie bauen" title="Kühlen, wo es<br />gebraucht wird." lead="" items={module} />
+  <Module title="Kühlen, wo es<br />gebraucht wird." lead="" items={module} />
 
   <Preis
     title="Was kostet eine<br />Klimaanlage?"

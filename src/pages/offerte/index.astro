@@ -2,15 +2,15 @@
 import Base from '../../layouts/Base.astro';
 import Icon from '../../components/Icon.astro';
 const lst = [
-  { v: 'photovoltaik', t: 'Solaranlage', i: 'pv' },
-  { v: 'waermepumpe', t: 'Wärmepumpe', i: 'wp' },
-  { v: 'dachsanierung', t: 'Dachsanierung', i: 'dach' },
-  { v: 'klimaanlage', t: 'Klimaanlage', i: 'klima' },
-  { v: 'service', t: 'Service und Wartung', i: 'service' },
+  { v: 'photovoltaik', t: 'Solaranlage', img: 'pv' },
+  { v: 'waermepumpe', t: 'Wärmepumpe', img: 'wp' },
+  { v: 'dachsanierung', t: 'Dachsanierung', img: 'dach' },
+  { v: 'klimaanlage', t: 'Klimaanlage', img: 'klima' },
+  { v: 'service', t: 'Service und Wartung', img: 'service' },
 ];
 const kunden = [
-  { v: 'efh', t: 'Einfamilienhaus', i: 'haus' }, { v: 'mfh', t: 'Mehrfamilienhaus / STWEG', i: 'mfh' },
-  { v: 'gewerbe', t: 'Gewerbe / Industrie', i: 'gewerbe' }, { v: 'landwirtschaft', t: 'Landwirtschaft', i: 'hof' }, { v: 'gemeinde', t: 'Gemeinde', i: 'gemeinde' },
+  { v: 'efh', t: 'Einfamilienhaus', img: 'ku-efh' }, { v: 'mfh', t: 'Mehrfamilienhaus / STWEG', img: 'pv-zev' },
+  { v: 'gewerbe', t: 'Gewerbe / Industrie', img: 'kl-gewerbe' }, { v: 'landwirtschaft', t: 'Landwirtschaft', img: 'ku-hof' }, { v: 'gemeinde', t: 'Gemeinde', img: 'ku-gemeinde' },
 ];
 const det: Record<string, { n: string; l: string; o: string[] }[]> = {
   photovoltaik: [
@@ -56,14 +56,14 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
             <legend>Was planen Sie?</legend>
             <p class="ow-h">Mehrfachauswahl möglich.</p>
             <div class="ow-tiles">
-              {lst.map((l) => <label class="ow-tile"><input type="checkbox" name="leistung" value={l.v} /><span><Icon name={l.i} size={34} /><b>{l.t}</b></span></label>)}
+              {lst.map((l) => <label class="ow-tile"><input type="checkbox" name="leistung" value={l.v} /><span><img class="ow-img" src={`/img/stock/${l.img}-420.webp`} alt="" width="420" height="315" loading="lazy" decoding="async" /><b>{l.t}</b></span></label>)}
             </div>
           </fieldset>
 
           <fieldset class="ow-p" data-p="2" hidden>
             <legend>Um welches Gebäude geht es?</legend>
             <div class="ow-tiles sm">
-              {kunden.map((k) => <label class="ow-tile"><input type="radio" name="kunde" value={k.v} /><span><Icon name={k.i} size={28} /><b>{k.t}</b></span></label>)}
+              {kunden.map((k) => <label class="ow-tile"><input type="radio" name="kunde" value={k.v} /><span><img class="ow-img" src={`/img/stock/${k.img}-420.webp`} alt="" width="420" height="315" loading="lazy" decoding="async" /><b>{k.t}</b></span></label>)}
             </div>
             <label class="f"><span>Strasse und Nummer</span><input name="adresse" autocomplete="street-address" /></label>
             <div class="lf-g"><label class="f"><span>PLZ</span><input name="plz" inputmode="numeric" maxlength="4" autocomplete="postal-code" /></label><label class="f"><span>Ort</span><input name="ort" autocomplete="address-level2" /></label></div>

@@ -9,12 +9,12 @@ import Cta from '../../components/sec/Cta.astro';
 import Sticky from '../../components/sec/Sticky.astro';
 
 const module = [
-  { i: 'dach', t: 'Steildach', d: 'Neu eingedeckt, mit Unterdach und Anschlüssen.' },
-  { i: 'gewerbe', t: 'Flachdach', d: 'Abdichtung und Dämmung, auf Wunsch begrünt.' },
-  { i: 'haus', t: 'Wärmedämmung', d: 'Weniger Verlust, oft Voraussetzung für die Wärmepumpe.', tag: 'Förderbar' },
-  { i: 'service', t: 'Spenglerarbeiten', d: 'Rinnen, Fallrohre, Anschlüsse.' },
-  { i: 'pv', t: 'Mit Solaranlage', d: 'Neues Dach und Solarstrom in einem Zug.', tag: 'Ein Gerüst' },
-  { i: 'check', t: 'Zustandsprüfung', d: 'Reparatur oder Sanierung? Wir sagen es ehrlich.' },
+  { img: 'dach', t: 'Steildach', d: 'Neu eingedeckt, mit Unterdach und Anschlüssen.' },
+  { img: 'da-flach', t: 'Flachdach', d: 'Abdichtung und Dämmung, auf Wunsch begrünt.' },
+  { img: 'da-daemm', t: 'Wärmedämmung', d: 'Weniger Verlust, oft Voraussetzung für die Wärmepumpe.', tag: 'Förderbar' },
+  { img: 'da-spengler', t: 'Spenglerarbeiten', d: 'Rinnen, Fallrohre, Anschlüsse.' },
+  { img: 'da-solar', t: 'Mit Solaranlage', d: 'Neues Dach und Solarstrom in einem Zug.', tag: 'Ein Gerüst' },
+  { img: 'da-pruef', t: 'Zustandsprüfung', d: 'Reparatur oder Sanierung? Wir sagen es ehrlich.' },
 ];
 
 const faq = [
@@ -36,7 +36,7 @@ const faq = [
     </div>
   </PageHero>
 
-  <Module kicker="Was wir für Sie machen" title="Vom Ziegel bis<br />zur Dachrinne." lead="" items={module} />
+  <Module title="Vom Ziegel bis<br />zur Dachrinne." lead="" items={module} />
 
   <Preis
     title="Was kostet eine<br />Dachsanierung?"

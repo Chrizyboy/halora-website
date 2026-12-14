@@ -9,12 +9,12 @@ import Cta from '../../components/sec/Cta.astro';
 import Sticky from '../../components/sec/Sticky.astro';
 
 const module = [
-  { i: 'wp', t: 'Luft/Wasser', d: 'Die häufigste Lösung beim Heizungsersatz.' },
-  { i: 'netz', t: 'Erdsonde', d: 'Besonders effizient und leise. Bohrung inklusive.' },
-  { i: 'haus', t: 'Rückbau', d: 'Ölheizung, Tank oder Gasanschluss, separat offeriert.' },
-  { i: 'akku', t: 'Warmwasser-Wärmepumpe', d: 'Braucht zwei Drittel weniger Strom als ein Boiler.' },
-  { i: 'pv', t: 'Mit Solarstrom', d: 'Heizen, wenn die Sonne scheint.' },
-  { i: 'check', t: 'Planung und Gesuche', d: 'Heizlast, Lärmschutz, Bewilligung, Förderung.' },
+  { img: 'wp-luft', t: 'Luft/Wasser', d: 'Die häufigste Lösung beim Heizungsersatz.' },
+  { img: 'wp-sonde', t: 'Erdsonde', d: 'Besonders effizient und leise. Bohrung inklusive.' },
+  { img: 'wp-rueckbau', t: 'Rückbau', d: 'Ölheizung, Tank oder Gasanschluss, separat offeriert.' },
+  { img: 'wp-ww', t: 'Warmwasser-Wärmepumpe', d: 'Braucht zwei Drittel weniger Strom als ein Boiler.' },
+  { img: 'wp-solar', t: 'Mit Solarstrom', d: 'Heizen, wenn die Sonne scheint.' },
+  { img: 'wp-planung', t: 'Planung und Gesuche', d: 'Heizlast, Lärmschutz, Bewilligung, Förderung.' },
 ];
 
 const faq = [
@@ -37,7 +37,7 @@ const faq = [
     </div>
   </PageHero>
 
-  <Module kicker="Was wir für Sie bauen" title="Die richtige Heizung<br />für Ihr Gebäude." lead="" items={module} />
+  <Module title="Die richtige Heizung<br />für Ihr Gebäude." lead="" items={module} />
 
   <section class="dark vgl">
     <div class="wrap">

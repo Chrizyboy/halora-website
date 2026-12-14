@@ -43,20 +43,20 @@ const faq = [
   <section class="sv">
     <div class="wrap">
       <div class="sec-h reveal">
-        <p class="kicker">Preise</p>
         <h2>Wartung zum Festpreis.</h2>
         <p class="lead">Inklusive Anfahrt in der Region und MWST. Material separat.</p>
       </div>
       <div class="sv-grid">
         {pakete.map((p) => (
-          <article class:list={['sv-card reveal']}>
-            <header><span class="sv-ic"><Icon name={p.i} size={30} /></span><h3>{p.t}</h3></header>
+          <article class="sv-card reveal">
+            <span class="sv-img"><img src={`/img/stock/${p.i}-800.webp`} srcset={`/img/stock/${p.i}-420.webp 420w, /img/stock/${p.i}-800.webp 800w`} sizes="(max-width:900px) 92vw, 400px" alt="" width="800" height="600" loading="lazy" decoding="async" /></span>
+            <h3>{p.t}</h3>
             <ul>
               {p.items.map((x) => (
-                <li><b class="sv-n">{x.n}</b><b class="sv-pr">{x.p}</b><small class="sv-u">{x.u}</small><small class="sv-d">{x.d}</small></li>
+                <li><span><b>{x.n}</b><small>{x.d}</small></span><span class="sv-p"><b>{x.p}</b><small>{x.u}</small></span></li>
               ))}
             </ul>
-            <a class="btn btn-line" href={`/offerte/?leistung=service&anlage=${encodeURIComponent(p.t)}`}>{p.t} warten lassen</a>
+            <a class="sv-go" href={`/offerte/?leistung=service&anlage=${encodeURIComponent(p.t)}`}>Termin anfragen <Icon name="pfeil" size={18} /></a>
           </article>
         ))}
       </div>
