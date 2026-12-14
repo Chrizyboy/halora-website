@@ -27,9 +27,18 @@ for (let r = 0; r < rows; r++) {
   }
 }
 // Feine Sonnenstrahlen zu Modulen über das ganze Feld
-const ray = (hx: number, hy: number) => { const dx = hx - 600, dy = hy - 92, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L, sx = 600 + dx / L * 40, sy = 92 + dy / L * 40, w0 = 1.5, w1 = 7; return [[sx + nx * w0, sy + ny * w0], [hx + nx * w1, hy + ny * w1], [hx - nx * w1, hy - ny * w1], [sx - nx * w0, sy - ny * w0]].map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' '); };
+const ray = (hx: number, hy: number) => { const dx = hx - 600, dy = hy - 92, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L, sx = 600 + dx / L * 40, sy = 92 + dy / L * 40, w0 = 1.5, w1 = 9; return [[sx + nx * w0, sy + ny * w0], [hx + nx * w1, hy + ny * w1], [hx - nx * w1, hy - ny * w1], [sx - nx * w0, sy - ny * w0]].map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' '); };
+const rayEnds = [[262, 138], [330, 138], [398, 138], [462, 138], [486, 168], [508, 214], [526, 252]];
 const roof = `${rl},${T} ${rr},${T} ${rr + ov},${B} ${rl - ov},${B}`;
 // Laub: Kreise mit Licht oben rechts
+// Baumkrone: viele Laubbüschel in drei Helligkeiten, Licht von oben rechts
+let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const crown: number[][] = [];
+for (let i = 0; i < 70; i++) { const t = rnd() * Math.PI * 2, rr2 = Math.sqrt(rnd()); const x = 640 + Math.cos(t) * rr2 * 40, y = 304 + Math.sin(t) * rr2 * 52; const r = 7 + rnd() * 8; const lit = (x - 640) / 40 - (y - 304) / 52; crown.push([x, y, r, lit < -0.5 ? 0 : lit < 0.4 ? 1 : 2]); }
+const base: number[][] = [];
+for (let i = 0; i < 34; i++) { const t = rnd() * Math.PI * 2, rr2 = Math.sqrt(rnd()); base.push([636 + Math.cos(t) * rr2 * 30, 312 + Math.sin(t) * rr2 * 42, 12 + rnd() * 8]); }
+crown.sort((a, b) => a[3] - b[3]);
+const leafCol = ['#7c7c7c', '#a3a3a3', '#c9c9c9'];
 const leaves = [[644, 300, 34], [620, 324, 30], [666, 326, 28], [642, 340, 32], [630, 282, 22], [660, 286, 24], [646, 266, 22]];
 ---
 <svg class="scene" viewBox="0 0 700 520" role="img" aria-labelledby="scene-t">
@@ -57,7 +66,8 @@ const leaves = [[644, 300, 34], [620, 324, 30], [666, 326, 28], [642, 340, 32], 
     <linearGradient id="hs-warm" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8A317" stop-opacity=".3"/><stop offset="1" stop-color="#E8A317" stop-opacity=".1"/></linearGradient>
     <linearGradient id="hs-sheen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".45" stop-color="#FFE3A0" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset=".55" stop-color="#FFE3A0" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
     <linearGradient id="hs-wallsun" x1="1" y1="0" x2="0" y2=".4"><stop offset="0" stop-color="#E8A317" stop-opacity=".14"/><stop offset=".6" stop-color="#E8A317" stop-opacity="0"/></linearGradient>
-    <filter id="hs-rayblur" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.4"/></filter>
+    <filter id="hs-rayblur" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2"/></filter>
+    <radialGradient id="hs-rim" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#e6e6e6"/><stop offset="1" stop-color="#8c8c8c"/></radialGradient>
     <filter id="hs-blur" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
     <filter id="hs-soft" x="-10%" y="-10%" width="120%" height="140%"><feDropShadow dx="-3" dy="5" stdDeviation="4" flood-color="#111" flood-opacity=".16"/></filter>
   </defs>
@@ -77,15 +87,16 @@ const leaves = [[644, 300, 34], [620, 324, 30], [666, 326, 28], [642, 340, 32], 
 
   <!-- Schatten am Boden -->
   <g fill="#111" opacity=".22" filter="url(#hs-blur)">
-    <ellipse cx="318" cy="440" rx="200" ry="9"/><ellipse cx="90" cy="440" rx="74" ry="6"/><ellipse cx="566" cy="440" rx="64" ry="6"/><ellipse cx="632" cy="440" rx="40" ry="5"/>
+    <ellipse cx="318" cy="440" rx="200" ry="9"/><ellipse cx="90" cy="440" rx="74" ry="6"/><ellipse cx="566" cy="440" rx="64" ry="6"/><ellipse cx="632" cy="440" rx="46" ry="6"/>
   </g>
 
   <!-- Baum -->
   <g data-part="baum">
-    <path d="M638 438 L642 340 L648 340 L652 438 Z" fill="url(#hs-trunk)"/>
-    <path d="M644 372 L624 350 M646 360 L664 342" stroke="#222" stroke-width="4" stroke-linecap="round"/>
-    {leaves.map(([x, y, r]) => <circle cx={x} cy={y} r={r} fill="url(#hs-leaf)"/>)}
-    <path d="M614 336 C632 358 668 356 686 330 C682 350 662 368 640 368 C624 368 614 354 614 336 Z" fill="#4a4a4a" opacity=".25"/>
+    <path d="M634 438 C636 410 637 380 636 352 L644 352 C643 380 646 410 650 438 Z" fill="url(#hs-trunk)"/>
+    <path d="M638 372 C628 360 620 350 612 336 M640 362 C650 348 660 338 668 326 M640 350 C640 336 642 322 640 300" stroke="#2a2a2a" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+    {base.map(([x, y, r]) => <circle cx={x.toFixed(1)} cy={y.toFixed(1)} r={r.toFixed(1)} fill="#6a6a6a"/>)}
+    {crown.map(([x, y, r, k]) => <circle cx={x.toFixed(1)} cy={y.toFixed(1)} r={r.toFixed(1)} fill={leafCol[k]}/>)}
+    <path d="M626 330 C630 342 636 352 640 360" stroke="#2a2a2a" stroke-width="2" stroke-linecap="round" fill="none" opacity=".8"/>
   </g>
 
   <!-- Haus -->
@@ -156,11 +167,15 @@ const leaves = [[644, 300, 34], [620, 324, 30], [666, 326, 28], [642, 340, 32], 
     <path d="M170 384 C170 408 160 400 154 400" stroke="#111" stroke-width="2.6" fill="none" stroke-linecap="round"/>
     <path d="M24 422 V405 Q24 395 33 392 L50 387 Q62 371 80 369 H112 Q124 369 133 378 L142 388 L149 390 Q156 392 156 402 V422 Q156 426 152 426 H28 Q24 426 24 422 Z" fill="url(#hs-car)"/>
     <path d="M30 392 Q60 385 80 372 H112 Q124 372 132 380" stroke="#fff" stroke-opacity=".18" stroke-width="2" fill="none"/>
+    <path d="M46 426 A16 16 0 0 1 78 426 Z M114 426 A16 16 0 0 1 146 426 Z" fill="#050505"/>
+    <path d="M78 420 H114" stroke="#050505" stroke-width="5"/>
+    <path d="M70 369.5 H118" stroke="#666" stroke-width="2" stroke-linecap="round"/>
+    <path d="M128 385 l6 -3 v5 z" fill="#111"/>
     <path d="M58 388 Q67 375 82 374 H100 V388 Z M104 374 H113 Q121 374 127 380 L134 388 H104 Z" fill="url(#hs-carwin)"/>
     <path d="M32 404 H150" stroke="#777" stroke-width="1.2" opacity=".6"/><path d="M100 390 V418" stroke="#000" stroke-opacity=".35" stroke-width="1.2"/><rect x="88" y="395" width="8" height="2" rx="1" fill="#888"/>
-    <rect x="144" y="397" width="12" height="3.5" rx="1.75" fill="#E8A317"/><rect x="24" y="398" width="7" height="3.5" rx="1.75" fill="#8a8a8a"/>
-    <circle cx="62" cy="424" r="13" fill="#0b0b0b"/><circle cx="62" cy="424" r="6.5" fill="#cfcfcf"/><circle cx="62" cy="424" r="2" fill="#E8A317"/>
-    <circle cx="130" cy="424" r="13" fill="#0b0b0b"/><circle cx="130" cy="424" r="6.5" fill="#cfcfcf"/><circle cx="130" cy="424" r="2" fill="#E8A317"/>
+    <path d="M140 396 H156 V400 H143 Z" fill="#E8A317"/><path d="M150 410 H156" stroke="#333" stroke-width="2"/><rect x="24" y="398" width="7" height="3.5" rx="1.75" fill="#8a8a8a"/>
+    <g transform="translate(62 424)"><circle r="13.5" fill="#0b0b0b"/><circle r="8.5" fill="url(#hs-rim)"/><path d="M0 -7.5 L0 7.5 M-7.1 -2.3 L7.1 2.3 M-4.4 6.1 L4.4 -6.1 M7.1 -2.3 L-7.1 2.3 M-4.4 -6.1 L4.4 6.1" stroke="#555" stroke-width="1.6"/><circle r="2.4" fill="#E8A317"/></g>
+    <g transform="translate(130 424)"><circle r="13.5" fill="#0b0b0b"/><circle r="8.5" fill="url(#hs-rim)"/><path d="M0 -7.5 L0 7.5 M-7.1 -2.3 L7.1 2.3 M-4.4 6.1 L4.4 -6.1 M7.1 -2.3 L-7.1 2.3 M-4.4 -6.1 L4.4 6.1" stroke="#555" stroke-width="1.6"/><circle r="2.4" fill="#E8A317"/></g>
   </g>
   <!-- Sonnenlicht: feine Strahlen und wandernder Glanz auf allen Modulen -->
   <clipPath id="hs-pvclip">{panels.map((p) => <polygon points={p}/>)}</clipPath>
@@ -168,7 +183,8 @@ const leaves = [[644, 300, 34], [620, 324, 30], [666, 326, 28], [642, 340, 32], 
     <rect x="140" y="140" width="400" height="125" fill="url(#hs-warm)"/>
     <rect class="sheen" x="60" y="120" width="170" height="170" fill="url(#hs-sheen)" transform="skewX(-28)"/>
   </g>
-  <g class="rays" filter="url(#hs-rayblur)">{[[262, 138], [330, 138], [398, 138], [462, 138], [486, 168], [508, 214], [526, 252]].map(([x, y], i) => <polygon style={`animation-delay:${(-i * 0.4).toFixed(2)}s`} points={ray(x, y)} fill="url(#hs-ray)"/>)}</g>
+  <defs>{rayEnds.map(([x, y], i) => <linearGradient id={`hs-ray${i}`} gradientUnits="userSpaceOnUse" x1="600" y1="92" x2={x} y2={y}><stop offset="0" stop-color="#F3B93A" stop-opacity=".85"/><stop offset=".45" stop-color="#F3B93A" stop-opacity=".45"/><stop offset=".8" stop-color="#F3B93A" stop-opacity=".12"/><stop offset="1" stop-color="#F3B93A" stop-opacity="0"/></linearGradient>)}</defs>
+  <g class="rays" filter="url(#hs-rayblur)">{rayEnds.map(([x, y], i) => <polygon style={`animation-delay:${(-i * 0.4).toFixed(2)}s`} points={ray(x, y)} fill={`url(#hs-ray${i})`}/>)}</g>
   <!-- Energiefluss -->
   <g fill="none" stroke="#E8A317" stroke-opacity=".28" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M480 268 V342 H452 V356"/><path d="M474 420 H522"/><path d="M186 300 H170 V350"/></g>
   <g class="ef" fill="none" stroke="#E8A317" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
