@@ -9,13 +9,7 @@
 }
 .glass{background:var(--glass);backdrop-filter:var(--glass-f);-webkit-backdrop-filter:var(--glass-f);border:var(--glass-b);box-shadow:var(--glass-s)}
 
-/* Kopfzeile schwebt über dem Einstiegsfoto */
-.hp{margin-top:-88px}
-@media (min-width:701px){
-  .hp{min-height:min(calc(100svh - 80px),968px)}
-  .hp-in{padding-top:calc(88px + clamp(24px,min(4vw,5vh),64px))}
-}
-@media (max-width:700px){.hp{margin-top:-74px}.hp-in{padding-top:calc(74px + 28px)}.hp-txt{min-height:494px}}
+@media (min-width:701px){.hp{min-height:min(calc(100svh - 89px - 80px),880px)}}
 .hp h1{font-weight:600;letter-spacing:-.04em}
 .hp-live{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
 .hp-card .es{background:rgba(255,255,255,.62)!important;backdrop-filter:blur(34px) saturate(1.9)!important;-webkit-backdrop-filter:blur(34px) saturate(1.9)!important;border:1px solid rgba(255,255,255,.75)!important;box-shadow:var(--glass-s)!important;border-radius:var(--r-l)}
@@ -64,4 +58,20 @@
 .trust{gap:8px;font-size:14px}
 .trust li{padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.7);border:1px solid rgba(0,0,0,.06);box-shadow:inset 0 1px 0 #fff}
 .trust .ring{display:none}
-@media (max-width:700px){.hp-bg,.hp::after{height:634px!important}}
+/* 14.12. 15:29 Faktenband als Glasleiste über dem Fotorand */
+.hp-band{background:none!important;border:0!important;position:relative;z-index:6;margin-top:-46px;margin-bottom:8px}
+.hp-band .hp-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:0;min-height:0;border-radius:24px;background:rgba(255,255,255,.82);backdrop-filter:blur(30px) saturate(1.8);-webkit-backdrop-filter:blur(30px) saturate(1.8);border:1px solid rgba(255,255,255,.8);box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(0,0,0,.04),0 24px 50px -24px rgba(0,30,70,.35)}
+.hp-band .hp-facts>div{padding:18px 28px;display:flex;flex-direction:column;gap:2px}
+.hp-band .hp-facts>div+div{border-left:1px solid rgba(0,0,0,.08)}
+.hp-band .hp-facts dt{font-size:13px;color:var(--mut);margin:0;letter-spacing:0}
+.hp-band .hp-facts dd{font-size:clamp(17px,1.4vw,20px);font-weight:600;letter-spacing:-.02em;color:var(--ink)}
+@media (min-width:701px){
+  .hp{min-height:min(calc(100svh - 88px - 52px),920px)}
+  .hp-in{padding-bottom:calc(46px + clamp(22px,min(3.5vw,4.5vh),56px))}
+}
+@media (max-width:700px){
+  .hp-band{margin-top:16px}
+  .hp-band .hp-facts{grid-template-columns:1fr}
+  .hp-band .hp-facts>div{padding:12px 18px;flex-direction:row;justify-content:space-between;align-items:baseline}
+  .hp-band .hp-facts>div+div{border-left:0;border-top:1px solid rgba(0,0,0,.08)}
+}
