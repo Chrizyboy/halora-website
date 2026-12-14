@@ -4,7 +4,6 @@ import PageHero from '../../components/sec/PageHero.astro';
 import QuickCheck from '../../components/QuickCheck.astro';
 import Module from '../../components/sec/Module.astro';
 import Preis from '../../components/sec/Preis.astro';
-import Foerderung from '../../components/sec/Foerderung.astro';
 import Faq from '../../components/sec/Faq.astro';
 import Cta from '../../components/sec/Cta.astro';
 import Sticky from '../../components/sec/Sticky.astro';
@@ -71,8 +70,6 @@ const faq = [
     cta={{ href: '/offerte/?leistung=waermepumpe', t: 'Fixpreis-Offerte anfragen' }}
     cta2={{ href: '/foerderung/', t: 'Förderung ansehen' }}
   />
-
-  <Foerderung title="Förderung für Ihren Heizungsersatz." lead="Kanton und Gemeinde zahlen mit. Das Gesuch reichen wir vor Baubeginn ein." massnahme="wp" />
   <Faq items={faq} title="Fragen zur<br />Wärmepumpe." />
   <Cta title="Raus aus Öl und Gas.<br />Wir zeigen Ihnen, wie." lead="Wir schauen Heizung und Haus an und rechnen ehrlich." href="/offerte/?leistung=waermepumpe" />
   <Sticky href="/offerte/?leistung=waermepumpe" />

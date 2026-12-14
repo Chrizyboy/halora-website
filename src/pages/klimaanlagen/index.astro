@@ -4,7 +4,6 @@ import PageHero from '../../components/sec/PageHero.astro';
 import QuickCheck from '../../components/QuickCheck.astro';
 import Module from '../../components/sec/Module.astro';
 import Preis from '../../components/sec/Preis.astro';
-import Steps from '../../components/sec/Steps.astro';
 import Faq from '../../components/sec/Faq.astro';
 import Cta from '../../components/sec/Cta.astro';
 import Sticky from '../../components/sec/Sticky.astro';
@@ -51,14 +50,6 @@ const faq = [
     note="Richtwerte Stand Dezember 2026. Leitungswege und Kernbohrungen beeinflussen den Preis."
     cta={{ href: '/offerte/?leistung=klimaanlage', t: 'Fixpreis-Offerte anfragen' }}
   />
-
-  <Steps items={[
-    { t: 'Beratung', d: 'Räume und Leitungswege vor Ort.' },
-    { t: 'Fixpreis-Offerte', d: 'Gerät, Montage und Bewilligung.' },
-    { t: 'Bewilligung', d: 'Gesuch und Lärmnachweis übernehmen wir.' },
-    { t: 'Montage', d: 'Meist ein Tag pro Gerät.' },
-    { t: 'Übergabe', d: 'Einführung und auf Wunsch Wartung.' },
-  ]} />
   <Faq items={faq} title="Fragen zur<br />Klimaanlage." />
   <Cta title="Der nächste Sommer<br />kommt bestimmt." lead="Jetzt planen, damit die Bewilligung rechtzeitig da ist." href="/offerte/?leistung=klimaanlage" />
   <Sticky href="/offerte/?leistung=klimaanlage" />

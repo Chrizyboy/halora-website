@@ -4,8 +4,6 @@ import Team from '../components/Team.astro';
 import Icon from '../components/Icon.astro';
 import HouseScene from '../components/HouseScene.astro';
 import HeroCheck from '../components/HeroCheck.astro';
-import SystemFlow from '../components/SystemFlow.astro';
-import Steps from '../components/sec/Steps.astro';
 import Faq from '../components/sec/Faq.astro';
 import Cta from '../components/sec/Cta.astro';
 import Sticky from '../components/sec/Sticky.astro';
@@ -24,26 +22,10 @@ const lst = [
   { slug: 'dachsanierung', n: 'Dachsanierung', d: 'Dicht und gedämmt für die nächsten Jahrzehnte.', tags: ['Steildach', 'Flachdach', 'Dämmung'], cta: 'Dach planen', icon: 'dach' },
   { slug: 'klimaanlagen', n: 'Klimaanlagen', d: 'Leise Kühlung für Wohnung und Büro.', tags: ['Split-Geräte', 'Wohnen', 'Gewerbe'], cta: 'Klimaanlage planen', icon: 'klima' },
 ];
-const warum = [
-  { t: 'Ein fester Ansprechpartner', d: 'Vom ersten Besuch bis zur Abnahme dieselbe Person.' },
-  { t: 'Fixpreis, bevor Sie entscheiden', d: 'Leistung, Preis und Förderung stehen schriftlich fest.' },
-  { t: 'Ein Vertragspartner', d: 'Wir koordinieren alle Gewerke, auch die unserer Partner.' },
-  { t: 'Auch danach da', d: 'Service und Wartung aus Muri, mit festen Preisen.' },
-];
-const kunden = [
-  { i: 'haus', t: 'Einfamilienhäuser', k: 'efh', d: 'Strom, Heizung, Dach.' },
-  { i: 'mfh', t: 'Mehrfamilienhäuser und STWEG', k: 'mfh', d: 'ZEV, Laden, Heizungsersatz.' },
-  { i: 'gewerbe', t: 'Gewerbe und Industrie', k: 'gewerbe', d: 'Energiekosten planbar machen.' },
-  { i: 'hof', t: 'Landwirtschaft', k: 'landwirtschaft', d: 'Grosse Dächer nutzen.' },
-  { i: 'gemeinde', t: 'Gemeinden und Verwaltungen', k: 'gemeinde', d: 'Öffentliche Bauten sanieren.' },
-];
 const faq = [
   { q: 'Was kostet die Erstberatung?', a: 'Nichts. Wir schauen das Gebäude an und besprechen, was sinnvoll ist. Danach erhalten Sie eine Offerte zum Fixpreis.' },
-  { q: 'Was ist der Unterschied zwischen Schätzung und Fixpreis-Offerte?', a: 'Der Rechner gibt eine erste Orientierung aus öffentlichen Daten. Die Offerte nach der Besichtigung ist verbindlich.' },
   { q: 'Braucht es für eine Solaranlage eine Baubewilligung?', a: 'Meist genügt eine Meldung an die Gemeinde. Bei Schutzobjekten oder in Kernzonen braucht es eine Bewilligung. Beides übernehmen wir.' },
   { q: 'Welche Förderbeiträge gibt es?', a: 'Für Solaranlagen die Einmalvergütung des Bundes, für Heizung und Dämmung Beiträge von Kanton und Gemeinde. Wir reichen die Gesuche ein.' },
-  { q: 'Funktioniert eine Wärmepumpe auch in einem älteren Haus?', a: 'Meistens ja. Entscheidend sind Wärmebedarf und Vorlauftemperatur. Das prüfen wir bei der Erstberatung.' },
-  { q: 'Lohnt sich ein Batteriespeicher?', a: 'Mit einem Speicher nutzen Sie den Sonnenstrom auch am Abend. Wir rechnen beide Varianten offen gegeneinander.' },
   { q: 'Welche Gewährleistung habe ich auf meine Anlage?', a: 'Nach Obligationenrecht fünf Jahre ab Abnahme. Mängel melden Sie innert 60 Tagen, nachdem Sie sie entdeckt haben. Herstellergarantien stehen in der Offerte.' },
   { q: 'Wie schnell melden Sie sich?', a: 'Innert eines Arbeitstags. Wir vereinbaren dann einen Termin für die kostenlose Erstberatung bei Ihnen vor Ort.' },
 ];
@@ -97,18 +79,6 @@ const faq = [
     </div>
   </section>
 
-  <!-- SYSTEM -->
-  <section class="dark sys">
-    <div class="wrap">
-      <div class="sec-h reveal">
-        <p class="kicker">Das vernetzte Halora-Energiesystem</p>
-        <h2>Ein Haus.<br />Ein Energiesystem.</h2>
-        <p class="lead">Ein Energiemanager hält den Sonnenstrom im eigenen Haus.</p>
-      </div>
-      <SystemFlow />
-    </div>
-  </section>
-
   <!-- VERTRAUEN + TEAM -->
   <section class="tr">
     <div class="wrap">
@@ -116,22 +86,7 @@ const faq = [
         <h2>Sie sollen wissen, wem Sie Ihr Zuhause anvertrauen.</h2>
         <p class="lead">Sie sprechen direkt mit den Menschen, die Ihr Projekt planen.</p>
       </div>
-      <ul class="tr-list">
-        {warum.map((w, i) => <li class="reveal"><span class="ring"></span><h3>{w.t}</h3><p>{w.d}</p></li>)}
-      </ul>
       <Team />
-    </div>
-  </section>
-
-  <Steps />
-
-  <!-- KUNDEN -->
-  <section class="kun">
-    <div class="wrap">
-      <h2 class="reveal">Für jedes Gebäude die passende Energielösung.</h2>
-      <ul class="kun-list">
-        {kunden.map((k) => <li class="reveal"><a href={`/offerte/?kunde=${k.k}`}><Icon name={k.i} size={40} /><span class="kun-t">{k.t}<small>{k.d}</small></span><Icon name="pfeil" size={20} /></a></li>)}
-      </ul>
     </div>
   </section>
 

@@ -6,7 +6,6 @@ import SolarCheck from '../../components/SolarCheck.astro';
 import Module from '../../components/sec/Module.astro';
 import Preis from '../../components/sec/Preis.astro';
 import SystemFlow from '../../components/SystemFlow.astro';
-import Foerderung from '../../components/sec/Foerderung.astro';
 import Faq from '../../components/sec/Faq.astro';
 import Cta from '../../components/sec/Cta.astro';
 import Sticky from '../../components/sec/Sticky.astro';
@@ -61,8 +60,6 @@ const faq = [
       <SystemFlow />
     </div>
   </section>
-
-  <Foerderung title="Förderung für Ihre Solaranlage." lead="Der Bund zahlt eine Einmalvergütung. Das Gesuch reichen wir ein." massnahme="pv" />
   <Faq items={faq} title="Fragen zur<br />Solaranlage." />
   <Cta title="Wie viel Sonne hat<br />Ihr Dach?" lead="Wir schauen Dach und Zähler an und rechnen ehrlich." href="/offerte/?leistung=photovoltaik" />
   <Sticky href="/offerte/?leistung=photovoltaik" />

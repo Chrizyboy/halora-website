@@ -4,7 +4,6 @@ import PageHero from '../../components/sec/PageHero.astro';
 import QuickCheck from '../../components/QuickCheck.astro';
 import Module from '../../components/sec/Module.astro';
 import Preis from '../../components/sec/Preis.astro';
-import Foerderung from '../../components/sec/Foerderung.astro';
 import Faq from '../../components/sec/Faq.astro';
 import Cta from '../../components/sec/Cta.astro';
 import Sticky from '../../components/sec/Sticky.astro';
@@ -54,8 +53,6 @@ const faq = [
     cta={{ href: '/offerte/?leistung=dachsanierung', t: 'Fixpreis-Offerte anfragen' }}
     cta2={{ href: '/photovoltaik/', t: 'Mit Solaranlage kombinieren' }}
   />
-
-  <Foerderung title="Förderung für die Dämmung." lead="Für die Dämmung zahlt der Kanton mit. Das Gesuch reichen wir vor Baubeginn ein." massnahme="dach" />
   <Faq items={faq} title="Fragen zur<br />Dachsanierung." />
   <Cta title="Ist Ihr Dach fit für<br />die nächsten Jahrzehnte?" lead="Wir prüfen vor Ort, was nötig ist und was nicht." href="/offerte/?leistung=dachsanierung" btn="Kostenlose Dachprüfung anfragen" />
   <Sticky href="/offerte/?leistung=dachsanierung" label="Kostenlose Dachprüfung anfragen" />
