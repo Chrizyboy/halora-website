@@ -9,4 +9,4 @@ Alle Fotos von Pexels (https://www.pexels.com/de-de/lizenz/): kostenlose gewerbl
 | public/img/stock/dach-* | https://www.pexels.com/de-de/foto/31771166/ |
 | public/img/stock/klima-* | https://www.pexels.com/de-de/foto/41253546/ |
 | public/img/stock/hero-* | https://www.pexels.com/de-de/foto/16427010/ |
-- img/muri-buero-*.webp: Luftbild SWISSIMAGE © swisstopo (Geodaten des Bundes, freie Nutzung mit Quellenangabe)
+- img/muri-weit-*.webp: Luftbild SWISSIMAGE © swisstopo (Geodaten des Bundes, freie Nutzung mit Quellenangabe)

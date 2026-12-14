@@ -682,24 +682,35 @@
 .hp-card .es{background:rgba(255,255,255,.96);backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5);border:1px solid rgba(255,255,255,.7);box-shadow:0 40px 90px -30px rgba(0,15,45,.55)}
 .hp{overflow:visible}.hp-bg{overflow:hidden}.hp-card{position:relative;z-index:5}
 
-/* 14.12. 15:05 persönlich + lokal: Büro in Muri, Gesichter im Abschluss */
-.lk{padding-top:0}
-.lk-in{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(32px,5vw,80px);align-items:center}
-.lk-map{position:relative;margin:0;border-radius:var(--r);overflow:hidden;background:var(--soft)}
-.lk-map img{display:block;width:100%;height:auto}
-.lk-map figcaption{position:absolute;right:10px;bottom:8px;font-size:12px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
-.lk-pin{position:absolute;transform:translate(-50%,-50%);font-size:13px;font-weight:500;white-space:nowrap}
-.lk-pin-k{color:#fff;background:rgba(17,17,17,.55);backdrop-filter:blur(4px);padding:4px 10px;border-radius:999px}
-.lk-pin-b{display:flex;align-items:center;gap:8px;background:#fff;color:#111;padding:6px 12px 6px 8px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.25);transform:translate(-14px,-50%)}
-.lk-pin-b i{width:14px;height:14px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 0 rgba(232,163,23,.6);animation:lkp 2.2s infinite}
-@keyframes lkp{70%{box-shadow:0 0 0 12px rgba(232,163,23,0)}100%{box-shadow:0 0 0 0 rgba(232,163,23,0)}}
-.lk-txt h2{margin-bottom:20px}
-.lk-txt .lead{margin-bottom:28px}
-.lk-links{display:flex;align-items:center;gap:24px;margin-top:28px}
-.lk-k{color:var(--ink);font-weight:500}
-.lk-orte{margin:28px 0 0;padding-top:20px;border-top:1px solid var(--line);color:var(--mut);font-size:15px;max-width:52ch}
-@media (max-width:900px){.lk-in{grid-template-columns:1fr}}
-.cta-faces{list-style:none;margin:0 0 36px;padding:0;display:flex}
-.cta-faces li{width:80px;height:80px;border-radius:50%;overflow:hidden;border:3px solid #111;margin-left:-14px;background:#333}
-.cta-faces li:first-child{margin-left:0}
+/* 14.12. 15:09 Muri-Block: Luftbild über die ganze Breite, Karte darauf */
+.lk{position:relative;padding:0;margin-top:clamp(24px,4vw,56px)}
+.lk-map{position:relative;margin:0;aspect-ratio:2400/1065;overflow:hidden;background:#3c4a3a}
+.lk-map img{position:absolute;inset:0;width:100%;height:100%;display:block;filter:saturate(.8) contrast(1.05)}
+.lk-map::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,10,10,.42),rgba(10,10,10,.08) 45%,rgba(10,10,10,0) 70%,rgba(10,10,10,.18));pointer-events:none}
+.lk-map figcaption{position:absolute;right:14px;bottom:10px;z-index:2;font-size:12px;color:rgba(255,255,255,.85)}
+.lk-k,.lk-b{position:absolute;z-index:2}
+.lk-k{display:flex;align-items:center;gap:8px;transform:translate(-5px,-50%);color:#fff;font-size:13px;font-weight:500;letter-spacing:.01em;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.lk-k i{width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.3)}
+.lk-b{display:flex;align-items:center;gap:12px;transform:translate(-11px,-50%)}
+.lk-b>i{flex:none;width:22px;height:22px;border-radius:50%;background:var(--gold);border:3px solid #fff;box-shadow:0 0 0 0 rgba(232,163,23,.7),0 4px 14px rgba(0,0,0,.4);animation:lkp 2.4s infinite}
+@keyframes lkp{0%{box-shadow:0 0 0 0 rgba(232,163,23,.7),0 4px 14px rgba(0,0,0,.4)}70%,100%{box-shadow:0 0 0 22px rgba(232,163,23,0),0 4px 14px rgba(0,0,0,.4)}}
+.lk-b>span{background:#fff;color:var(--mut);border-radius:12px;padding:9px 14px;font-size:13px;line-height:1.35;box-shadow:0 12px 30px -8px rgba(0,0,0,.45)}
+.lk-b b{display:block;color:var(--ink);font-weight:600;font-size:14px}
+.lk-wrap{position:absolute;inset:0;display:flex;align-items:center;pointer-events:none}
+.lk-card{pointer-events:auto;background:#fff;border-radius:24px;padding:clamp(26px,2.6vw,38px);width:min(400px,100%);box-shadow:0 40px 80px -30px rgba(0,0,0,.55)}
+.lk-card h2{font-size:clamp(30px,3vw,42px);margin-bottom:12px}
+.lk-card>p{margin:0 0 20px;color:var(--ink2)}
+.lk-card address{font-style:normal;font-weight:500;line-height:1.5;padding-bottom:16px;margin-bottom:4px}
+.lk-links{display:flex;align-items:center;gap:22px;margin-top:22px}
+.lk-kontakt{color:var(--ink);font-weight:500}
+@media (max-width:1150px){
+  .lk-wrap{position:static;display:block;margin-top:-64px;position:relative;z-index:3}
+  .lk-card{width:auto;max-width:520px}
+  .lk-map{aspect-ratio:auto;height:clamp(300px,52vw,480px)}
+  .lk-map img{object-fit:cover;object-position:59.5% 50.5%}
+  .lk-k{display:none}
+  .lk-b{flex-direction:column-reverse;gap:10px;transform:translate(-50%,calc(-100% + 11px));text-align:center}
+}
+.cta-faces{list-style:none;margin:0 0 40px;padding:0;display:flex;gap:12px}
+.cta-faces li{width:76px;height:76px;border-radius:50%;overflow:hidden;background:#2a2a2a;box-shadow:0 0 0 1px rgba(255,255,255,.14)}
 .cta-faces img{width:100%;height:100%;object-fit:cover;object-position:50% 0;display:block;transform:scale(1.45);transform-origin:50% 8%}
