@@ -90,3 +90,5 @@
 .ow-tile:hover span,.es-opts label:hover span{border-color:var(--gold)}
 .cta-faces img{transform:none!important;object-position:50% 50%!important}
 .cta-glass{background:rgba(255,255,255,.88)}
+.cta-faces{gap:14px!important;margin-bottom:32px!important}
+.cta-faces li{width:72px;height:72px;margin-left:0!important;box-shadow:0 0 0 3px #fff,0 8px 20px -8px rgba(0,0,0,.3)}
