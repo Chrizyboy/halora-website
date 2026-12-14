@@ -77,6 +77,8 @@ const leaves = [[644, 300, 34], [620, 324, 30], [666, 326, 28], [642, 340, 32], 
     <linearGradient id="hs-pave" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bdbdbd"/><stop offset="1" stop-color="#a9a9a9"/></linearGradient>
     <linearGradient id="hs-gutter" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a9a9a"/><stop offset=".5" stop-color="#d8d8d8"/><stop offset="1" stop-color="#7a7a7a"/></linearGradient>
     <linearGradient id="hs-pipe" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a7a7a"/><stop offset=".5" stop-color="#d8d8d8"/><stop offset="1" stop-color="#8a8a8a"/></linearGradient>
+    <linearGradient id="hs-side" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f0f0f0"/></linearGradient>
+    <linearGradient id="hs-hip" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a5a5a"/><stop offset="1" stop-color="#2e2e2e"/></linearGradient>
     <filter id="hs-blur" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
     <filter id="hs-soft" x="-10%" y="-10%" width="120%" height="140%"><feDropShadow dx="-3" dy="5" stdDeviation="4" flood-color="#111" flood-opacity=".16"/></filter>
   </defs>
@@ -101,7 +103,7 @@ const leaves = [[644, 300, 34], [620, 324, 30], [666, 326, 28], [642, 340, 32], 
 
   <!-- Schatten am Boden -->
   <g fill="#111" opacity=".22" filter="url(#hs-blur)">
-    <ellipse cx="318" cy="440" rx="200" ry="9"/><ellipse cx="90" cy="440" rx="74" ry="6"/><ellipse cx="566" cy="440" rx="64" ry="6"/><ellipse cx="632" cy="440" rx="46" ry="6"/>
+    <ellipse cx="340" cy="440" rx="230" ry="10"/><ellipse cx="90" cy="440" rx="74" ry="6"/><ellipse cx="566" cy="440" rx="64" ry="6"/><ellipse cx="632" cy="440" rx="46" ry="6"/>
   </g>
 
   <!-- Baum -->
@@ -123,6 +125,21 @@ const leaves = [[644, 300, 34], [620, 324, 30], [666, 326, 28], [642, 340, 32], 
     <rect x="186" y="420" width="308" height="16" fill="#cfcfcf"/>
     <rect x="186" y="420" width="308" height="3" fill="#111"/>
     <rect x="186" y="423" width="308" height="13" fill="#fff" filter="url(#hs-plaster)"/>
+  </g>
+  <!-- Seitenansicht: Giebelseite und Dachfläche in Perspektive -->
+  <g data-part="seite">
+    <polygon points="494,262 548,235 548,409 494,436" fill="url(#hs-side)"/>
+    <polygon points="494,262 548,235 548,409 494,436" fill="#fff" filter="url(#hs-plaster)"/>
+    <polygon points="494,420 548,393 548,409 494,436" fill="#bdbdbd"/>
+    <path d="M494 262 V436" stroke="#000" stroke-opacity=".12" stroke-width="1.5"/>
+    <polygon points="506,300 530,288 530,330 506,342" fill="url(#hs-sky)"/><polygon points="506,300 530,288 530,293 506,305" fill="#000" opacity=".2"/>
+    <polygon points="504,343 532,329 532,332 504,346" fill="#d0d0d0"/>
+  </g>
+  <g data-part="dachseite">
+    <polygon points="470,140 524,113 586,232 532,262" fill="url(#hs-hip)"/>
+    <g stroke="#000" stroke-opacity=".3" stroke-width="1">{[0.15, 0.3, 0.45, 0.6, 0.75, 0.9].map((t) => <path d={`M${(470 + 62 * t).toFixed(1)} ${(140 + 122 * t).toFixed(1)}L${(524 + 62 * t).toFixed(1)} ${(113 + 119 * t).toFixed(1)}`} />)}</g>
+    <polygon points="470,140 524,113 528,117 476,144" fill="#555"/>
+    <polygon points="532,262 586,232 592,236 538,266" fill="#0b0b0b"/>
   </g>
   <g data-part="dach">
     <polygon points={roof} fill="url(#hs-roof)"/>
