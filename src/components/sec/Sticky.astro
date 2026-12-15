@@ -10,7 +10,10 @@ const { href = '/offerte/', label = 'Kostenlose Beratung anfragen' } = Astro.pro
   let pastHero = false, atEnd = false;
   const upd = () => st.classList.toggle('on', pastHero && !atEnd && !document.querySelector('.hd.m-open'));
   new IntersectionObserver(([e]) => { pastHero = !e.isIntersecting; upd(); }).observe(hero);
-  new IntersectionObserver(([e]) => { atEnd = e.isIntersecting; upd(); }, { rootMargin: '0px 0px 200px 0px' }).observe(end);
+  const ends = [end, document.querySelector('.ft-bot')].filter(Boolean) as HTMLElement[];
+  const vis = new Set<Element>();
+  const io = new IntersectionObserver((es) => { es.forEach((e) => e.isIntersecting ? vis.add(e.target) : vis.delete(e.target)); atEnd = vis.size > 0; upd(); }, { rootMargin: '0px 0px 120px 0px' });
+  ends.forEach((el) => io.observe(el));
   document.addEventListener('focusin', (e) => { if ((e.target as HTMLElement).matches('input,select,textarea')) st.classList.remove('on'); });
   document.addEventListener('focusout', upd);
 </script>
