@@ -45,14 +45,14 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
         <p class="kicker">Kostenlose Erstberatung</p>
         <h1>Erzählen Sie uns<br />von Ihrem Projekt.</h1>
         <div class="ow-prog" aria-hidden="true"><i></i></div>
-        <p class="ow-step" aria-live="polite">Schritt <b data-n>1</b> von 5</p>
+        <p class="ow-step" aria-live="polite">Frage <b data-n>1</b> von <b data-t>8</b></p>
 
         <form class="ow-form" data-ow novalidate>
           <div class="lf-hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off" /></label></div>
           <input type="hidden" name="quelle" value="offert-assistent" />
           <input type="hidden" name="details" />
 
-          <fieldset class="ow-p" data-p="1">
+          <fieldset class="ow-p" data-k="leistung">
             <legend>Was planen Sie?</legend>
             <p class="ow-h">Mehrfachauswahl möglich.</p>
             <div class="ow-tiles">
@@ -60,29 +60,35 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
             </div>
           </fieldset>
 
-          <fieldset class="ow-p" data-p="2" hidden>
+          <fieldset class="ow-p" data-k="kunde" data-auto hidden>
             <legend>Um welches Gebäude geht es?</legend>
             <div class="ow-tiles sm">
               {kunden.map((k) => <label class="ow-tile"><input type="radio" name="kunde" value={k.v} /><span><img class="ow-img" src={`/img/stock/${k.img}-420.webp`} alt="" width="420" height="315" loading="lazy" decoding="async" /><b>{k.t}</b></span></label>)}
             </div>
+          </fieldset>
+
+          <fieldset class="ow-p ow-q" data-k="eigentum" data-auto hidden>
+            <legend>Sind Sie Eigentümerin oder Eigentümer?</legend>
+            <div class="ow-tiles txt">{['Ja', 'Nein', 'Wir planen den Kauf'].map((o) => <label class="ow-tile"><input type="radio" name="eigentum" value={o} /><span><b>{o}</b></span></label>)}</div>
+          </fieldset>
+
+          {Object.entries(det).flatMap(([k, fs]) => fs.map((q) => (
+            <fieldset class="ow-p ow-q" data-k={q.n} data-for={k} data-auto={q.n === 'pv_extra' ? undefined : ''} hidden>
+              <p class="ow-dt">{titel[k]}</p>
+              <legend>{q.l}</legend>
+              {q.n === 'pv_extra' && <p class="ow-h">Mehrfachauswahl möglich.</p>}
+              <div class="ow-tiles txt">{q.o.map((o) => <label class="ow-tile"><input type={q.n === 'pv_extra' ? 'checkbox' : 'radio'} name={q.n} value={o} /><span><b>{o}</b></span></label>)}</div>
+            </fieldset>
+          )))}
+
+          <fieldset class="ow-p" data-k="adresse" hidden>
+            <legend>Wo steht das Gebäude?</legend>
+            <div class="ow-dach" data-dach hidden></div>
             <label class="f"><span>Strasse und Nummer</span><input name="adresse" autocomplete="street-address" /></label>
             <div class="lf-g"><label class="f"><span>PLZ</span><input name="plz" inputmode="numeric" maxlength="4" autocomplete="postal-code" /></label><label class="f"><span>Ort</span><input name="ort" autocomplete="address-level2" /></label></div>
-            <fieldset class="ow-sub"><legend>Sind Sie Eigentümerin oder Eigentümer?</legend><div class="hc-opts">{['Ja', 'Nein', 'Wir planen den Kauf'].map((o) => <label><input type="radio" name="eigentum" value={o} /><span>{o}</span></label>)}</div></fieldset>
           </fieldset>
 
-          <fieldset class="ow-p" data-p="3" hidden>
-            <legend>Ein paar Details</legend>
-            <p class="ow-h">Damit wir uns gut vorbereiten können. Alles optional.</p>
-            {Object.entries(det).map(([k, fs]) => (
-              <div class="ow-det" data-for={k} hidden>
-                <p class="ow-dt">{titel[k]}</p>
-                {fs.map((f) => <fieldset class="ow-sub"><legend>{f.l}</legend><div class="hc-opts">{f.o.map((o) => <label><input type={f.n === 'pv_extra' ? 'checkbox' : 'radio'} name={f.n} value={o} /><span>{o}</span></label>)}</div></fieldset>)}
-              </div>
-            ))}
-            <div class="ow-dach" data-dach hidden></div>
-          </fieldset>
-
-          <fieldset class="ow-p" data-p="4" hidden>
+          <fieldset class="ow-p" data-k="fotos" hidden>
             <legend>Fotos hochladen</legend>
             <p class="ow-h">Optional, aber sehr hilfreich: So können wir Ihnen schon vor dem Termin mehr sagen.</p>
             <ul class="ow-tips"><li>Dach oder Hausansicht</li><li>Elektroverteiler und Zähler</li><li>Heizung oder Heizraum</li><li>Stelle für Aussengerät</li></ul>
@@ -90,7 +96,7 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
             <ul class="ow-thumbs" data-thumbs></ul>
           </fieldset>
 
-          <fieldset class="ow-p" data-p="5" hidden>
+          <fieldset class="ow-p" data-k="kontakt" hidden>
             <legend>Wie erreichen wir Sie?</legend>
             <div class="lf-g">
               <label class="f"><span>Name *</span><input name="name" autocomplete="name" required /></label>
@@ -138,19 +144,20 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
 
 <script>
   const f = document.querySelector('[data-ow]') as HTMLFormElement;
-  const ps = [...f.querySelectorAll<HTMLElement>('.ow-p')];
+  const alle = [...f.querySelectorAll<HTMLElement>('.ow-p')];
+  const tEl = document.querySelector('[data-t]') as HTMLElement;
   const back = f.querySelector('[data-back]') as HTMLButtonElement, next = f.querySelector('[data-next]') as HTMLButtonElement, send = f.querySelector('[data-send]') as HTMLButtonElement;
   const msg = f.querySelector('.lf-msg') as HTMLElement, nEl = document.querySelector('[data-n]') as HTMLElement, bar = document.querySelector('.ow-prog i') as HTMLElement;
   const sum = document.querySelector('[data-sum]') as HTMLElement;
   const KEY = 'halora-offerte';
-  let step = 1; const files: File[] = [];
+  let step = 0; const files: File[] = [];
 
   // Vorbelegung aus URL, Dach-Check und gespeichertem Fortschritt
   const q = new URLSearchParams(location.search);
   const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
   const setVal = (name: string, v: string) => f.querySelectorAll<HTMLInputElement>(`[name="${name}"]`).forEach((el) => { if (el.type === 'checkbox' || el.type === 'radio') { if (el.value === v) el.checked = true; } else if (!el.value) el.value = v; });
   Object.entries(saved).forEach(([k, v]) => (Array.isArray(v) ? v : [v]).forEach((x) => setVal(k, String(x))));
-  q.forEach((v, k) => setVal(k, v));
+  q.forEach((v, k) => k !== 'adresse' && setVal(k, v));
   // Übergabe aus dem Solarrechner: interest=pv,speicher,wp … → Leistungen ankreuzen
   const IM: Record<string, string> = { pv: 'photovoltaik', speicher: 'photovoltaik', ladestation: 'photovoltaik', wp: 'waermepumpe', klima: 'klimaanlage', dach: 'dachsanierung', service: 'service' };
   (q.get('interest') || '').split(',').forEach((i) => IM[i] && setVal('leistung', IM[i]));
@@ -168,29 +175,37 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
   const save = () => localStorage.setItem(KEY, JSON.stringify(data()));
   const sel = () => [...f.querySelectorAll<HTMLInputElement>('[name=leistung]:checked')].map((i) => i.value);
 
+  // Eine Frage pro Bildschirm; Detailfragen nur für die gewählten Leistungen
+  const ps = () => alle.filter((p) => !p.dataset.for || sel().includes(p.dataset.for));
+  const cur = () => ps()[step];
   const show = (n: number) => {
-    step = n;
-    ps.forEach((p) => (p.hidden = +p.dataset.p! !== n));
-    f.querySelectorAll<HTMLElement>('.ow-det').forEach((d) => (d.hidden = !sel().includes(d.dataset.for!)));
-    back.hidden = n === 1; next.hidden = n === 5; send.hidden = n !== 5;
-    const nx = ['', 'Weiter zum Gebäude', 'Weiter zu den Details', 'Weiter zu den Fotos', 'Weiter zum Kontakt'];
-    next.textContent = n === 4 && !files.length ? 'Ohne Fotos weiter' : nx[n] || 'Weiter';
+    const list = ps(); step = Math.max(0, Math.min(n, list.length - 1)); const p = list[step], k = p.dataset.k;
+    alle.forEach((x) => (x.hidden = x !== p));
+    const last = k === 'kontakt';
+    back.hidden = step === 0; next.hidden = last; send.hidden = !last;
+    const gewaehlt = !!p.querySelector('input:checked');
+    const skip = p.hasAttribute('data-auto') && !gewaehlt;
+    next.textContent = k === 'fotos' ? (files.length ? 'Weiter' : 'Ohne Fotos weiter') : skip ? 'Überspringen' : 'Weiter';
+    next.classList.toggle('btn-gold', !skip); next.classList.toggle('btn-line', skip);
     const onlySvc = sel().length > 0 && sel().every((v) => v === 'service');
     (document.querySelector('[data-card-std]') as HTMLElement).hidden = onlySvc; (document.querySelector('[data-card-svc]') as HTMLElement).hidden = !onlySvc;
     (f.querySelector('[data-who]') as HTMLElement).textContent = onlySvc ? 'Wir melden uns innert eines Arbeitstags mit einem Terminvorschlag für den Serviceeinsatz.' : 'Jemand aus unserem Team in Muri ruft Sie innert eines Arbeitstags an oder schreibt Ihnen und vereinbart einen Termin für die kostenlose Erstberatung bei Ihnen vor Ort.';
-    nEl.textContent = String(n); bar.style.width = (n / 5) * 100 + '%';
+    nEl.textContent = String(step + 1); tEl.textContent = String(list.length); bar.style.width = ((step + 1) / list.length) * 100 + '%';
     msg.textContent = ''; msg.className = 'lf-msg';
     const labels = (name: string) => [...f.querySelectorAll<HTMLInputElement>(`[name=${name}]:checked`)].map((i) => i.closest('label')!.textContent!.trim());
     const s = [labels('leistung').join(', '), labels('kunde')[0], [(f.elements.namedItem('plz') as HTMLInputElement).value, (f.elements.namedItem('ort') as HTMLInputElement).value].filter(Boolean).join(' '), files.length ? files.length + ' Foto(s)' : ''].filter(Boolean);
     sum.hidden = !s.length; sum.innerHTML = '<b>Ihre Angaben</b>' + s.map((x) => `<span>${x.replace(/</g, '&lt;')}</span>`).join('');
-    const h = ps[n - 1].querySelector('legend') as HTMLElement; h.tabIndex = -1; if (n > 1) h.focus({ preventScroll: true });
-    window.scrollTo({ top: (document.querySelector('.ow') as HTMLElement).offsetTop - 20, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    const h = p.querySelector('legend') as HTMLElement; h.tabIndex = -1; if (step > 0) h.focus({ preventScroll: true });
+    const top = (document.querySelector('.ow') as HTMLElement).offsetTop - 20; if (scrollY > top) window.scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   };
   next.addEventListener('click', () => {
-    if (step === 1 && !sel().length) { msg.textContent = 'Bitte wählen Sie mindestens eine Leistung.'; msg.classList.add('err'); return; }
+    if (cur().dataset.k === 'leistung' && !sel().length) { msg.textContent = 'Bitte wählen Sie mindestens eine Leistung.'; msg.classList.add('err'); return; }
     save(); show(step + 1);
   });
   back.addEventListener('click', () => show(step - 1));
+  // Einzelauswahl: nach dem Antippen automatisch zur nächsten Frage
+  let auto: number | undefined;
+  f.addEventListener('change', (e) => { const t = e.target as HTMLInputElement; const p = cur(); if (t.type === 'radio' && p.hasAttribute('data-auto') && p.contains(t)) { clearTimeout(auto); auto = window.setTimeout(() => { save(); show(step + 1); }, 280); } else if (p.contains(t)) next.textContent = p.dataset.k === 'fotos' ? next.textContent! : 'Weiter'; });
   f.addEventListener('change', (e) => { save(); if ((e.target as HTMLInputElement).name === 'leistung') { const onlySvc = sel().length > 0 && sel().every((v) => v === 'service'); (document.querySelector('[data-card-std]') as HTMLElement).hidden = onlySvc; (document.querySelector('[data-card-svc]') as HTMLElement).hidden = !onlySvc; } });
 
   // Fotos: verkleinern auf max. 1800 px, als JPEG
@@ -199,7 +214,7 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
     if (!file.type.startsWith('image/') || /heic|heif/i.test(file.type) || file.size < 900_000) return res(file);
     const img = new Image(); img.onload = () => { const s = Math.min(1, 1800 / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = img.width * s; c.height = img.height * s; c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height); c.toBlob((b) => res(b ? new File([b], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file), 'image/jpeg', 0.82); URL.revokeObjectURL(img.src); }; img.onerror = () => res(file); img.src = URL.createObjectURL(file);
   });
-  const render = () => { if (step === 4) next.textContent = files.length ? 'Weiter zum Kontakt' : 'Ohne Fotos weiter'; thumbs.innerHTML = ''; files.forEach((fl, i) => { const li = document.createElement('li'); li.innerHTML = fl.type.startsWith('image/') ? `<img alt="" src="${URL.createObjectURL(fl)}">` : `<span>PDF</span>`; const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Foto entfernen'); b.textContent = '×'; b.onclick = () => { files.splice(i, 1); render(); }; li.append(b); thumbs.append(li); }); };
+  const render = () => { if (cur()?.dataset.k === 'fotos') next.textContent = files.length ? 'Weiter zum Kontakt' : 'Ohne Fotos weiter'; thumbs.innerHTML = ''; files.forEach((fl, i) => { const li = document.createElement('li'); li.innerHTML = fl.type.startsWith('image/') ? `<img alt="" src="${URL.createObjectURL(fl)}">` : `<span>PDF</span>`; const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Foto entfernen'); b.textContent = '×'; b.onclick = () => { files.splice(i, 1); render(); }; li.append(b); thumbs.append(li); }); };
   const add = async (list: FileList | null) => { for (const fl of [...(list || [])].slice(0, 8 - files.length)) files.push(await shrink(fl)); render(); inp.value = ''; };
   inp.addEventListener('change', () => add(inp.files));
   const drop = f.querySelector('.ow-drop') as HTMLElement;
@@ -209,11 +224,11 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
 
   f.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const req = [...ps[4].querySelectorAll<HTMLInputElement>('[required]')];
+    const req = [...(f.querySelector('[data-k=kontakt]') as HTMLElement).querySelectorAll<HTMLInputElement>('[required]')];
     const bad = req.find((r) => !r.checkValidity());
     if (bad) { msg.textContent = 'Bitte Name, E-Mail und Datenschutz ausfüllen.'; msg.className = 'lf-msg err'; bad.focus(); return; }
     const det: string[] = [];
-    f.querySelectorAll<HTMLFieldSetElement>('.ow-sub').forEach((fs) => { if (fs.closest('.ow-det[hidden]')) return; const v = [...fs.querySelectorAll<HTMLInputElement>('input:checked')].map((i) => i.value); if (v.length) det.push(`${fs.querySelector('legend')!.textContent!.trim()}: ${v.join(', ')}`); });
+    ps().filter((fs) => fs.classList.contains('ow-q')).forEach((fs) => { const v = [...fs.querySelectorAll<HTMLInputElement>('input:checked')].map((i) => i.value); if (v.length) det.push(`${fs.dataset.for ? (fs.querySelector('.ow-dt')?.textContent ?? '') + ', ' : ''}${fs.querySelector('legend')!.textContent!.trim()}: ${v.join(', ')}`); });
     const dv = (f.querySelector('[data-dach]') as HTMLElement).dataset.v; if (dv) det.unshift(dv);
     const fd = new FormData(f); fd.delete('fotos_in'); fd.set('details', det.join('\n'));
     files.forEach((fl) => fd.append('fotos', fl));
@@ -226,5 +241,6 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
       window.scrollTo({ top: 0 });
     } catch (err) { msg.textContent = (err as Error).message + ' Sie erreichen uns auch unter info@halora.ch.'; msg.className = 'lf-msg err'; send.disabled = false; send.textContent = 'Anfrage senden'; }
   });
-  show(1);
+  // Leistung schon gewählt (aus Startseite, Leistungsseite oder Rechner): direkt zur nächsten Frage
+  show(q.has('leistung') || q.has('interest') ? 1 : 0);
 </script>

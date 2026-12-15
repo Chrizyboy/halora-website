@@ -831,3 +831,9 @@
 .hs-kpis .tl-kpi+.tl-kpi{border-top:1px solid var(--line)}
 .hs-kpis .tl-kpi dd{margin:0;white-space:nowrap}
 .hs-kpis .tl-kpi dt{font-size:15px}
+/* Offert-Assistent: eine Frage pro Bildschirm, grosse Antwortkacheln */
+.ow-tiles.txt{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+.ow-tiles.txt .ow-tile span{min-height:96px;justify-content:center;padding:22px 44px 22px 22px}
+.ow-tiles.txt .ow-tile b{font-size:17px;font-weight:500}
+.ow-q .ow-dt{margin:0 0 6px;font-size:14px;font-weight:600;color:var(--gold-d)}
+.ow-p:not([hidden]){animation:fadeUp .35s var(--ease-o) both}
