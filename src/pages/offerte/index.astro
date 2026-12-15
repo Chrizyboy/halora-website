@@ -6,6 +6,7 @@ const lst = [
   { v: 'waermepumpe', t: 'Wärmepumpe', img: 'wp' },
   { v: 'klimaanlage', t: 'Klimaanlage', img: 'klima' },
   { v: 'dachsanierung', t: 'Dachsanierung', img: 'dach' },
+  { v: 'ladestation', t: 'Ladestation', img: 'pv-laden' },
   { v: 'service', t: 'Service und Wartung', img: 'service' },
 ];
 const kunden = [
@@ -36,7 +37,7 @@ const det: Record<string, { n: string; l: string; o: string[] }[]> = {
     { n: 'service_art', l: 'Was brauchen Sie?', o: ['Wartung / Abo', 'Störung', 'Reinigung', 'Monitoring'] },
   ],
 };
-const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe: 'Wärmepumpe', dachsanierung: 'Dach', klimaanlage: 'Klimaanlage', service: 'Service' };
+const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe: 'Wärmepumpe', dachsanierung: 'Dach', klimaanlage: 'Klimaanlage', service: 'Service', ladestation: 'Ladestation' };
 ---
 <Base title="Kostenlose Beratung und Offerte anfragen | Halora Energie" description="In fünf kurzen Schritten zur kostenlosen Erstberatung vor Ort und zur Fixpreis-Offerte für Solaranlage, Wärmepumpe, Dach oder Klimaanlage.">
   <section class="ow">

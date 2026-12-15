@@ -843,3 +843,32 @@
 .ow-tiles.txt .ow-tile span::after{top:50%;right:20px;transform:translateY(-50%)}
 .lf-g>:last-child:nth-child(odd){grid-column:1/-1}
 .ow-tiles.txt .ow-tile b{flex:1;text-align:left}
+
+/* Rechner-Assistenten (Wärmepumpe, Ladestation) */
+.wpr-addr{position:relative}
+.wpr-addr .es-list{position:absolute;left:0;right:0;top:100%;z-index:30;list-style:none;margin:4px 0 0;padding:6px;background:#fff;border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.1),0 0 0 1px rgba(0,0,0,.05)}
+.wpr-addr .es-list li{padding:12px 14px;border-radius:10px;cursor:pointer}
+.wpr-addr .es-list li:hover{background:var(--soft)}
+.wpr-alt{margin-top:6px}
+.wpr-alt summary{cursor:pointer;font-weight:500;display:inline-block;border-bottom:1.5px solid var(--gold);margin-bottom:14px}
+.wpr-card{background:#fff;border:1px solid #E8E8E3;border-radius:26px;padding:clamp(22px,3.4vw,40px);box-shadow:0 40px 80px -50px rgba(17,17,17,.25)}
+.wpr-k{margin:0 0 20px;font-size:15px;color:var(--ink)}
+.wpr-k span{color:var(--mut)}
+.wpr-big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0 0 24px;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.wpr-big>div{padding:18px 20px}
+.wpr-big>div+div{border-left:1px solid var(--line)}
+.wpr-big dt{font-size:14px;color:var(--mut);margin-bottom:6px}
+.wpr-big dd{margin:0;font-size:15px;color:var(--mut)}
+.wpr-big b{font:600 clamp(20px,2vw,26px)/1.2 var(--f-h);color:var(--ink);letter-spacing:-.02em}
+.wpr-t{width:100%;border-collapse:collapse;font-size:15px;margin-bottom:16px}
+.wpr-t caption{text-align:left;font-weight:600;margin-bottom:8px}
+.wpr-t th,.wpr-t td{padding:12px 10px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+.wpr-t th:first-child{text-align:left;font-weight:500;padding-left:0}
+.wpr-t thead th{font-size:13px;color:var(--mut);font-weight:500}
+.wpr-t tr.is-on th,.wpr-t tr.is-on td{font-weight:600}
+.wpr-note{font-size:14px;color:var(--mut);margin:0 0 20px}
+.wpr-cta{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin-bottom:18px}
+.wpr-neu{background:none;border:0;padding:2px 0;font:inherit;color:var(--ink);border-bottom:1.5px solid var(--gold);cursor:pointer}
+.wpr-ann summary{cursor:pointer;font-size:14px;color:var(--mut)}
+.wpr-ann ul{font-size:14px;color:var(--ink2);padding-left:18px;margin:10px 0 0;display:grid;gap:6px}
+@media (max-width:700px){.wpr-big{grid-template-columns:1fr}.wpr-big>div+div{border-left:0;border-top:1px solid var(--line)}}

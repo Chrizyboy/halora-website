@@ -10,6 +10,12 @@ export const E = {
   oelRueckbau: [3000, 6000] as [number, number],
   dachM2: [280, 450] as [number, number],
   dachFoerderM2: 40,
+  // Ladestation (Richtwerte, von Chris zu bestätigen)
+  lade: {
+    efhErste: [2800, 4500], weitere: [1800, 2800], grundMfh: [6000, 12000], proPunkt: [2200, 3200],
+    distanzMittel: [600, 1200], distanzWeit: [1500, 3000],
+    kwhPro100: 18, leistung: 11, netzRp: 0.27, solarRp: 0.1, solarAnteil: 0.5, benzinL: 7, benzinPreis: 1.8,
+  },
   klima: { 1: [4000, 5500], 2: [7000, 11000], 3: [10000, 16000], 4: [14000, 22000] } as Record<number, [number, number]>,
 };
 
