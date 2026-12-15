@@ -23,7 +23,7 @@ export interface SolarReportInput {
 }
 
 /** geo.admin-Label „Strasse 7 5630 Ort“ → „Strasse 7, 5630 Ort“ */
-export const formatAddress = (a?: string) => a?.replace(/\s+(\d{4})\s+/, ', $1 ').trim();
+export const formatAddress = (a?: string) => a?.replace(/,?\s+(\d{4})\s+/, ', $1 ').trim();
 
 export function buildSolarReport(p: SolarReportInput): ReportData {
   const { lang: L, range: r } = p;

@@ -881,7 +881,7 @@
 .er-teil h2{font:500 clamp(22px,2vw,28px)/1.2 var(--f-h);letter-spacing:-.02em;margin:0 0 16px}
 .er-sol{display:grid;gap:18px}
 .er-sol .rm__map{height:clamp(280px,46vh,440px);border-radius:18px}
-.er-sol .rm__legend,.er-sol .rm__note{display:none}
+.er-sol .rm__note{display:none}
 .er-kv{margin:0;display:grid}
 .er-kv>div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:11px 0;border-bottom:1px solid var(--line)}
 .er-kv>div:last-child{border-bottom:0}
@@ -897,3 +897,26 @@
 .er-sum .wpr-big{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr)}
 .er-sum .wpr-big b{white-space:nowrap}
 @media (max-width:700px){.er-sum .wpr-big{grid-template-columns:1fr}}
+.er-sum .wpr-cta{gap:14px 22px}
+.er-pdf{display:inline-flex;align-items:center;gap:8px}
+.er-mail{border-top:1px solid var(--line);padding-top:18px}
+.er-mail .ec-mail{max-width:560px}
+.er-fein{margin:4px 0 0;font-size:13px;color:var(--mut)}
+.er-fein a{color:inherit}
+/* Dachflächen-Liste (Energierechner, Solarrechner) */
+.rf{margin:4px 0 0}
+.rf-h{margin:0 0 10px;font-weight:600;font-size:16px}
+.rf-h span{font-weight:400;color:var(--mut);font-size:13.5px;margin-left:8px}
+.rf-l{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rf-l label{display:grid;grid-template-columns:22px 14px minmax(120px,1.4fr) repeat(4,minmax(70px,1fr));align-items:center;gap:12px;padding:12px 16px;border:1.5px solid var(--line);border-radius:14px;cursor:pointer;background:#fff;transition:border-color .2s,background .2s}
+.rf-l li.on label{border-color:var(--gold);background:#FFFBF0}
+.rf-l input{width:18px;height:18px;accent-color:var(--gold);margin:0}
+.rf-l input:disabled+.rf-k{opacity:.5}
+.rf-k{width:14px;height:14px;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.rf-t,.rf-v{display:flex;flex-direction:column;line-height:1.25;min-width:0}
+.rf-t b{font-weight:600;font-size:15px}
+.rf-t small,.rf-v small{color:var(--mut);font-size:12.5px}
+.rf-v{text-align:right}
+.rf-v em{font-style:normal;font-size:14.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rf-n{margin:8px 0 0;font-size:12.5px;color:var(--mut)}
+@media (max-width:700px){.rf-l label{grid-template-columns:22px 14px 1fr 1fr;row-gap:8px}.rf-v{text-align:left}.rf-l label>.rf-v:nth-of-type(n){grid-column:auto}.rf-l label>.rf-t{grid-column:3/5}.rf-l label>.rf-v:nth-child(4){grid-column:3}.rf-l label>.rf-v:nth-child(5){grid-column:4}.rf-l label>.rf-v:nth-child(6){grid-column:3}.rf-l label>.rf-v:nth-child(7){grid-column:4}}

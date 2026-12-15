@@ -50,6 +50,7 @@ html.rp-open { overflow: hidden; }
   background: #fff; color: #1d1d1f; font-family: var(--font-body); font-size: 9.5pt; line-height: 1.42;
   -webkit-print-color-adjust: exact; print-color-adjust: exact; text-align: left;
 }
+section.rp-page { padding: 0; }
 .rp-page *, .rp-page *::before, .rp-page *::after { box-sizing: border-box; }
 .rp-page p, .rp-page h1, .rp-page h2, .rp-page h3, .rp-page ul, .rp-page dl, .rp-page dd, .rp-page figure { margin: 0; }
 .rp-page a { color: inherit; text-decoration: none; }

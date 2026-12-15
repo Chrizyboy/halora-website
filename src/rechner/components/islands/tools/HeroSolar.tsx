@@ -9,6 +9,7 @@ import { chfSpan, numSpan, paybackText, solarRange, SOLAR } from '../../../lib/s
 import { track } from '../../../lib/track';
 import { useRoofScan } from '../../../lib/roofImage';
 import RoofMap from './RoofMap';
+import { useMeldung } from '../../../lib/meldung';
 import { Kpi, NumField, Seg, num, searchAddress, type Hit } from './shared';
 
 const BATT = ['0', '5', '10', '15'] as const;
@@ -70,6 +71,10 @@ export default function HeroSolar() {
     </div>
   );
 
+  useMeldung(state === 'ok' && !!r && !!hit, () => hit && r && sum ? { tool: 'startseite', adresse: hit.label, egid: hit.egid, leistungen: ['Solaranlage'], items: [
+    ['Anlage', `${num(sum.kwpLow, L, 1)}–${num(sum.kwp, L, 1)} kWp`], ['Strom pro Jahr', `${num(Math.round(r.mid.prod / 100) * 100, L)} kWh`],
+    ['Kosten nach Förderung', chfSpan(r.net, L)], ['Amortisation', paybackText(r.payback, L).short + ' Jahre'], ['Verbrauch', `${num(cons, L)} kWh`], ['Speicher', battery ? `${battery} kWh` : 'ohne'],
+  ] } : null);
   if (state === 'idle') return null;
   if (state === 'loading') return <div class="hs">{kopf}<p class="hs-msg" role="status"><span class="tl-spin" />Wir laden Ihr Dach aus den Daten des Bundes …</p></div>;
   if (state !== 'ok' || !analysis) {

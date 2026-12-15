@@ -16,7 +16,9 @@ import { ReportButton } from '../../report/ReportButton';
 import { buildSolarReport } from '../../report/solarReport';
 import { roofImageFromAnalysis } from '../../report/geo';
 import RoofMap from './RoofMap';
+import RoofFaces from './RoofFaces';
 import { useRoofScan } from '../../../lib/roofImage';
+import { useMeldung } from '../../../lib/meldung';
 import {
   AddressSearch, CashChart, Gauge, HowCalculated, Kpi, MailForm, NumField, OfferCta, ResultNotices, Seg, TariffFields, Toggle,
   num, searchAddress, type Hit, type Lang,
@@ -266,6 +268,11 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
   );
 
   // ---------- Schritt 1: Adresse & Dach ----------
+  useMeldung(phase === 'calc' && !!range && !!hit, () => hit && range ? { tool: 'solarrechner', adresse: hit.label, egid: hit.egid, leistungen: ['Solaranlage'], items: [
+    ['Anlage', `${num(range.kwp.low, L, 1)}–${num(range.kwp.high, L, 1)} kWp`], ['Strom pro Jahr', `${num(Math.round(range.mid.prod / 100) * 100, L)} kWh`],
+    ['Kosten nach Förderung', chfSpan(range.net, L)], ['Amortisation', paybackText(range.payback, L).short + ' Jahre'], ['Verbrauch', `${num(cons, L)} kWh`], ['Speicher', battery ? `${battery} kWh` : 'ohne'],
+    ['Wärmepumpe', hp ? 'ja' : 'nein'], ['Elektroauto', ev ? 'ja' : 'nein'],
+  ] } : null);
   if (phase === 'addr') {
     return (
       <div class="ec sc" id="sc-top">
@@ -285,6 +292,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
                 {analysis.outdated && <p class="tl-msg" role="status">{t.outdated(analysis.outdated.data, analysis.outdated.built)}</p>}
                 {roofRange}
                 <RoofMap lang={L} faces={analysis.faces} selected={selected} onToggle={toggleFace} modules={sum?.moduleRects ?? []} scan={scan} />
+                <RoofFaces faces={analysis.faces} selected={selected} onToggle={toggleFace} />
                 {!(sum && sum.kwp > 0) && <p class="tl-err" role="alert">{t.noneSelected}</p>}
               </>
             )}

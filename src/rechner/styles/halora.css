@@ -49,3 +49,4 @@
 .hr-calc .ec-flow{max-width:1240px}
 .hr-calc .ec-pane .rm__map{height:clamp(360px,62vh,640px)}
 .hr-calc .ec-lead{max-width:62ch}
+.hr-calc .ec-mail__row input{border-radius:14px}

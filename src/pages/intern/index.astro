@@ -218,7 +218,7 @@ const vgl = t === 1 ? 'gestern' : `den ${t} Tagen davor`;
       {d.leads.length ? (
         <div class="ix-scroll"><table class="ix-t ix-leads">
           <thead><tr><th>Eingang</th><th>Nummer</th><th>Name</th><th>Ort</th><th>Interesse</th><th>Gesendet von</th></tr></thead>
-          <tbody>{d.leads.slice(0, 15).map((l: any) => <tr><td>{zeit(l.zeit)}</td><td>{l.id}</td><td>{l.Name}</td><td>{[l.PLZ, l.Ort].filter(Boolean).join(' ')}</td><td>{l.Leistung || 'Kontakt'}</td><td>{pfad(l.Quelle)}</td></tr>)}</tbody>
+          <tbody>{d.leads.slice(0, 15).map((l: any) => <tr><td>{zeit(l.zeit)}</td><td>{l.id}</td><td>{l.Name}</td><td>{[l.PLZ, l.Ort].filter(Boolean).join(' ') || l.Adresse}</td><td>{l.Leistung || 'Kontakt'}</td><td>{pfad(l.Quelle)}</td></tr>)}</tbody>
         </table></div>
       ) : <p class="ix-empty">Im gewählten Zeitraum sind keine Anfragen eingegangen.</p>}
     </section>
