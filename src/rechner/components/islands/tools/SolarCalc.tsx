@@ -203,7 +203,9 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
     if (p.kwp && p.kwp > 0 && p.kwp <= 2000) { setKwpIn(p.kwp); setManual(true); setPhase('calc'); }
   }, []);
 
-  useEffect(() => { document.getElementById('sc-top')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [phase]);
+  // Halora: erst beim Schrittwechsel scrollen, nicht beim Laden der Seite (sonst ist der Titel weg)
+  const ersterLauf = useRef(true);
+  useEffect(() => { if (ersterLauf.current) { ersterLauf.current = false; return; } document.getElementById('sc-top')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [phase]);
 
   // Luftbild auf Hindernisse und Terrassen prüfen; ohne Ergebnis rechnen wir wie bisher (pauschale Reserve)
   const scan = useRoofScan(analysis?.faces);
