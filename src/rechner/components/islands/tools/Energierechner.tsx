@@ -8,7 +8,7 @@ import { summarizeRoof } from '../../../lib/roofLayout';
 import { chfSpan, paybackText, solarRange, SOLAR } from '../../../lib/solarScenarios';
 import { useRoofScan } from '../../../lib/roofImage';
 import RoofMap from './RoofMap';
-import { AddressSearch, NumField, num, type Hit } from './shared';
+import { AddressSearch, NumField, num, searchAddress, type Hit } from './shared';
 import { ladeGebaeude, wpRechne, ladeRechne, chf, chfR, zahl, STROM, type Gebaeude } from '../../../../lib/kombi';
 
 type Teil = 'solar' | 'wp' | 'lade';
@@ -46,16 +46,23 @@ export default function Energierechner({ start = [] as Teil[] }) {
   const [flaecheIn, setFlaecheIn] = useState(0);
   const [verbrauch, setVerbrauch] = useState(0);
 
-  useEffect(() => { const m = new URLSearchParams(location.search).get('mit'); if (m) setTeile(new Set(m.split(',').filter((x) => ['solar', 'wp', 'lade'].includes(x)) as Teil[])); }, []);
+  // Von der Startseite: Auswahl und Adresse schon bekannt → direkt zur ersten Frage
+  useEffect(() => {
+    const p = new URLSearchParams(location.search); const m = p.get('mit'); const adr = p.get('adresse');
+    const t = m ? (m.split(',').filter((x) => ['solar', 'wp', 'lade'].includes(x)) as Teil[]) : [];
+    if (t.length) setTeile(new Set(t));
+    if (t.length) setStep(1);
+    if (t.length && adr) searchAddress(adr).then((r) => { if (r[0]) { waehleAdresse(r[0], new Set(t)); setStep(2); } }).catch(() => {});
+  }, []);
 
   // Bildschirme: Auswahl, Adresse, dann nur die Fragen der gewählten Anlagen
   const screens = useMemo(() => ['was', 'adresse', ...FRAGEN.filter((q) => !q.teil || teile.has(q.teil)).map((q) => q.k)], [teile]);
   const cur = screens[step];
   const total = screens.length + 1;
 
-  async function waehleAdresse(h: Hit) {
+  async function waehleAdresse(h: Hit, tt: Set<Teil> = teile) {
     setHit(h); setMsg('');
-    if (teile.has('solar')) {
+    if (tt.has('solar')) {
       setRoofState('loading'); setRoof(null);
       analyseRoof(h.x, h.y, h.egid, 'de').then((r) => { setRoof(r); setSel(defaultSelection(r.faces)); setRoofState(r.faces.some((f) => f.ownBuilding && f.kwp > 0) ? 'ok' : 'none'); }).catch(() => setRoofState('none'));
     }

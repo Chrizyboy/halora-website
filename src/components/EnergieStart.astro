@@ -1,10 +1,17 @@
 ---
 // Der eine Einstieg in den Solarrechner: nur die Adresse. Gleich auf Startseite, Photovoltaik und Förderung.
-interface Props { titel?: string; sub?: string; alt?: boolean; inline?: boolean }
-const { titel = 'Was bringt Ihr Dach?', sub = 'Adresse eingeben. Wir planen Ihr Dach Modul für Modul, mit Förderung.', alt = false, inline = false } = Astro.props;
+interface Props { titel?: string; sub?: string; alt?: boolean; inline?: boolean; wahl?: boolean }
+const { titel = 'Was bringt Ihr Dach?', sub = 'Adresse eingeben. Wir planen Ihr Dach Modul für Modul, mit Förderung.', alt = false, inline = false, wahl = false } = Astro.props;
+const WAHL = [['solar', 'Solaranlage'], ['wp', 'Wärmepumpe'], ['lade', 'Ladestation']];
 ---
 <form class="es" data-es data-eigene-nav data-inline={inline ? '' : undefined} action="/solarrechner/" method="get" role="search" aria-labelledby="es-h">
   <p class="es-h" id="es-h">{titel} <span>{sub}</span></p>
+  {wahl && (
+    <fieldset class="es-wahl">
+      <legend class="sr-only">Was möchten Sie berechnen?</legend>
+      {WAHL.map(([k, t]) => <label><input type="checkbox" name="mit" value={k} checked={k === 'solar'} /><span>{t}</span></label>)}
+    </fieldset>
+  )}
   <div class="es-row">
     <svg class="es-pin" width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 29s9-8.5 9-15a9 9 0 0 0-18 0c0 6.5 9 15 9 15z"/><circle cx="16" cy="14" r="3"/></svg>
     <label for="es-q" class="sr-only">Adresse</label>
@@ -13,7 +20,7 @@ const { titel = 'Was bringt Ihr Dach?', sub = 'Adresse eingeben. Wir planen Ihr 
     <ul class="es-list" id="es-list" role="listbox" hidden></ul>
   </div>
   <p class="es-msg" data-es-msg aria-live="polite"></p>
-  {alt && <p class="es-alt">Wärmepumpe, Klima oder Dach? <a href="/offerte/">Beratung anfragen</a></p>}
+  {alt && <p class="es-alt">{wahl ? 'Klimaanlage oder Dach?' : 'Wärmepumpe, Klima oder Dach?'} <a href="/offerte/">Beratung anfragen</a></p>}
 </form>
 <script>
   import { sucheAdresse, type Treffer } from '../lib/dach/planer';
@@ -53,6 +60,11 @@ const { titel = 'Was bringt Ihr Dach?', sub = 'Adresse eingeben. Wir planen Ihr 
     if (q.value.trim().length < 3) { msg.textContent = 'Bitte geben Sie Ihre Adresse ein.'; q.focus(); return; }
     if (hits[0] && active < 0 && !hits.some((h) => h.label === q.value)) q.value = hits[0].label;
     (window as any).haloraZaehlen?.('rechner_start');
+    const mit = [...f.querySelectorAll<HTMLInputElement>('input[name=mit]:checked')].map((i) => i.value);
+    const wahl = !!f.querySelector('input[name=mit]');
+    if (wahl && !mit.length) { msg.textContent = 'Bitte wählen Sie mindestens eine Anlage.'; return; }
+    // Mehr als nur Solar: der gemeinsame Energierechner übernimmt Auswahl und Adresse
+    if (wahl && (mit.length > 1 || mit[0] !== 'solar')) { gehe('/rechner/?' + new URLSearchParams({ mit: mit.join(','), adresse: q.value.trim() }).toString()); return; }
     if (f.hasAttribute('data-inline')) {
       // Startseite: Rechner öffnet sich direkt im Bild (HeroSolar), ohne Seitenwechsel
       (window as any).haloraDachOffen = q.value.trim();
@@ -80,6 +92,15 @@ const { titel = 'Was bringt Ihr Dach?', sub = 'Adresse eingeben. Wir planen Ihr 
 .es-list li:hover,.es-list li[aria-selected=true]{background:var(--soft)}
 .es-msg{margin:10px 0 0;font-size:14.5px;color:#8a5a00;min-height:0}
 .es-msg:empty{display:none}
+.es-wahl{border:0;padding:0;margin:0 0 14px;display:flex;flex-wrap:wrap;gap:8px}
+.es-wahl label{cursor:pointer}
+.es-wahl input{position:absolute;opacity:0;pointer-events:none}
+.es-wahl span{display:inline-flex;align-items:center;gap:8px;padding:9px 16px 9px 12px;border-radius:999px;border:1.5px solid #D9D9D9;font:500 15px var(--f-b);color:var(--ink);transition:border-color .2s,background .2s}
+.es-wahl span::before{content:'';width:18px;height:18px;border-radius:6px;border:1.5px solid #BDBDBD;background:#fff center/12px no-repeat;flex:none}
+.es-wahl input:checked+span{border-color:var(--gold);background:#FFF5DC}
+.es-wahl input:checked+span::before{border-color:var(--gold);background-color:var(--gold);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.3 2.3 4.7-5' fill='none' stroke='%231d1d1f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.es-wahl input:focus-visible+span{outline:2px solid var(--gold);outline-offset:2px}
 .es-alt{margin:14px 0 0;font-size:15px;color:var(--mut)}
 .es-alt a{color:var(--ink);font-weight:500;text-decoration:none;border-bottom:1.5px solid var(--gold);padding-bottom:1px;margin-left:4px}
-@media (max-width:560px){.es{padding:18px 16px;border-radius:20px}</style>
+@media (max-width:560px){.es{padding:18px 16px;border-radius:20px}.es-wahl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.es-wahl span{display:flex;justify-content:center;padding:10px 2px;font-size:13.5px}.es-wahl span::before{display:none}}
+</style>
