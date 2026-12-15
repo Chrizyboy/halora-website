@@ -1,0 +1,116 @@
+/* 15.12. Chris: «Webseite am Handy benutzerfreundlich». Alle Handy-Anpassungen gesammelt hier,
+   als letzte Datei geladen. Gilt nur bis 700 px Breite, Desktop bleibt unverändert. */
+@media (max-width:700px){
+  /* Ruhigerer Rhythmus: weniger Leerraum zwischen den Abschnitten, Titel kompakter */
+  section{padding:44px 0}
+  h2{font-size:clamp(28px,8vw,34px)}
+  .sec-h{margin-bottom:28px;gap:12px}
+  .lead{font-size:17px}
+
+  /* Startseite: Foto-Einstieg kürzer, damit «Berechnen» ohne Scrollen sichtbar ist */
+  .hp-bg,.hp::after{height:400px}
+  .hp-in{padding-top:24px;gap:30px}
+  .hp-txt{min-height:0}
+  .hp-live{font-size:12px;padding:6px 12px 6px 10px;margin-bottom:14px}
+  .hp h1{font-size:clamp(38px,10.6vw,46px);margin-bottom:10px}
+  .hp .lead{font-size:16px;line-height:1.45}
+  .hp-card .es-h{font-size:21px;margin-bottom:12px}
+  .hp-card .es-h span{display:none}
+  /* Adresse über die ganze Breite, Knopf darunter: genug Platz zum Lesen der Adresse */
+  .es .es-row,.hp-card .es .es-row{flex-wrap:wrap;padding:0;border:0!important;background:none!important;box-shadow:none!important;gap:10px;border-radius:0}
+  .es .es-row .es-pin{position:absolute;left:16px;top:17px;z-index:1;pointer-events:none}
+  .es .es-row input{flex:1 1 100%;padding:15px 16px 15px 46px;border:1.5px solid #D9D9D9;border-radius:16px;background:#fff;font-size:17px}
+  .es .es-row input:focus{border-color:var(--gold);box-shadow:0 0 0 4px var(--gold-l)}
+  .es .es-go{flex:1 1 100%;min-height:52px;padding:0 20px}
+  .es .es-list{top:58px;margin-top:4px}
+  .es-alt{font-size:14px;text-align:center}
+  .hp-band .hp-facts dt{font-size:12.5px}
+  .hp-band .hp-facts dd{font-size:15px}
+
+  /* Unterseiten-Kopf: Knöpfe über die ganze Breite, Merkmale kompakt nebeneinander */
+  .ph-btns{flex-direction:column;align-items:stretch;margin-top:22px}
+  .ph-btns .btn{width:100%}
+  .ph .trust{margin-top:18px;gap:6px}
+  .ph .trust li{font-size:13px;padding:6px 12px}
+  .ph-side img{max-height:240px;width:100%;object-fit:cover}
+
+  /* Fotokarten: zwei nebeneinander statt eine riesige Karte pro Bildschirm */
+  .mod-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px}
+  .mod-cards h3{font-size:16px;margin:10px 0 4px;line-height:1.25;hyphens:none}
+  .mod-cards p{font-size:14px;line-height:1.45}
+  .mod-img{border-radius:16px!important;margin-bottom:0}
+  .mod-tag{font-size:11px;padding:4px 8px;top:8px;left:8px}
+
+  /* Knöpfe in Karten und Preisblöcken: volle Breite, leicht zu treffen */
+  .pr-btns{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+  .pr-btns .btn{width:100%}
+
+  /* Service: Kennzahlen in einer Reihe statt drei grosse Kästen */
+  .sv-hero{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .sv-hero div{flex-direction:column;align-items:flex-start;gap:6px;padding:14px 12px;border-radius:16px}
+  .sv-hero b{font-size:36px;width:auto}
+  .sv-hero span{font-size:12.5px;line-height:1.3}
+  .sv-fall{padding:22px 18px}
+  .sv-fall dl div{align-items:baseline}
+  .sv-fall dd{font-size:16px;text-align:right;white-space:nowrap}
+
+  /* Abschluss: weisse, blickdichte Karte, Titel kleiner, Knopf einzeilig */
+  .cta{padding:40px 0}
+  .cta-stage{min-height:0;padding:96px 12px 12px;border-radius:26px}
+  .cta-glass{background:#fff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:26px 18px 20px;border-radius:20px}
+  .cta-faces{margin-bottom:18px!important}
+  .cta-faces li{width:56px;height:56px}
+  .cta-glass h2{font-size:28px}
+  .cta .lead{font-size:16px;margin:12px auto 20px}
+  .cta-glass .btn{width:100%;font-size:15.5px;padding:0 14px;white-space:nowrap}
+  .cta-glass .btn .ic{display:none}
+
+  /* Rechner im Startbild: Zahlen passen in die Karte */
+  .hp .hs .tl-kpi--big b{font-size:19px;white-space:nowrap}
+  .hp .hs-kpis .tl-kpi dd{flex:none}
+  .hs-kpis .tl-kpi dt{font-size:14px;line-height:1.3}
+  .hs-kpis .tl-kpi{gap:10px}
+  .hs-kwp{font-size:14px}
+  .hs-top{flex-wrap:wrap;gap:6px 16px}
+  .hs-cta .btn{flex:1}
+
+  /* Solarrechner Schritt 1: Karte direkt unter der Adresse, lange Erklärtexte weg, «Weiter» immer erreichbar */
+  .sc .ec-pane{display:flex;flex-direction:column}
+  .sc .ec-pane>.ec-roof,.sc .ec-pane>.rf{order:1}
+  .sc .ec-pane>.tl-err,.sc .ec-pane>.ec-nav{order:2}
+  .sc .ec-pane>.sc-exist{order:3}
+  .sc .ec-roof{padding:14px;font-size:15px}
+  .sc .ec-roof__note,.sc .rm__note{display:none}
+  .sc .ec-nav{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:6;background:linear-gradient(rgba(255,255,255,0),#fff 30%);padding-top:14px;margin-inline:-4px;padding-inline:4px}
+  .sc .ec-nav .btn{flex:1 1 100%}
+  .rf-h span{display:block;margin:2px 0 0}
+  .rf-l label{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:12px 14px}
+  .rf-l .rf-t{flex:1 1 auto;min-width:calc(100% - 190px)}
+  .rf-l .rf-v:last-child{order:1;text-align:right;align-items:flex-end}
+  .rf-l .rf-v:not(:last-child){order:2;flex:1 1 22%;text-align:left}
+  .rf-l .rf-v:nth-child(4){margin-left:46px}
+  .rf-l .rf-v em{font-size:14px}
+  .rf-l .rf-v small,.rf-l .rf-t small{font-size:11.5px}
+
+  /* Rechner-Ergebnisse: Aktionen über die ganze Breite */
+  .wpr-cta{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+  .wpr-cta .btn,.wpr-cta button{width:100%}
+  .ec-mail__row{flex-wrap:wrap}
+  .ec-mail__row input,.ec-mail__row .btn{flex:1 1 100%;width:100%}
+  .sc-cta2 .btn,.hs-cta .btn{width:100%}
+
+  /* Muri: Bildnachweis nicht unter der Karte verstecken */
+  .lk-map figcaption{top:10px;bottom:auto;right:12px;font-size:11px}
+  .lk-card{background:#fff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  .lk-links .btn{flex:1}
+
+  /* Fragen: etwas kompakter */
+  .faq-list summary{padding-top:18px;padding-bottom:18px;font-size:17px}
+
+  /* Fixe Aktionsleiste unten: Platz lassen, damit nichts verdeckt wird */
+  .ft{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+}
+
+@media (max-width:420px){
+  .hp-band .hp-facts{gap:0}
+}

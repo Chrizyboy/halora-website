@@ -1,0 +1,12 @@
+{
+  "id": "HA-20261215-F30BFB",
+  "zeit": "2026-12-15T14:35:27.256Z",
+  "Art": "Berechnung",
+  "Name": "Berechnung ohne Kontaktangaben",
+  "Adresse": "Aarauerstrasse 7, 5630 Muri AG",
+  "Leistung": "Solaranlage",
+  "Nachricht": "Hat den Rechner benutzt und das Ergebnis angesehen. Keine Kontaktangaben.",
+  "Details": "Anlage: 32.0–35.5 kWp\nStrom pro Jahr: 43’800 kWh\nKosten nach Förderung: CHF 26’100–27’200\nAmortisation: 8–11 Jahre\nVerbrauch: 4’500 kWh\nSpeicher: ohne",
+  "Quelle": "/",
+  "EGID": "602788"
+}

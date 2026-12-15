@@ -55,6 +55,8 @@ const WAHL = [['solar', 'Solaranlage'], ['wp', 'Wärmepumpe'], ['lade', 'Ladesta
   });
   list.addEventListener('mousedown', (e) => { const li = (e.target as HTMLElement).closest('li'); if (li) { e.preventDefault(); pick(hits[+li.dataset.i!]); } });
   q.addEventListener('blur', () => setTimeout(() => { hits = []; render(); }, 150));
+  // Handy: Eingabefeld beim Antippen nach oben holen, damit die Adressvorschläge über der Tastatur sichtbar sind
+  q.addEventListener('focus', () => { if (matchMedia('(max-width:700px)').matches) setTimeout(() => { const y = q.getBoundingClientRect().top + scrollY - 96; if (Math.abs(scrollY - y) > 40) scrollTo({ top: y, behavior: 'smooth' }); }, 250); });
   f.addEventListener('submit', (e) => {
     e.preventDefault();
     if (q.value.trim().length < 3) { msg.textContent = 'Bitte geben Sie Ihre Adresse ein.'; q.focus(); return; }
@@ -70,6 +72,7 @@ const WAHL = [['solar', 'Solaranlage'], ['wp', 'Wärmepumpe'], ['lade', 'Ladesta
       (window as any).haloraDachOffen = q.value.trim();
       f.closest('.hp')?.classList.add('is-calc');
       dispatchEvent(new CustomEvent('halora:dach', { detail: q.value.trim() }));
+      q.blur(); const hp = f.closest('.hp'); if (hp) scrollTo({ top: hp.getBoundingClientRect().top + scrollY - (document.querySelector('.hd')?.clientHeight ?? 0), behavior: 'smooth' });
       return;
     }
     gehe('/solarrechner/?' + new URLSearchParams({ adresse: q.value.trim() }).toString());
