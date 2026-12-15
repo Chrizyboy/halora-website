@@ -1,0 +1,57 @@
+// «Ergebnis per E-Mail» aus dem Solarrechner: Bericht an die Kundin/den Kunden, Kopie an info@, Eintrag im CRM.
+import type { APIRoute } from 'astro';
+import { anCrm, crmDaten } from '../../lib/crm';
+import { esc, hasMail, saveLead, sendMail, wrapMail } from '../../lib/lead';
+
+export const prerender = false;
+
+const hits = new Map<string, number[]>();
+const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } });
+const str = (v: unknown, n = 300) => String(v ?? '').slice(0, n);
+
+export const POST: APIRoute = async ({ request, clientAddress }) => {
+  const ip = request.headers.get('x-forwarded-for')?.split(',')[0].trim() || clientAddress || '?';
+  const now = Date.now(); const h = (hits.get(ip) || []).filter((t) => now - t < 600_000);
+  if (h.length >= 5) return json({ ok: false, error: 'Zu viele Anfragen. Bitte versuchen Sie es später noch einmal.' }, 429);
+  hits.set(ip, [...h, now]);
+  if (!hasMail() && process.env.LEAD_ALLOW_OUTBOX !== 'true') return json({ ok: false, error: 'Der Versand ist im Moment nicht verfügbar. Bitte speichern Sie den Bericht als PDF.' }, 503);
+
+  const b = await request.json().catch(() => null) as any;
+  if (!b) return json({ ok: false, error: 'Ungültige Anfrage.' }, 400);
+  if (b.website) return json({ ok: true, id: 'OK' }); // Honigtopf
+  const mail = str(b.email, 200).trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) return json({ ok: false, error: 'Bitte eine gültige E-Mail-Adresse eingeben.' }, 422);
+  if (b.consent !== true) return json({ ok: false, error: 'Bitte bestätigen Sie die Einwilligung.' }, 422);
+
+  const r = b.report || {};
+  const items: [string, string][] = (Array.isArray(r.items) ? r.items : []).slice(0, 40).map((x: any) => [str(x?.[0], 120), str(x?.[1], 200)]);
+  const ann: string[] = (Array.isArray(r.assumptions) ? r.assumptions : []).slice(0, 40).map((x: any) => str(x, 400));
+  const titel = str(r.title, 160) || 'Ihr Ergebnis aus dem Solarrechner';
+  const objekt = items.find(([l]) => l === 'Objekt')?.[1] || '';
+
+  const d: Record<string, any> = {
+    Name: 'Solarrechner-Bericht', 'E-Mail': mail, Adresse: objekt, Leistung: 'Photovoltaik',
+    Nachricht: b.followup ? 'Wünscht eine persönliche Einschätzung (Rückmeldung erbeten).' : 'Nur Bericht per E-Mail angefordert.',
+    Details: items.map(([l, v]) => `${l}: ${v}`).join('\n'), Quelle: '/solarrechner/', Einwilligung: str(b.consentText, 600),
+  };
+  const id = await saveLead(d);
+  await anCrm(crmDaten(id, d));
+
+  const tabelle = `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;font-size:14.5px;border-collapse:collapse">${items.map(([l, v]) => `<tr><td style="padding:8px 12px 8px 0;color:#666;border-bottom:1px solid #eee;vertical-align:top">${esc(l)}</td><td style="padding:8px 0;border-bottom:1px solid #eee;text-align:right;font-weight:600">${esc(v)}</td></tr>`).join('')}</table>`;
+  const kunde = wrapMail(`<h1 style="margin:0 0 10px;font:500 24px Outfit,Arial,sans-serif">${esc(titel)}</h1>
+<p style="margin:0 0 18px">Hier ist Ihr Ergebnis aus dem Solarrechner. Die Werte sind eine erste Einschätzung als Bandbreite; die verbindliche Offerte erstellen wir nach einer kostenlosen Besichtigung.</p>
+${tabelle}
+${ann.length ? `<p style="margin:22px 0 6px;font-weight:600">So wurde gerechnet</p><ul style="margin:0;padding-left:18px;color:#555;font-size:13px">${ann.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
+${b.followup ? '<p style="margin:20px 0 0">Sie wünschen eine persönliche Einschätzung: Wir melden uns innert eines Arbeitstags bei Ihnen.</p>' : ''}
+<p style="margin:22px 0 0"><a href="https://www.halora.ch/offerte/" style="display:inline-block;background:#E8A317;color:#111;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:600">Kostenlose Beratung anfragen</a></p>
+<p style="margin:22px 0 0">Freundliche Grüsse<br>Ihr Halora-Team</p>`);
+  try {
+    await sendMail({ to: mail, subject: titel, html: kunde });
+  } catch (e) {
+    console.error('[bericht] Mail fehlgeschlagen', id, e);
+    return json({ ok: false, error: 'Das Mail konnte nicht gesendet werden. Bitte speichern Sie den Bericht als PDF.' }, 502);
+  }
+  sendMail({ to: process.env.LEAD_TO || 'info@halora.ch', subject: `Solarrechner ${id}: Bericht an ${mail}${b.followup ? ' – möchte Kontakt' : ''}`, html: wrapMail(`<p style="margin:0 0 6px;color:#A87400;font-weight:600">Solarrechner-Bericht ${esc(id)}</p><p>${esc(mail)}${b.followup ? ' <b>wünscht eine persönliche Einschätzung.</b>' : ' hat nur den Bericht angefordert.'}</p>${tabelle}`), replyTo: mail })
+    .catch((e) => console.error('[bericht] internes Mail fehlgeschlagen', id, e));
+  return json({ ok: true, id });
+};

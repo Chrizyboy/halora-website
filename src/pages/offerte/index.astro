@@ -151,8 +151,11 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
   const setVal = (name: string, v: string) => f.querySelectorAll<HTMLInputElement>(`[name="${name}"]`).forEach((el) => { if (el.type === 'checkbox' || el.type === 'radio') { if (el.value === v) el.checked = true; } else if (!el.value) el.value = v; });
   Object.entries(saved).forEach(([k, v]) => (Array.isArray(v) ? v : [v]).forEach((x) => setVal(k, String(x))));
   q.forEach((v, k) => setVal(k, v));
+  // Übergabe aus dem Solarrechner: interest=pv,speicher,wp … → Leistungen ankreuzen
+  const IM: Record<string, string> = { pv: 'photovoltaik', speicher: 'photovoltaik', ladestation: 'photovoltaik', wp: 'waermepumpe', klima: 'klimaanlage', dach: 'dachsanierung', service: 'service' };
+  (q.get('interest') || '').split(',').forEach((i) => IM[i] && setVal('leistung', IM[i]));
   try {
-    const d = JSON.parse(sessionStorage.getItem('halora-dach') || 'null') || (q.get('adresse') ? { adresse: q.get('adresse'), kwp: q.get('kwp'), kwh: q.get('kwh') } : null);
+    const d = JSON.parse(sessionStorage.getItem('halora-dach') || 'null') || (q.get('adresse') ? { adresse: q.get('adresse'), kwp: q.get('kwp'), kwh: q.get('kwh') || q.get('ertrag'), geplant: q.has('ertrag') } : null);
     if (d?.adresse) {
       const m = String(d.adresse).match(/^(.*?)\s+(\d{4})\s+(.+)$/);
       if (m) { setVal('adresse', m[1]); setVal('plz', m[2]); setVal('ort', m[3]); } else setVal('adresse', d.adresse);

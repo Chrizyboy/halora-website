@@ -1,0 +1,109 @@
+// Berichtsdaten für Solar-Ergebnisse (Energie-Check und Solarrechner).
+import { kwpBand } from '../../lib/track';
+import {
+  chfSpan, numSpan, paybackText, pctSpan, scenarioTable, type AssumptionItem, type SolarRange,
+} from '../../lib/solarScenarios';
+import type { ReportBlock, ReportData, ReportKpi, RoofImageInput } from './types';
+
+export interface SolarReportInput {
+  lang: 'de' | 'fr';
+  tool: 'solarrechner' | 'energie-check';
+  range: SolarRange;
+  assumptions: AssumptionItem[];
+  notices: string[];
+  offerUrl: string;
+  address?: string;
+  canton?: string;
+  roof?: RoofImageInput;
+  roofText?: string; // z. B. „≈ 18–23 Module · 8,1–10,4 kWp“
+  consumption?: number; // kWh/a (gesamt)
+  battery?: number;
+  score?: number;
+  extraKpis?: ReportKpi[];
+}
+
+/** geo.admin-Label „Strasse 7 5630 Ort“ → „Strasse 7, 5630 Ort“ */
+export const formatAddress = (a?: string) => a?.replace(/\s+(\d{4})\s+/, ', $1 ').trim();
+
+export function buildSolarReport(p: SolarReportInput): ReportData {
+  const { lang: L, range: r } = p;
+  p = { ...p, address: formatAddress(p.address) };
+  const de = L === 'de';
+  const u = de ? 'kWp' : 'kWc';
+  const pt = paybackText(r.payback, L);
+  const y = de ? 'Jahre' : 'ans';
+  const blocks: ReportBlock[] = [];
+  blocks.push({
+    type: 'cover',
+    eyebrow: de ? 'Erste Einschätzung · Solaranlage' : 'Première estimation · installation solaire',
+    title: p.address
+      ? (de ? `Solarpotenzial für ${p.address}` : `Potentiel solaire pour ${p.address}`)
+      : (de ? 'Ihre Solaranlage – Einschätzung nach Ihren Angaben' : 'Votre installation solaire – estimation selon vos indications'),
+    meta: [
+      de ? 'Stand der Annahmen: Oktober 2026' : 'État des hypothèses : octobre 2026',
+      p.roof ? (de ? 'Dachdaten: sonnendach.ch (BFE)' : 'Données de toit : toitsolaire.ch (OFEN)') : (de ? 'ohne Dachdaten' : 'sans données de toit'),
+      p.tool === 'energie-check' ? (de ? 'Energie-Check' : 'Check énergie') : (de ? 'Solarrechner' : 'Calculateur solaire'),
+    ],
+  });
+  blocks.push({
+    type: 'highlight',
+    label: de ? 'Voraussichtliche Amortisation' : 'Amortissement prévisible',
+    value: r.payback.low === null ? pt.range : `${pt.short} ${y}`,
+    sub: pt.mid.charAt(0).toUpperCase() + pt.mid.slice(1),
+    aside: [
+      { label: de ? 'Anlagengrösse' : 'Taille de l’installation', value: `${numSpan(r.kwp, L, 0, 1)} ${u}` },
+      { label: de ? 'Jahresertrag' : 'Production annuelle', value: `${numSpan(r.prod, L, 100)} kWh` },
+      { label: de ? 'Nettokosten nach Förderung und Steuern' : 'Coût net après subvention et impôts', value: chfSpan(r.net, L) },
+    ],
+  });
+  if (p.roof) {
+    blocks.push({ type: 'heading', text: de ? 'Ihr Dach und die mögliche Belegung' : 'Votre toit et la disposition possible', sub: p.roofText });
+    blocks.push({ type: 'roof', roof: p.roof });
+  }
+  const kpis: ReportKpi[] = [
+    { label: de ? 'Jahresertrag' : 'Production annuelle', value: `${numSpan(r.prod, L, 100)} kWh` },
+    { label: de ? 'Eigenverbrauch' : 'Autoconsommation', value: pctSpan(r.selfShare, L), sub: de ? 'Anteil Solarstrom, den Sie selbst nutzen' : 'part de l’électricité solaire utilisée sur place' },
+    { label: de ? 'Autarkiegrad' : 'Taux d’autarcie', value: pctSpan(r.autarky, L), sub: p.consumption ? (de ? `bei ${numSpan({ low: p.consumption, high: p.consumption }, L, 100)} kWh Bedarf/Jahr` : `pour ${numSpan({ low: p.consumption, high: p.consumption }, L, 100)} kWh de besoin/an`) : undefined },
+    { label: de ? 'Investition inkl. MWST' : 'Investissement TVA comprise', value: chfSpan(r.invest, L), sub: p.battery ? (de ? `inkl. Speicher ${p.battery} kWh` : `batterie ${p.battery} kWh comprise`) : (de ? 'inkl. Montage' : 'pose comprise') },
+    { label: de ? 'Voraussichtliche Einmalvergütung (Pronovo)' : 'Rétribution unique prévisible (Pronovo)', value: '− ' + chfSpan(r.subsidy, L), sub: de ? 'definitive Prüfung nach Projektangaben' : 'examen définitif selon les données du projet' },
+    { label: de ? 'Steuerersparnis (geschätzt)' : 'Économie d’impôts (estimation)', value: r.tax.high > 0 ? '− ' + chfSpan(r.tax, L) : '–', sub: r.tax.high > 0 ? (de ? 'bestehendes Gebäude' : 'bâtiment existant') : (de ? 'Neubau: nicht berücksichtigt' : 'construction neuve : non prise en compte') },
+    { label: de ? 'Ertrag im 1. Jahr' : 'Gain la 1re année', value: chfSpan(r.year1, L, 10), sub: de ? 'Ersparnis + Rückvergütung − Unterhalt' : 'économie + rétribution − entretien' },
+    { label: de ? 'Gewinn nach 25 Jahren' : 'Gain après 25 ans', value: chfSpan(r.gain, L), sub: de ? 'inkl. Wechselrichterersatz' : 'remplacement de l’onduleur compris' },
+    { label: de ? 'CO₂ vermieden' : 'CO₂ évité', value: `${numSpan(r.co2, L, 0, 1)} t`, sub: de ? 'pro Jahr' : 'par an' },
+    ...(p.extraKpis ?? []),
+  ];
+  blocks.push({ type: 'heading', text: de ? 'Kennzahlen als Bandbreite' : 'Chiffres clés sous forme de fourchette', sub: de ? 'von konservativ bis optimistisch – keine Scheinpräzision' : 'du scénario prudent à l’optimiste – sans fausse précision' });
+  blocks.push({ type: 'kpis', items: kpis, columns: 3 });
+  const tb = scenarioTable(r, L);
+  blocks.push({ type: 'heading', text: de ? 'Drei Szenarien im Vergleich' : 'Trois scénarios comparés' });
+  blocks.push({ type: 'table', head: tb.head, rows: tb.rows.map((x) => ({ cells: x.cells, highlight: x.highlight })), note: tb.note });
+  const s = r.scenarios;
+  const mid = s.mittel;
+  const cons = [-s.konservativ.net, ...s.konservativ.series], opt = [-s.optimistisch.net, ...s.optimistisch.series];
+  const midYears = mid.payback !== null ? `${mid.payback.toFixed(1).replace('.', de ? '.' : ',')} ${de ? 'J.' : 'ans'}` : '';
+  blocks.push({
+    type: 'chart',
+    chart: {
+      title: de ? 'Kumulierter Cashflow über 25 Jahre' : 'Flux de trésorerie cumulé sur 25 ans',
+      unit: de ? 'Jahre · CHF' : 'années · CHF',
+      main: [-mid.net, ...mid.series],
+      low: cons.map((v, i) => Math.min(v, opt[i])),
+      high: cons.map((v, i) => Math.max(v, opt[i])),
+      legend: { main: de ? 'Mittleres Szenario' : 'Scénario moyen', band: de ? 'Bandbreite konservativ – optimistisch' : 'Fourchette prudent – optimiste' },
+      marker: mid.payback !== null ? { x: mid.payback, label: `${de ? 'Break-even (mittel)' : 'Seuil de rentabilité (moyen)'} · ${midYears}` } : undefined,
+      alt: `${de ? 'Kumulierter Cashflow' : 'Flux de trésorerie cumulé'}: ${pt.range}, ${pt.mid}`,
+    },
+  });
+  return {
+    lang: L, tool: p.tool,
+    title: de ? 'Solar-Einschätzung' : 'Estimation solaire',
+    address: p.address, canton: p.canton,
+    blocks, assumptions: p.assumptions, notices: p.notices,
+    cta: {
+      label: de ? 'Unverbindliche Offerte anfragen' : 'Demander un devis sans engagement',
+      url: p.offerUrl,
+      text: de ? 'Ihre Angaben aus diesem Bericht sind im Formular bereits ausgefüllt. Wir melden uns innert 24 Stunden (werktags).' : 'Les données de ce rapport sont déjà reprises dans le formulaire. Réponse sous 24 heures (jours ouvrables).',
+    },
+    kwpBand: kwpBand(mid.kwp),
+  };
+}

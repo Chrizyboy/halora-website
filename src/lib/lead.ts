@@ -54,7 +54,7 @@ export async function sendMail(o: { to: string; subject: string; html: string; r
 
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-const wrap = (inner: string) => `<!doctype html><html><body style="margin:0;background:#f2f2f2;font-family:Inter,Arial,sans-serif;color:#111">
+export const wrapMail = (inner: string) => `<!doctype html><html><body style="margin:0;background:#f2f2f2;font-family:Inter,Arial,sans-serif;color:#111">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:28px 12px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fff;border-radius:16px;overflow:hidden">
 <tr><td style="padding:26px 32px;border-bottom:3px solid #E8A317;font:400 28px Outfit,Arial,sans-serif;letter-spacing:-.5px">hal<span style="color:#E8A317">●</span>ra</td></tr>
@@ -64,7 +64,7 @@ const wrap = (inner: string) => `<!doctype html><html><body style="margin:0;back
 
 export function internMail(id: string, d: Record<string, any>, files: string[]) {
   const rows = Object.entries(d).filter(([k, v]) => v && !k.startsWith('_')).map(([k, v]) => `<tr><td style="padding:6px 12px 6px 0;color:#666;vertical-align:top;white-space:nowrap">${esc(k)}</td><td style="padding:6px 0">${esc(Array.isArray(v) ? v.join(', ') : v).replace(/\n/g, '<br>')}</td></tr>`).join('');
-  return wrap(`<p style="margin:0 0 6px;color:#A87400;font-weight:600">Neue Anfrage ${esc(id)}</p>
+  return wrapMail(`<p style="margin:0 0 6px;color:#A87400;font-weight:600">Neue Anfrage ${esc(id)}</p>
 <h1 style="margin:0 0 18px;font:500 24px Outfit,Arial,sans-serif">${esc(d.Name || '')}${d.Leistung ? ' – ' + esc(d.Leistung) : ''}</h1>
 <table role="presentation" cellpadding="0" cellspacing="0" style="font-size:14.5px">${rows}</table>
 ${files.length ? `<p style="margin:18px 0 0;color:#666">Fotos: ${files.map(esc).join(', ')}</p>` : ''}
@@ -72,7 +72,7 @@ ${files.length ? `<p style="margin:18px 0 0;color:#666">Fotos: ${files.map(esc).
 }
 
 export function kundenMail(name: string, leistung: string) {
-  return wrap(`<h1 style="margin:0 0 14px;font:500 26px Outfit,Arial,sans-serif">Danke${name ? ', ' + esc(name.split(' ')[0]) : ''}!</h1>
+  return wrapMail(`<h1 style="margin:0 0 14px;font:500 26px Outfit,Arial,sans-serif">Danke${name ? ', ' + esc(name.split(' ')[0]) : ''}!</h1>
 <p style="margin:0 0 14px">Wir haben Ihre Anfrage${leistung ? ' zu <b>' + esc(leistung) + '</b>' : ''} erhalten und melden uns <b>innert eines Arbeitstags</b> persönlich bei Ihnen.</p>
 <p style="margin:0 0 14px">So geht es weiter:</p>
 <ol style="margin:0 0 18px;padding-left:20px"><li>Wir rufen Sie an oder schreiben Ihnen und vereinbaren einen Termin.</li><li>Kostenlose Erstberatung bei Ihnen vor Ort.</li><li>Sie erhalten eine Offerte zum Fixpreis – inklusive Förderung.</li></ol>

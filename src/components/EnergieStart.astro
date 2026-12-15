@@ -1,5 +1,5 @@
 ---
-// Einstieg Startseite: einmal auswählen + Adresse eingeben → Energierechner (/solarrechner/) ist vorbelegt.
+// Einstieg Startseite: einmal auswählen + Adresse eingeben → mit Solaranlage: Solarrechner (/solarrechner/) lädt das Dach; sonst direkt zur Beratungsanfrage.
 const opts = [
   { k: 'solar', t: 'Solaranlage', on: true },
   { k: 'heizung', t: 'Wärmepumpe' },
@@ -9,7 +9,7 @@ const opts = [
 ---
 <form class="es" data-es action="/solarrechner/" method="get" role="search" aria-labelledby="es-h">
   <div class="es-top">
-    <p class="es-h" id="es-h">Was bringt Ihr Haus? <span>Wählen Sie, was Sie interessiert. Wir rechnen alles in einem Durchgang.</span></p>
+    <p class="es-h" id="es-h">Was bringt Ihr Haus? <span>Wählen Sie, was Sie interessiert. Für die Solaranlage rechnen wir direkt mit Ihrem Dach.</span></p>
     <fieldset class="es-opts">
       <legend class="sr-only">Was interessiert Sie?</legend>
       {opts.map((o) => <label><input type="checkbox" name="mit" value={o.k} checked={o.on} /><span><i aria-hidden="true"></i>{o.t}</span></label>)}
@@ -63,10 +63,21 @@ const opts = [
     const solar = mit.some((i) => i.value === 'solar');
     if (solar && q.value.trim().length < 3) { e.preventDefault(); msg.textContent = 'Für die Solaranlage brauchen wir Ihre Adresse.'; q.focus(); return; }
     if (hits[0] && active < 0 && q.value.trim() && !hits.some((h) => h.label === q.value)) q.value = hits[0].label;
-    if (!q.value.trim()) q.disabled = true; // leere Adresse nicht mitsenden
+    if (!solar) {
+      // Ohne Solaranlage: direkt zur Beratungsanfrage, Leistungen und Adresse vorbelegt
+      e.preventDefault();
+      const L: Record<string, string> = { heizung: 'waermepumpe', dach: 'dachsanierung', klima: 'klimaanlage' };
+      const u = new URLSearchParams(); mit.forEach((i) => L[i.value] && u.append('leistung', L[i.value]));
+      if (q.value.trim()) u.set('adresse', q.value.trim());
+      location.href = '/offerte/?' + u.toString(); return;
+    }
+    // Mit Solaranlage: Solarrechner; weitere Leistungen gehen bei der Offerte mit
+    const andere = mit.filter((i) => i.value !== 'solar').map((i) => ({ heizung: 'wp', klima: 'klima', dach: 'dach' } as Record<string, string>)[i.value]).filter(Boolean);
+    mit.forEach((i) => (i.disabled = true));
+    if (andere.length) { const h = document.createElement('input'); h.type = 'hidden'; h.name = 'mit'; h.value = andere.join(','); f.append(h); }
     (window as any).haloraZaehlen?.('rechner_start');
   });
-  addEventListener('pageshow', () => { q.disabled = false; });
+  addEventListener('pageshow', () => { q.disabled = false; f.querySelectorAll<HTMLInputElement>('[name=mit]').forEach((i) => { if (i.type === 'hidden') i.remove(); else i.disabled = false; }); });
 </script>
 <style is:global>
 .es{color:var(--ink);background:#fff;border-radius:26px;padding:clamp(20px,2.4vw,30px)}

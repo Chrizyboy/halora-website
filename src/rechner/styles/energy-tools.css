@@ -1,0 +1,39 @@
+/* Ergänzungen für Speicher-Assistent, Wärmepumpen-Rechner, Fördergeld-Finder (Agent B2). Präfix et-. Basis: tools.css (tl-). */
+
+/* «Weitere Angaben» und «So wurde gerechnet» – aufklappbar, Touch-Ziel ≥ 48 px */
+.et-more, .et-how { background: #fff; box-shadow: 0 0 0 1px var(--line); }
+.et-more summary, .et-how summary {
+  cursor: pointer; min-height: 48px; display: flex; align-items: center; padding: 12px 20px;
+  font-family: var(--font-head); font-weight: 600; color: var(--navy);
+}
+.et-more summary:focus-visible, .et-how summary:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.et-more__in { display: grid; gap: 20px; padding: 4px 20px 20px; }
+.et-how ul { margin: 0; padding: 0 20px 20px 40px; display: grid; gap: 8px; font-size: .9375rem; color: var(--grey); }
+
+/* Urteil: Grössenbereich */
+.tl-verdict .et-size { margin: 16px 0 0; color: #fff; font-size: 1rem; }
+
+/* Definitionsliste Notstrom/Ersatzstrom/Schwarzstart */
+.et-dl { display: grid; gap: 12px; margin: 0 0 12px; }
+.et-dl dt { font-family: var(--font-head); font-weight: 600; color: var(--navy); }
+.et-dl dd { margin: 2px 0 0; }
+
+/* WP: Kennzahlen je System */
+.et-mini { display: grid; gap: 6px; margin: 12px 0; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.et-mini div { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.et-mini dt { color: var(--grey); font-size: .9375rem; }
+.et-mini dd { margin: 0; font-family: var(--font-head); font-weight: 600; color: var(--navy); }
+.et-mini small { font-weight: 400; color: var(--grey); }
+.et-st--nicht-moeglich { opacity: .7; }
+.et-st--nicht-moeglich .tl-badge, .et-st--pruefen .tl-badge, .et-st--bedingt .tl-badge { color: var(--grey); }
+.et-big { font-family: var(--font-head); font-weight: 700; font-size: 1.75rem; color: var(--navy); margin: 0 0 8px; }
+
+/* WP-Urteil: Farbabstufung zusätzlich zur Überschrift (Farbe nie alleiniger Informationsträger) */
+.et-hp--infrage { background: linear-gradient(135deg, var(--navy) 55%, #1d4d2a); }
+.et-hp--massnahmen { background: var(--navy-700, #0b3366); }
+
+@media (max-width: 480px) {
+  .tl-kpis .tl-kpi b { overflow-wrap: anywhere; }
+}
+.et-how .et-src { padding-top: 12px; border-top: 1px solid var(--line); margin-top: 0; font-size: .875rem; }
+.et-report { margin-top: 12px; }

@@ -1,0 +1,337 @@
+// A4-Bericht: Blöcke → automatisch auf A4-Seiten verteilt (gemessen im Browser), mit Kopf-/Fusszeile und Seitenzahlen.
+// Gleiches Markup für Vorschau (skaliert) und Druck/PDF (1:1, @page A4).
+import type { ComponentChildren } from 'preact';
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { company, tel } from '../../data/site';
+import { roofBbox, wmsUrl } from './geo';
+import type { AssumptionItem, ReportBlock, ReportChartInput, ReportData, ReportLang, RoofImageInput } from './types';
+
+export const contactLocation = (_lang: ReportLang, _canton?: string) => company.locations[0];
+
+const RT = {
+  de: {
+    page: (i: number, n: number) => `Seite ${i} von ${n}`,
+    assumptions: 'So wurde gerechnet', assumptionsSub: 'Alle Annahmen mit Wert, Quelle und Stichtag',
+    colLabel: 'Annahme', colValue: 'Wert', colSource: 'Quelle · Stand',
+    notices: 'Wichtige Hinweise',
+    contact: 'Ihr Kontakt', contactText: 'Wir besprechen das Ergebnis gerne mit Ihnen – am Telefon oder bei Ihnen vor Ort.',
+    location: '', other: 'Weiterer Standort: ',
+    next: 'Nächster Schritt',
+    footer: 'Erste unverbindliche Einschätzung · kein verbindliches Angebot',
+    date: 'Datum', addr: 'Objekt',
+    roofLegend: ['Gewählte Dachfläche', 'Mögliche Modulbelegung', 'Weitere Dachfläche des Gebäudes'],
+    imgCredit: 'Luftbild © swisstopo (SWISSIMAGE) · Dachdaten BFE (sonnendach.ch)',
+    north: 'N',
+  },
+  fr: {
+    page: (i: number, n: number) => `Page ${i} sur ${n}`,
+    assumptions: 'Comment nous avons calculé', assumptionsSub: 'Toutes les hypothèses avec valeur, source et date de référence',
+    colLabel: 'Hypothèse', colValue: 'Valeur', colSource: 'Source · état',
+    notices: 'Remarques importantes',
+    contact: 'Votre contact', contactText: 'Nous discutons volontiers du résultat avec vous – par téléphone ou chez vous.',
+    location: 'Site compétent : ', other: 'Autre site : ',
+    next: 'Prochaine étape',
+    footer: 'Première estimation sans engagement · pas une offre ferme',
+    date: 'Date', addr: 'Objet',
+    roofLegend: ['Pan de toit choisi', 'Disposition possible des modules', 'Autre pan du bâtiment'],
+    imgCredit: 'Photo aérienne © swisstopo (SWISSIMAGE) · données de toiture OFEN (toitsolaire.ch)',
+    north: 'N',
+  },
+};
+
+export const fmtDate = (d: Date, lang: ReportLang) =>
+  d.toLocaleDateString(lang === 'de' ? 'de-CH' : 'fr-CH', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
+// Interne Blöcke (Anhang)
+type Block = (ReportBlock & { tight?: boolean; keep?: boolean })
+  | { type: 'assume-head'; tight?: boolean; keep?: boolean }
+  | { type: 'assume'; item: AssumptionItem; tight?: boolean; keep?: boolean }
+  | { type: 'contact'; tight?: boolean; keep?: boolean };
+
+function buildBlocks(d: ReportData): Block[] {
+  const t = RT[d.lang];
+  const out: Block[] = d.blocks.map((b) => (b.type === 'heading' ? { ...b, keep: true } : b));
+  // Hinweise nahe beim Hauptergebnis: nach dem Luftbild, sonst nach dem Highlight, sonst am Ende
+  if (d.notices?.length) {
+    const notice: Block = { type: 'notice', title: t.notices, items: d.notices, tone: 'warn' };
+    const roofAt = out.findIndex((b) => b.type === 'roof');
+    const at = roofAt >= 0 ? roofAt : out.findIndex((b) => b.type === 'highlight');
+    if (at >= 0) out.splice(at + 1, 0, notice); else out.push(notice);
+  }
+  if (d.assumptions?.length) {
+    out.push({ type: 'heading', text: t.assumptions, sub: t.assumptionsSub, keep: true });
+    out.push({ type: 'assume-head', keep: true });
+    d.assumptions.forEach((a) => out.push({ type: 'assume', item: a, tight: true }));
+  }
+  out.push({ type: 'contact' });
+  return out;
+}
+
+/** Greedy-Seitenumbruch: Überschriften bleiben beim Folgeblock, enge Blöcke ohne Abstand. */
+export function paginate(blocks: { tight?: boolean; keep?: boolean }[], heights: number[], avail: number, gap: number): number[][] {
+  const pages: number[][] = [[]];
+  let used = 0;
+  for (let i = 0; i < blocks.length; i++) {
+    const page = pages[pages.length - 1];
+    const sp = page.length ? (blocks[i].tight ? 0 : gap) : 0;
+    let need = sp + heights[i];
+    if (blocks[i].keep && i + 1 < blocks.length) need += (blocks[i + 1].tight ? 0 : gap) + heights[i + 1];
+    if (page.length && used + need > avail + 0.5) {
+      pages.push([i]);
+      used = heights[i];
+    } else {
+      page.push(i);
+      used += sp + heights[i];
+    }
+  }
+  return pages.filter((p) => p.length);
+}
+
+// ---------- Blöcke ----------
+
+export function RoofImage({ roof, lang, legend }: { roof: RoofImageInput; lang: ReportLang; legend?: string[] }) {
+  const aspect = 1.8, W = 1620, H = W / aspect;
+  const [minE, minN, maxE, maxN] = roofBbox(roof, aspect);
+  const w = maxE - minE, h = maxN - minN;
+  const pt = ([e, n]: [number, number]) => `${(e - minE).toFixed(2)},${(maxN - n).toFixed(2)}`;
+  const path = (rings: [number, number][][]) => rings.map((r) => 'M' + r.map(pt).join('L') + 'Z').join('');
+  const scale = w > 120 ? 50 : w > 60 ? 20 : 10; // Massstabsbalken in m
+  const t = RT[lang];
+  const s = w / 600; // Strichstärke relativ zur Bildbreite
+  return (
+    <figure class="rp-roof">
+      <div class="rp-roof__img">
+        <img src={wmsUrl([minE, minN, maxE, maxN], W, H)} alt="" width={W} height={H} decoding="sync" loading="eager" />
+        <svg viewBox={`0 0 ${w.toFixed(2)} ${h.toFixed(2)}`} preserveAspectRatio="none" aria-hidden="true">
+          {roof.faces.filter((f) => !f.selected).map((f) => (
+            <path d={path(f.rings)} fill="rgba(255,255,255,.12)" stroke="#fff" stroke-width={s * 1.6} stroke-dasharray={`${s * 6} ${s * 4}`} />
+          ))}
+          {roof.faces.filter((f) => f.selected).map((f) => (
+            <path d={path(f.rings)} fill="rgba(232,163,23,.22)" stroke="#E8A317" stroke-width={s * 3} stroke-linejoin="round" />
+          ))}
+          <path d={path(roof.modules)} fill="#1d1d1f" fill-opacity=".86" stroke="#E8A317" stroke-width={s * 0.7} />
+        </svg>
+        <span class="rp-roof__north" aria-hidden="true"><svg viewBox="0 0 20 28" width="14" height="20"><path d="M10 0 18 24 10 19 2 24Z" fill="#fff" /></svg>{t.north}</span>
+        <span class="rp-roof__scale" aria-hidden="true"><i style={{ width: `${(scale / w) * 100}%` }} /><em>{scale} m</em></span>
+      </div>
+      <figcaption>
+        <ul class="rp-roof__legend">
+          <li><i class="is-sel" />{(legend ?? t.roofLegend)[0]}</li>
+          <li><i class="is-mod" />{(legend ?? t.roofLegend)[1]}</li>
+          {roof.faces.some((f) => !f.selected) && <li><i class="is-own" />{(legend ?? t.roofLegend)[2]}</li>}
+        </ul>
+        <span>{t.imgCredit}</span>
+      </figcaption>
+    </figure>
+  );
+}
+
+const niceStep = (x: number) => {
+  const p = Math.pow(10, Math.floor(Math.log10(Math.max(1, x)))), m = x / p;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p;
+};
+
+export function ReportChart({ c, lang }: { c: ReportChartInput; lang: ReportLang }) {
+  const W = 680, H = 250, P = { l: 58, r: 14, t: 14, b: 28 };
+  const all = [...c.main, ...(c.low ?? []), ...(c.high ?? []), 0];
+  const min = Math.min(...all), max = Math.max(...all), span = max - min || 1;
+  const n = Math.max(2, c.main.length);
+  const X = (i: number) => P.l + (i / (n - 1)) * (W - P.l - P.r);
+  const Y = (v: number) => P.t + (1 - (v - min) / span) * (H - P.t - P.b);
+  const step = niceStep(span / 4);
+  const ticks: number[] = [];
+  for (let v = Math.ceil(min / step) * step; v <= max + 1e-9; v += step) ticks.push(v);
+  const sep = (s: string) => s.replace(/[’'  ]/g, lang === 'de' ? '’' : ' ');
+  const k = (v: number) => sep(Math.abs(v) >= 1000 ? (v / 1000).toLocaleString(lang === 'de' ? 'de-CH' : 'fr-CH', { maximumFractionDigits: 0 }) + 'k' : String(Math.round(v)));
+  const line = (vals: number[]) => vals.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(' ');
+  const band = c.low && c.high
+    ? `${line(c.high)} ${c.low.map((v, i) => `L${X(c.low!.length - 1 - i).toFixed(1)} ${Y(c.low![c.low!.length - 1 - i]).toFixed(1)}`).join(' ')} Z`
+    : '';
+  const xt = c.xTicks ?? [0, 5, 10, 15, 20, 25].filter((x) => x < n);
+  return (
+    <figure class="rp-chart">
+      <figcaption><b>{c.title}</b>{c.unit && <span> ({c.unit})</span>}</figcaption>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={c.alt}>
+        {ticks.map((v) => (
+          <g>
+            <line x1={P.l} x2={W - P.r} y1={Y(v)} y2={Y(v)} stroke={Math.abs(v) < 1e-9 ? '#1d1d1f' : '#e3e3e6'} stroke-width={Math.abs(v) < 1e-9 ? 1.4 : 1} />
+            <text x={P.l - 8} y={Y(v) + 4} text-anchor="end" class="rp-chart__lbl">{k(v)}</text>
+          </g>
+        ))}
+        {xt.map((x) => <text x={X(x)} y={H - 8} text-anchor="middle" class="rp-chart__lbl">{x}</text>)}
+        {band && <path d={band} fill="rgba(232,163,23,.16)" stroke="none" />}
+        {c.low && <path d={line(c.low)} fill="none" stroke="#E8A317" stroke-width="1" stroke-dasharray="3 3" opacity=".7" />}
+        {c.high && <path d={line(c.high)} fill="none" stroke="#E8A317" stroke-width="1" stroke-dasharray="3 3" opacity=".7" />}
+        <path d={line(c.main)} fill="none" stroke="#1d1d1f" stroke-width="2.6" stroke-linejoin="round" />
+        {c.marker && c.marker.x >= 0 && c.marker.x <= n - 1 && (
+          <g>
+            <line x1={X(c.marker.x)} x2={X(c.marker.x)} y1={P.t} y2={H - P.b} stroke="#1d1d1f" stroke-width="1.2" stroke-dasharray="4 4" />
+            <circle cx={X(c.marker.x)} cy={Y(0)} r="5" fill="#fff" stroke="#E8A317" stroke-width="2.5" />
+            <text x={Math.min(X(c.marker.x) + 8, W - 170)} y={P.t + 12} class="rp-chart__mk">{c.marker.label}</text>
+          </g>
+        )}
+      </svg>
+      {c.legend && (
+        <ul class="rp-chart__legend">
+          <li><i class="is-main" />{c.legend.main}</li>
+          {c.legend.band && <li><i class="is-band" />{c.legend.band}</li>}
+        </ul>
+      )}
+    </figure>
+  );
+}
+
+function BlockView({ b, d }: { b: Block; d: ReportData }) {
+  const t = RT[d.lang];
+  switch (b.type) {
+    case 'cover':
+      return (
+        <div class="rp-cover">
+          <p class="rp-eyebrow">{b.eyebrow}</p>
+          <h1>{b.title}</h1>
+          {b.meta && <p class="rp-cover__meta">{b.meta.map((m, i) => <span>{i > 0 && <i aria-hidden="true">·</i>}{m}</span>)}</p>}
+        </div>
+      );
+    case 'heading':
+      return <div class="rp-h"><h2>{b.text}</h2>{b.sub && <p>{b.sub}</p>}</div>;
+    case 'text':
+      return <p class={'rp-text' + (b.small ? ' rp-text--small' : '')}>{b.text}</p>;
+    case 'highlight':
+      return (
+        <div class="rp-hl">
+          <div class="rp-hl__main">
+            <p class="rp-hl__label">{b.label}</p>
+            <p class="rp-hl__value">{b.value}</p>
+            {b.sub && <p class="rp-hl__sub">{b.sub}</p>}
+          </div>
+          {b.aside && <dl class="rp-hl__aside">{b.aside.map((k) => <div><dt>{k.label}</dt><dd>{k.value}</dd>{k.sub && <p>{k.sub}</p>}</div>)}</dl>}
+        </div>
+      );
+    case 'kpis':
+      return (
+        <dl class={`rp-kpis rp-kpis--${b.columns ?? 3}`}>
+          {b.items.map((k) => <div class="rp-kpi"><dt>{k.label}</dt><dd>{k.value}</dd>{k.sub && <p>{k.sub}</p>}</div>)}
+        </dl>
+      );
+    case 'table':
+      return (
+        <div class="rp-table">
+          <table>
+            {b.caption && <caption>{b.caption}</caption>}
+            <thead><tr>{b.head.map((h) => <th scope="col">{h}</th>)}</tr></thead>
+            <tbody>{b.rows.map((r) => <tr class={r.highlight ? 'is-hi' : ''}>{r.cells.map((c, i) => (i === 0 ? <th scope="row">{c}</th> : <td>{c}</td>))}</tr>)}</tbody>
+          </table>
+          {b.note && <p class="rp-table__note">{b.note}</p>}
+        </div>
+      );
+    case 'chart':
+      return <ReportChart c={b.chart} lang={d.lang} />;
+    case 'roof':
+      return <div>{b.caption && <p class="rp-text rp-text--small">{b.caption}</p>}<RoofImage roof={b.roof} lang={d.lang} legend={b.legend} /></div>;
+    case 'list':
+      return <ul class="rp-list">{b.items.map((i) => <li>{i}</li>)}</ul>;
+    case 'notice':
+      return <div class={'rp-notice' + (b.tone === 'warn' ? ' rp-notice--warn' : '')}><h3>{b.title}</h3><ul>{b.items.map((i) => <li>{i}</li>)}</ul></div>;
+    case 'assume-head':
+      return <div class="rp-as rp-as--head"><span>{t.colLabel}</span><span>{t.colValue}</span><span>{t.colSource}</span></div>;
+    case 'assume':
+      return (
+        <div class="rp-as">
+          <span>{b.item.label}</span>
+          <span>{b.item.value}</span>
+          <span>{b.item.source}{b.item.url && <> · <a href={b.item.url}>{b.item.url.replace(/^https?:\/\/(www\.)?/, '')}</a></>}{b.item.date && <> · {b.item.date}</>}</span>
+        </div>
+      );
+    case 'contact': {
+      const loc = contactLocation(d.lang, d.canton);
+      const abs = d.cta ? (d.cta.url.startsWith('http') ? d.cta.url : (typeof location !== 'undefined' ? location.origin : 'https://www.halora.ch') + d.cta.url) : '';
+      const shown = abs.replace(/^https?:\/\//, '').split('?')[0];
+      return (
+        <div class="rp-contact">
+          {d.cta && (
+            <div class="rp-contact__cta">
+              <p class="rp-eyebrow">{t.next}</p>
+              <p class="rp-contact__label">{d.cta.label}</p>
+              {d.cta.text && <p class="rp-text rp-text--small">{d.cta.text}</p>}
+              <a class="rp-contact__link" href={abs}>{shown} →</a>
+            </div>
+          )}
+          <div class="rp-contact__who">
+            <p class="rp-eyebrow">{t.contact}</p>
+            <p class="rp-text rp-text--small">{t.contactText}</p>
+            <p class="rp-contact__loc"><b>{t.location}{company.name} · {loc.city}</b><br />{loc.street}, {loc.zip} {loc.city}<br />{loc.phone && <><a href={tel(loc.phone)}>{loc.phone}</a> · </>}<a href={`mailto:${company.email}`}>{company.email}</a></p>
+          </div>
+        </div>
+      );
+    }
+  }
+}
+
+function PageFrame({ d, i, n, children, body }: { d: ReportData; i: number; n: number; children?: ComponentChildren; body?: any }) {
+  const t = RT[d.lang];
+  return (
+    <section class="rp-page" aria-label={t.page(i, n)}>
+      <header class="rp-page__head">
+        <img src="/img/halora-logo.png" alt="Halora Energie" width="600" height="159" />
+        <p><b>{d.title}</b><br />{d.address ? d.address + ' · ' : ''}{fmtDate(d.date ?? new Date(), d.lang)}</p>
+      </header>
+      <div class="rp-page__body" ref={body}>{children}</div>
+      <footer class="rp-page__foot">
+        <span>{company.name} · halora.ch · {company.email}<br /><small>{t.footer}</small></span>
+        <span class="rp-page__num">{t.page(i, n)}</span>
+      </footer>
+    </section>
+  );
+}
+
+/** Vollständiger Bericht (alle A4-Seiten). onLayout meldet die Seitenzahl, sobald die Aufteilung steht. */
+export function ReportDocument({ data, onLayout }: { data: ReportData; onLayout?: (pages: number) => void }) {
+  const blocks = useMemo(() => buildBlocks(data), [data]);
+  const [pages, setPages] = useState<number[][] | null>(null);
+  const measure = useRef<HTMLDivElement>(null);
+  const avail = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    let off = false;
+    setPages(null);
+    (async () => {
+      try { await (document as any).fonts?.ready; } catch { /* egal */ }
+      await new Promise((r) => requestAnimationFrame(r));
+      if (off || !measure.current || !avail.current) return;
+      const a = avail.current.clientHeight - 6; // Reserve: Druckseite ist 0.4 mm kürzer (gegen Leerseiten)
+      const probe = measure.current.querySelector('.rp-gapprobe') as HTMLElement;
+      const gap = probe ? probe.getBoundingClientRect().height : 16;
+      const hs = [...measure.current.querySelectorAll<HTMLElement>('[data-b]')].map((e) => e.getBoundingClientRect().height);
+      const p = paginate(blocks, hs, a, gap);
+      setPages(p);
+      onLayout?.(p.length);
+    })();
+    return () => { off = true; };
+  }, [blocks]);
+
+  return (
+    <div class="rp-doc" lang={data.lang}>
+      {/* Messbereich: unsichtbar, gleiche Breite wie eine Seite */}
+      {!pages && (
+        <div class="rp-measure" aria-hidden="true">
+          <PageFrame d={data} i={1} n={1} body={avail} />
+          <div class="rp-page rp-page--measure">
+            <div class="rp-page__body" ref={measure}>
+              <div class="rp-gapprobe" />
+              {blocks.map((b) => <div data-b class="rp-b"><BlockView b={b} d={data} /></div>)}
+            </div>
+          </div>
+        </div>
+      )}
+      {pages && pages.map((idx, pi) => (
+        <div class="rp-sheet">
+          <PageFrame d={data} i={pi + 1} n={pages.length}>
+            {idx.map((bi, k) => (
+              <div class={'rp-b' + (k > 0 ? (blocks[bi].tight ? '' : ' rp-gap') : '')}><BlockView b={blocks[bi]} d={data} /></div>
+            ))}
+          </PageFrame>
+        </div>
+      ))}
+    </div>
+  );
+}

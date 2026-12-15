@@ -1,0 +1,449 @@
+// Solarrechner: Adresse → Dachanalyse (Luftbild, Flächen an/aus, Modulbelegung) → Verbrauch → Wirtschaftlichkeit
+// als Bandbreite (konservativ / mittel / optimistisch) mit Cashflow-Chart, Annahmen, Hinweisen und PDF-Bericht.
+// Ohne Adresse oder ohne Dachdaten: manuelle Eingabe (Leistung oder Dachfläche).
+// URL-Vertrag: ?adresse=&egid=&x=&y= (Dachanalyse direkt) · ?kwp=&verbrauch=&speicher= (Vorbelegung)
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { ASSUMPTIONS, TOOL_ASSUMPTIONS, householdLoad, independenceScore, recommendKwp, type Household } from '../../../lib/energy';
+import { offerUrl, readLeadParams, type Interest, type LeadParams } from '../../../lib/lead';
+import { analyseRoof, defaultSelection, type RoofResult } from '../../../lib/roof';
+import { summarizeRoof } from '../../../lib/roofLayout';
+import {
+  chfSpan, manualKwpLow, numSpan, paybackText, pctSpan, scenarioTable, solarAssumptions, solarNotices, solarRange, SOLAR,
+} from '../../../lib/solarScenarios';
+import { kwpBand, track } from '../../../lib/track';
+import { href } from '../../../data/site';
+import { ReportButton } from '../../report/ReportButton';
+import { buildSolarReport } from '../../report/solarReport';
+import { roofImageFromAnalysis } from '../../report/geo';
+import RoofMap from './RoofMap';
+import { useRoofScan } from '../../../lib/roofImage';
+import {
+  AddressSearch, CashChart, Gauge, HowCalculated, Kpi, MailForm, NumField, OfferCta, ResultNotices, Seg, TariffFields, Toggle,
+  num, searchAddress, type Hit, type Lang,
+} from './shared';
+
+const BATT = ['0', '5', '7.5', '10', '12.5', '15', '20'] as const;
+type Sizing = 'roof' | 'need';
+const YIELD_CLAMP: [number, number] = [850, 1250];
+
+const T = {
+  de: {
+    steps: ['Adresse & Dach', 'Verbrauch & Ergebnis'],
+    addrTitle: 'Wo soll Ihre Solaranlage entstehen?',
+    addrLead: 'Wir laden die Solardaten des Bundes für Ihr Dach, zeigen die mögliche Modulbelegung auf dem Luftbild und rechnen mit genau diesen Werten.',
+    existTitle: 'Sie haben bereits eine Solaranlage?',
+    existText: 'Wir erweitern bestehende Anlagen mit Speicher oder Ladestation und übernehmen Service und Wartung.',
+    existLink: 'Zum Service',
+    loading: 'Dachflächen werden geladen …',
+    error: 'Die Bundesdaten sind gerade nicht erreichbar. Rechnen Sie mit eigenen Angaben weiter.',
+    none: 'Für diese Adresse sind keine Dachdaten verfügbar. Rechnen Sie mit eigenen Angaben weiter.',
+    outdated: (data: number, built: number) => `Hinweis: Die Dachdaten des Bundes stammen von ${data}, Ihr Gebäude wurde laut Gebäuderegister ${built} gebaut. Die eingezeichneten Flächen können deshalb vom heutigen Dach abweichen. Die Schätzung ist ein grober Richtwert, Ihr Dach prüfen wir bei der Offerte genau.`,
+    noneSelected: 'Bitte mindestens eine Dachfläche auf dem Luftbild antippen.',
+    range: (ml: string, m: string, kl: string, k: string, el: string, e: string) => `≈ ${ml}–${m} Module · ${kl}–${k} kWp · ${el}–${e} kWh pro Jahr`,
+    areas: (n: number, a: string, u: string) => `${n} Dachfläche${n === 1 ? '' : 'n'} gewählt · Dachfläche ${a} m² · nutzbar nach Randabständen ${u} m²`,
+    estimate: 'Erste Schätzung mit Bundesdaten und Luftbild: Erkannte Hindernisse (Kamine, Dachfenster, Lüftungen, Aufbauten) sind mit Sicherheitsabstand ausgespart, Terrassen und tiefere Dachteile bleiben frei. Schneefang, Statik, Zugänge und Brandschutz können die Belegung noch verändern. Die definitive Belegung legen wir bei der Vor-Ort-Prüfung fest.',
+    next: 'Weiter zu Verbrauch und Ergebnis',
+    manualGo: 'Ohne Adresse rechnen',
+    manualGo2: 'Mit eigenen Angaben weiter',
+    inputs: 'Ihre Angaben',
+    roofBox: 'Ihr Dach',
+    roofChange: 'Flächen ändern',
+    otherAddr: 'Andere Adresse',
+    toAddr: 'Doch mit Adresse rechnen',
+    sizing: 'Anlagengrösse',
+    sizingOpts: [['roof', 'Gewählte Dachfläche'], ['need', 'Auf Verbrauch ausgelegt']] as [Sizing, string][],
+    sizingHint: (k: string) => `Auf Verbrauch ausgelegt: ca. ${k} kWp – seit 2026 lohnt sich Eigenverbrauch mehr als Einspeisung.`,
+    sizingTip: (k: string) => `Das gewählte Dach ist deutlich grösser als Ihr Bedarf. Tipp: «Auf Verbrauch ausgelegt» (ca. ${k} kWp) vergleichen – oder Flächen abwählen.`,
+    mode: 'Anlagengrösse angeben als',
+    modes: [['kwp', 'Leistung (kWp)'], ['area', 'Dachfläche (m²)']] as ['kwp' | 'area', string][],
+    kwp: 'Anlagenleistung', area: 'Geeignete Dachfläche',
+    areaHint: (k: string) => `ergibt ca. ${k} kWp`,
+    yield: 'Spezifischer Ertrag', yieldHint: 'Mittelland ca. 950–1 100, Voralpen bis 1 200 kWh/kWp',
+    cons: 'Stromverbrauch pro Jahr', consHint: 'ohne Wärmepumpe und E-Auto · 3–4 Personen ca. 4 500 kWh',
+    hp: 'Wärmepumpe vorhanden oder geplant', ev: 'E-Auto vorhanden oder geplant',
+    battery: 'Batteriespeicher', none: 'Ohne',
+    existing: 'Bestehendes Gebäude (Investition steuerlich abziehbar)',
+    result: 'Erste Einschätzung',
+    payback: 'Voraussichtliche Amortisation', years: 'Jahre',
+    gain: 'Gewinn nach 25 Jahren', net: 'Nettokosten',
+    netSub: 'nach Förderung und Steuern',
+    prod: 'Jahresertrag', self: 'Eigenverbrauch', autarky: 'Autarkiegrad',
+    invest: 'Investition inkl. MWST', investSub: 'inkl. Montage',
+    pronovo: 'Voraussichtliche Einmalvergütung (Pronovo)', pronovoSub: 'definitive Prüfung nach Projektangaben',
+    tax: 'Steuerersparnis (geschätzt)', taxNone: 'Neubau: nicht berücksichtigt',
+    year1: 'Ertrag im 1. Jahr', year1Sub: 'Ersparnis + Rückvergütung − Unterhalt',
+    co2: 'CO₂ vermieden', perYear: 'pro Jahr',
+    chart: 'Kumulierter Cashflow über 25 Jahre (mittleres Szenario)',
+    band: 'Bandbreite konservativ – optimistisch',
+    compare: 'Drei Szenarien im Vergleich',
+    score: 'Unabhängigkeits-Score',
+    scoreNote: 'Mit Wärmepumpe, Speicher und Solar-Ladestation steigt der Score weiter.',
+    cta: 'Unverbindliche Offerte anfragen',
+    cta2: 'Persönliche Einschätzung erhalten',
+    cta2Text: 'Lieber zuerst reden? Wir prüfen Ihr Ergebnis und melden uns – unverbindlich.',
+    small: 'Sehr kleine Anlage: Fixkosten fallen stark ins Gewicht, die Preise offerieren wir individuell.',
+    large: 'Grössere Anlage: Preise, Förderung und Netzanschluss klären wir individuell – die Werte sind eine grobe Orientierung.',
+    noCons: 'Ohne Stromverbrauch wird der ganze Solarstrom eingespeist – die Wirtschaftlichkeit hängt dann vollständig von der Rückvergütung ab.',
+    never: 'Mit diesen Annahmen amortisiert sich die Anlage nicht innert 25 Jahren. Prüfen Sie Strompreis und Rückvergütung oder sprechen Sie mit uns.',
+    deeper: 'Mehr erfahren',
+    deeperLinks: [['foerderung', 'Förderung'], ['photovoltaik', 'Photovoltaik'], ['waermepumpen', 'Wärmepumpen']] as [any, string][],
+    roofText: (ml: string, m: string, kl: string, k: string) => `≈ ${ml}–${m} Module · ${kl}–${k} kWp · Luftbild mit gewählten Flächen und möglicher Belegung`,
+    scoreKpi: 'Unabhängigkeits-Score',
+  },
+  fr: {
+    steps: ['Adresse & toit', 'Consommation & résultat'],
+    addrTitle: 'Où votre installation solaire doit-elle voir le jour ?',
+    addrLead: 'Nous chargeons les données solaires de la Confédération pour votre toit, montrons la disposition possible des modules sur la photo aérienne et calculons avec ces valeurs.',
+    existTitle: 'Vous avez déjà une installation solaire ?',
+    existText: 'Alors l’assistant batterie est l’outil qu’il vous faut : il montre si une batterie est rentable pour votre installation existante.',
+    existLink: 'Vers l’assistant batterie',
+    loading: 'Chargement des pans de toit …',
+    error: 'Les données fédérales sont momentanément indisponibles. Continuez avec vos propres indications.',
+    none: 'Aucune donnée de toiture pour cette adresse. Continuez avec vos propres indications.',
+    outdated: (data: number, built: number) => `Remarque : les données de toiture de la Confédération datent de ${data}, votre bâtiment a été construit en ${built} selon le registre des bâtiments. Les surfaces dessinées peuvent donc différer du toit actuel. L’estimation reste indicative, nous vérifions votre toit en détail lors de l’offre.`,
+    noneSelected: 'Veuillez toucher au moins un pan de toit sur la photo aérienne.',
+    range: (ml: string, m: string, kl: string, k: string, el: string, e: string) => `≈ ${ml}–${m} modules · ${kl}–${k} kWc · ${el}–${e} kWh par an`,
+    areas: (n: number, a: string, u: string) => `${n} pan${n === 1 ? '' : 's'} sélectionné${n === 1 ? '' : 's'} · toiture ${a} m² · utilisable après reculs ${u} m²`,
+    estimate: 'Première estimation sur la base des données fédérales et de l’image aérienne : les obstacles détectés (cheminées, fenêtres de toit, ventilations, superstructures) sont évités avec une marge de sécurité, les terrasses et parties de toit plus basses restent libres. Arrêts de neige, statique, accès et protection incendie peuvent encore modifier la disposition. La disposition définitive est fixée lors de la visite sur place.',
+    next: 'Continuer vers consommation et résultat',
+    manualGo: 'Calculer sans adresse',
+    manualGo2: 'Continuer avec mes indications',
+    inputs: 'Vos données',
+    roofBox: 'Votre toit',
+    roofChange: 'Modifier les pans',
+    otherAddr: 'Autre adresse',
+    toAddr: 'Calculer plutôt avec l’adresse',
+    sizing: 'Taille de l’installation',
+    sizingOpts: [['roof', 'Toiture choisie'], ['need', 'Selon la consommation']] as [Sizing, string][],
+    sizingHint: (k: string) => `Selon la consommation : env. ${k} kWc – depuis 2026, l’autoconsommation rapporte plus que l’injection.`,
+    sizingTip: (k: string) => `La toiture choisie dépasse nettement vos besoins. Conseil : comparez « Selon la consommation » (env. ${k} kWc) – ou retirez des pans.`,
+    mode: 'Indiquer la taille de l’installation en',
+    modes: [['kwp', 'Puissance (kWc)'], ['area', 'Surface de toit (m²)']] as ['kwp' | 'area', string][],
+    kwp: 'Puissance de l’installation', area: 'Surface de toit adaptée',
+    areaHint: (k: string) => `soit env. ${k} kWc`,
+    yield: 'Production spécifique', yieldHint: 'Plateau env. 950–1 100, Préalpes jusqu’à 1 200 kWh/kWc',
+    cons: 'Consommation annuelle', consHint: 'sans PAC ni voiture électrique · 3–4 personnes env. 4 500 kWh',
+    hp: 'Pompe à chaleur existante ou prévue', ev: 'Voiture électrique existante ou prévue',
+    battery: 'Batterie', none: 'Sans',
+    existing: 'Bâtiment existant (investissement déductible des impôts)',
+    result: 'Première estimation',
+    payback: 'Amortissement prévisible', years: 'ans',
+    gain: 'Gain après 25 ans', net: 'Coût net',
+    netSub: 'après subvention et impôts',
+    prod: 'Production annuelle', self: 'Autoconsommation', autarky: 'Taux d’autarcie',
+    invest: 'Investissement TVA comprise', investSub: 'pose comprise',
+    pronovo: 'Rétribution unique prévisible (Pronovo)', pronovoSub: 'examen définitif selon les données du projet',
+    tax: 'Économie d’impôts (estimation)', taxNone: 'construction neuve : non prise en compte',
+    year1: 'Gain la 1re année', year1Sub: 'Économie + rétribution − entretien',
+    co2: 'CO₂ évité', perYear: 'par an',
+    chart: 'Flux de trésorerie cumulé sur 25 ans (scénario moyen)',
+    band: 'Fourchette prudent – optimiste',
+    compare: 'Trois scénarios comparés',
+    score: 'Score d’indépendance',
+    scoreNote: 'Avec pompe à chaleur, batterie et borne de recharge solaire, le score augmente encore.',
+    cta: 'Demander un devis sans engagement',
+    cta2: 'Obtenir une évaluation personnelle',
+    cta2Text: 'Vous préférez d’abord en parler ? Nous examinons votre résultat et vous recontactons – sans engagement.',
+    small: 'Très petite installation : les coûts fixes pèsent lourd, les prix sont établis individuellement.',
+    large: 'Installation plus grande : prix, subventions et raccordement sont clarifiés individuellement – les valeurs donnent une orientation.',
+    noCons: 'Sans consommation, toute l’électricité solaire est injectée – la rentabilité dépend alors entièrement de la rétribution.',
+    never: 'Avec ces hypothèses, l’installation n’est pas amortie en 25 ans. Vérifiez le prix et la rétribution ou parlez-nous-en.',
+    deeper: 'Poursuivre le calcul',
+    deeperLinks: [['speicherrechner', 'Assistant batterie'], ['waermepumpenrechner', 'Calculateur PAC'], ['foerderung', 'Subventions']] as [any, string][],
+    roofText: (ml: string, m: string, kl: string, k: string) => `≈ ${ml}–${m} modules · ${kl}–${k} kWc · photo aérienne avec pans choisis et disposition possible`,
+    scoreKpi: 'Score d’indépendance',
+  },
+};
+
+export default function SolarCalc({ lang }: { lang: Lang }) {
+  const t = T[lang];
+  const L = lang;
+  const u = lang === 'de' ? 'kWp' : 'kWc';
+  const [phase, setPhase] = useState<'addr' | 'calc'>('addr');
+  const [hit, setHit] = useState<Hit | null>(null);
+  const [analysis, setAnalysis] = useState<RoofResult | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [roofState, setRoofState] = useState<'idle' | 'loading' | 'error' | 'none' | 'ok'>('idle');
+  const [manual, setManual] = useState(false);
+  const [mode, setMode] = useState<'kwp' | 'area'>('kwp');
+  const [kwpIn, setKwpIn] = useState(10);
+  const [area, setArea] = useState(50);
+  const [yieldIn, setYieldIn] = useState(ASSUMPTIONS.yieldDefault);
+  const [sizing, setSizing] = useState<Sizing>('roof');
+  const [cons, setCons] = useState(4500);
+  const [hp, setHp] = useState(false);
+  const [ev, setEv] = useState(false);
+  const [bat, setBat] = useState<(typeof BATT)[number]>('0');
+  const [existing, setExisting] = useState(true);
+  const [price, setPrice] = useState(SOLAR.price);
+  const [feedIn, setFeedIn] = useState(SOLAR.feedIn);
+  const tracked = useRef({ start: false, done: false });
+
+  const start = () => { if (!tracked.current.start) { tracked.current.start = true; track('calc_start', { tool: 'solarrechner', lang: L }); } };
+
+  async function pickAddress(h: Hit) {
+    start();
+    setHit(h); setManual(false); setRoofState('loading'); setAnalysis(null); setSelected(new Set());
+    try {
+      const r = await analyseRoof(h.x, h.y, h.egid, lang);
+      const found = r.faces.some((f) => f.ownBuilding && f.kwp > 0);
+      setAnalysis(r); setSelected(defaultSelection(r.faces)); setRoofState(found ? 'ok' : 'none');
+    } catch { setRoofState('error'); }
+  }
+
+  useEffect(() => {
+    const p = readLeadParams(location.search);
+    const q = new URLSearchParams(location.search);
+    if (p.verbrauch && p.verbrauch >= 0 && p.verbrauch <= 5_000_000) setCons(p.verbrauch);
+    if (p.speicher) { const s = String(p.speicher) as any; if ((BATT as readonly string[]).includes(s)) setBat(s); }
+    const x = Number(q.get('x')), y = Number(q.get('y'));
+    if (p.adresse && x && y) { pickAddress({ label: p.adresse, egid: p.egid ?? '', x, y, canton: q.get('kanton') ?? undefined }); return; }
+    // Halora: nur Adresse übergeben (Einstieg Startseite) → Adresse suchen und Dach direkt laden
+    if (p.adresse) { searchAddress(p.adresse).then((h) => { if (h[0]) pickAddress(h[0]); }).catch(() => {}); return; }
+    if (p.kwp && p.kwp > 0 && p.kwp <= 2000) { setKwpIn(p.kwp); setManual(true); setPhase('calc'); }
+  }, []);
+
+  useEffect(() => { document.getElementById('sc-top')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [phase]);
+
+  // Luftbild auf Hindernisse und Terrassen prüfen; ohne Ergebnis rechnen wir wie bisher (pauschale Reserve)
+  const scan = useRoofScan(analysis?.faces);
+  useEffect(() => {
+    const t = scan.mask?.terraces ?? [], c = scan.mask?.canopies ?? [], ids = [...t, ...c];
+    if (!ids.length || !analysis) return;
+    for (const f of analysis.faces) if (ids.includes(f.id) && !f.exclude) f.exclude = c.includes(f.id) ? 'canopy' : 'terrace';
+    setSelected((prev) => { const n = new Set(prev); ids.forEach((id) => n.delete(id)); return n; });
+  }, [scan.mask]);
+  const sum = useMemo(() => (analysis ? summarizeRoof(analysis.faces, selected, { blocked: scan.mask?.blocked, imageShift: scan.mask?.shift }) : null), [analysis, selected, scan.mask]);
+  const useRoof = !manual && !!sum && sum.kwp > 0;
+  const toggleFace = (id: string) => setSelected((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+
+  const battery = Number(bat);
+  const h: Household = { consumption: cons, heating: hp ? 'wp' : 'oel', hasHeatPump: hp, ev };
+  const load = householdLoad(h).total;
+  const clampY = (y: number) => Math.max(YIELD_CLAMP[0], Math.min(YIELD_CLAMP[1], y || ASSUMPTIONS.yieldDefault));
+  const yieldMid = useRoof ? clampY(sum!.yieldPerKwp) : yieldIn;
+  const yieldLow = useRoof ? clampY(sum!.kwpLow ? sum!.kwhLow / sum!.kwpLow : sum!.yieldPerKwp) : yieldIn;
+  const need = recommendKwp(null, load, yieldMid).kwp;
+  let kwp: number, kwpLow: number;
+  if (useRoof) {
+    kwp = sizing === 'need' ? Math.min(need, sum!.kwp) : sum!.kwp;
+    kwpLow = sizing === 'need' ? Math.min(need, sum!.kwpLow) : sum!.kwpLow;
+  } else {
+    kwp = mode === 'kwp' ? kwpIn : Math.round(area * TOOL_ASSUMPTIONS.kwpPerM2 * 10) / 10;
+    kwpLow = manualKwpLow(kwp);
+  }
+
+  const range = useMemo(
+    () => (phase === 'calc' ? solarRange({ kwpLow, kwp, yieldPerKwp: yieldMid, yieldLow, household: h, battery, price, feedIn, existingBuilding: existing }) : null),
+    [phase, kwpLow, kwp, yieldMid, yieldLow, cons, hp, ev, battery, price, feedIn, existing],
+  );
+
+  useEffect(() => {
+    if (range && !tracked.current.done) {
+      tracked.current.done = true;
+      track('calc_done', { tool: 'solarrechner', lang: L, kwpBand: kwpBand(range.mid.kwp), source: useRoof ? 'roof' : 'manual' });
+    }
+  }, [range]);
+
+  const assumptions = useMemo(() => solarAssumptions({
+    lang: L, price, feedIn, priceEdited: price !== SOLAR.price, feedInEdited: feedIn !== SOLAR.feedIn,
+    yieldPerKwp: yieldMid, yieldSource: useRoof ? 'roof' : yieldIn !== ASSUMPTIONS.yieldDefault ? 'manual' : 'default',
+    roof: useRoof, kwp, battery, existingBuilding: existing, hp, ev, sizing: useRoof ? sizing : undefined,
+  }), [L, price, feedIn, yieldMid, useRoof, kwp, battery, existing, hp, ev, sizing]);
+  const notices = solarNotices(L, useRoof);
+
+  const roofRange = sum && sum.kwp > 0 && (
+    <div class="ec-roof">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>
+      <div>
+        <p><b>{t.range(num(sum.modulesLow, L), num(sum.modules, L), num(sum.kwpLow, L, 1), num(sum.kwp, L, 1), num(sum.kwhLow, L), num(sum.kwh, L))}</b></p>
+        <p>{t.areas(sum.count, num(sum.roofArea, L), num(sum.usableArea, L))}</p>
+        <p class="ec-roof__note">{t.estimate}</p>
+      </div>
+    </div>
+  );
+
+  // ---------- Schritt 1: Adresse & Dach ----------
+  if (phase === 'addr') {
+    return (
+      <div class="ec sc" id="sc-top">
+        <div class="ec-flow fase fase--lg">
+          <ol class="ec-steps sc-steps" aria-label={t.steps[0]}>
+            {t.steps.map((s, i) => <li class={i === 0 ? 'is-now' : ''} aria-current={i === 0 ? 'step' : undefined}><span>{i + 1}</span><em>{s}</em></li>)}
+          </ol>
+          <div class="ec-pane">
+            <h2 class="ec-q">{t.addrTitle}</h2>
+            <p class="ec-lead">{t.addrLead}</p>
+            <AddressSearch lang={L} id="sc-addr" onPick={pickAddress} initial={hit?.label} />
+            {roofState === 'loading' && <p class="tl-msg" role="status"><span class="tl-spin" />{t.loading}</p>}
+            {roofState === 'error' && <p class="tl-msg" role="alert">{t.error}</p>}
+            {roofState === 'none' && <p class="tl-msg" role="status">{t.none}</p>}
+            {roofState === 'ok' && analysis && (
+              <>
+                {analysis.outdated && <p class="tl-msg" role="status">{t.outdated(analysis.outdated.data, analysis.outdated.built)}</p>}
+                {roofRange}
+                <RoofMap lang={L} faces={analysis.faces} selected={selected} onToggle={toggleFace} modules={sum?.moduleRects ?? []} scan={scan} />
+                {!(sum && sum.kwp > 0) && <p class="tl-err" role="alert">{t.noneSelected}</p>}
+              </>
+            )}
+            <div class="ec-nav">
+              {roofState === 'ok'
+                ? <button type="button" class="btn" disabled={!(sum && sum.kwp > 0)} onClick={() => { setManual(false); setPhase('calc'); }}>{t.next}</button>
+                : (roofState === 'error' || roofState === 'none') && <button type="button" class="btn" onClick={() => { setManual(true); setPhase('calc'); }}>{t.manualGo2}</button>}
+              {roofState !== 'error' && roofState !== 'none' && (
+                <button type="button" class="ec-skip" onClick={() => { start(); setManual(true); setPhase('calc'); }}>{t.manualGo}</button>
+              )}
+            </div>
+            <aside class="sc-exist">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="1" /><path d="M10 2h4" /><path d="m12.8 8-2.6 4.5h3.6L11.2 17" /></svg>
+              <div>
+                <b>{t.existTitle}</b>
+                <p>{t.existText}</p>
+                <a class="link" href={href('service', L)}>{t.existLink} →</a>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ---------- Schritt 2: Verbrauch & Ergebnis ----------
+  const r = range;
+  const pt = r ? paybackText(r.payback, L) : null;
+  const score = r ? independenceScore({ autarky: r.mid.autarky, pv: true, fossilHeating: !hp, ev, battery: battery > 0 }) : 0;
+  // Halora: weitere Leistungen aus dem Einstieg der Startseite (?mit=wp,klima,dach) gehen mit zur Offerte
+  const mehr = (typeof location !== 'undefined' ? new URLSearchParams(location.search).get('mit') || '' : '').split(',').filter((m) => ['wp', 'klima', 'dach'].includes(m)) as Interest[];
+  const interest: Interest[] = [...(battery > 0 ? ['pv', 'speicher'] : ['pv']) as Interest[], ...mehr];
+  const params: LeadParams = {
+    interest, adresse: useRoof ? hit?.label : undefined, egid: useRoof ? hit?.egid : undefined,
+    flaeche: useRoof ? Math.round(sum!.roofArea) : mode === 'area' ? area : undefined,
+    kwp: r ? Math.round(r.mid.kwp * 10) / 10 : kwp, ertrag: r ? Math.round(r.mid.prod) : undefined, verbrauch: cons,
+    speicher: battery || undefined, heizung: hp ? 'wp' : undefined, quelle: 'solarrechner',
+  };
+  const tb = r ? scenarioTable(r, L) : null;
+  const buildReport = () => buildSolarReport({
+    lang: L, tool: 'solarrechner', range: r!, assumptions, notices, offerUrl: offerUrl(L, params),
+    address: useRoof ? hit?.label : undefined, canton: hit?.canton,
+    roof: useRoof && analysis ? roofImageFromAnalysis(analysis.faces, selected, sum!.moduleRects, sum!.imageShift) : undefined,
+    roofText: useRoof ? t.roofText(num(sum!.modulesLow, L), num(sum!.modules, L), num(sum!.kwpLow, L, 1), num(sum!.kwp, L, 1)) : undefined,
+    consumption: load, battery, extraKpis: [{ label: t.scoreKpi, value: `${score} / 100` }],
+  });
+
+  return (
+    <div class="tl-calc sc" id="sc-top">
+      <form class="tl-in fase fase--lg" onSubmit={(e) => e.preventDefault()} aria-label={t.inputs}>
+        <h2 class="tl-in__h">{t.inputs}</h2>
+        {useRoof ? (
+          <div class="sc-roofbox">
+            <p class="tl-label">{t.roofBox}</p>
+            <p class="sc-roofbox__addr">{hit?.label}</p>
+            <p class="sc-roofbox__val"><b>{num(sum!.kwpLow, L, 1)}–{num(sum!.kwp, L, 1)} {u}</b> · {num(yieldMid, L)} kWh/{u}</p>
+            <p class="sc-roofbox__act">
+              <button type="button" class="ec-skip" onClick={() => setPhase('addr')}>{t.roofChange}</button>
+              <button type="button" class="ec-skip" onClick={() => { setRoofState('idle'); setAnalysis(null); setHit(null); setPhase('addr'); }}>{t.otherAddr}</button>
+            </p>
+            <Seg name="sc-sizing" label={t.sizing} value={sizing} options={t.sizingOpts} onChange={setSizing} />
+            {sizing === 'need' && <p class="tl-hint">{t.sizingHint(num(Math.min(need, sum!.kwp), L, 1))}</p>}
+            {sizing === 'roof' && sum!.kwp > 2 * need && <p class="tl-hint">{t.sizingTip(num(need, L, 1))}</p>}
+          </div>
+        ) : (
+          <>
+            <Seg name="sc-mode" label={t.mode} value={mode} options={t.modes} onChange={setMode} />
+            {mode === 'kwp'
+              ? <NumField id="sc-kwp" label={t.kwp} value={kwpIn} onChange={setKwpIn} unit={u} min={0.5} max={2000} step={0.5} />
+              : <NumField id="sc-area" label={t.area} value={area} onChange={setArea} unit="m²" min={3} max={10000} hint={t.areaHint(num(kwp, L, 1))} />}
+            <NumField id="sc-yield" label={t.yield} value={yieldIn} onChange={setYieldIn} unit={`kWh/${u}`} min={600} max={1400} hint={t.yieldHint} />
+            <button type="button" class="ec-skip sc-toaddr" onClick={() => { setManual(false); setPhase('addr'); }}>{t.toAddr}</button>
+          </>
+        )}
+        <NumField id="sc-cons" label={t.cons} value={cons} onChange={setCons} unit="kWh" min={0} max={5000000} hint={t.consHint} />
+        <div class="tl-in__t">
+          <Toggle label={t.hp} checked={hp} onChange={setHp} />
+          <Toggle label={t.ev} checked={ev} onChange={setEv} />
+        </div>
+        <Seg name="sc-bat" label={t.battery} value={bat} options={BATT.map((b) => [b, b === '0' ? t.none : `${num(Number(b), L, 1)} kWh`] as [typeof b, string])} onChange={setBat} />
+        <Toggle label={t.existing} checked={existing} onChange={setExisting} />
+        <TariffFields lang={L} idPrefix="sc" price={price} feedIn={feedIn} onPrice={setPrice} onFeedIn={setFeedIn} />
+      </form>
+
+      <div class="tl-out" aria-live="polite">
+        {r && pt && tb ? (
+          <>
+            <div class="tl-out__hero fase fase--lg">
+              <p class="eyebrow">{t.result} · {numSpan(r.kwp, L, 0, 1)} {u}</p>
+              <dl class="tl-out__big">
+                <Kpi big label={t.payback} value={r.payback.low === null ? `> ${ASSUMPTIONS.lifetime}` : pt.short} unit={t.years} sub={pt.mid} />
+                <Kpi big label={t.gain} value={chfSpan(r.gain, L)} />
+                <Kpi big label={t.net} value={chfSpan(r.net, L)} sub={t.netSub} />
+              </dl>
+              <p class="sc-sum"><b>{t.payback}{L === 'fr' ? ' : ' : ': '}{pt.range}</b> · {pt.mid}</p>
+            </div>
+
+            {(r.flags.small || r.flags.large || r.flags.noConsumption || r.flags.neverPays) && (
+              <div class="tl-note sc-flags" role="note">
+                {r.flags.neverPays && <p>{t.never}</p>}
+                {r.flags.small && <p>{t.small}</p>}
+                {r.flags.large && <p>{t.large}</p>}
+                {r.flags.noConsumption && <p>{t.noCons}</p>}
+              </div>
+            )}
+
+            <dl class="tl-kpis">
+              <Kpi label={t.prod} value={numSpan(r.prod, L, 100)} unit="kWh" sub={t.perYear} />
+              <Kpi label={t.self} value={pctSpan(r.selfShare, L)} />
+              <Kpi label={t.autarky} value={pctSpan(r.autarky, L)} />
+              <Kpi label={t.year1} value={chfSpan(r.year1, L, 10)} sub={t.year1Sub} />
+              <Kpi label={t.invest} value={chfSpan(r.invest, L)} sub={t.investSub} />
+              <Kpi label={t.pronovo} value={'− ' + chfSpan(r.subsidy, L)} sub={t.pronovoSub} />
+              <Kpi label={t.tax} value={r.tax.high > 0 ? '− ' + chfSpan(r.tax, L) : '–'} sub={r.tax.high > 0 ? undefined : t.taxNone} />
+              <Kpi label={t.co2} value={numSpan(r.co2, L, 0, 1)} unit="t" sub={t.perYear} />
+            </dl>
+
+            <CashChart series={r.mid.series} net={r.mid.net} payback={r.mid.payback} lang={L} title={t.chart} bandLabel={t.band}
+              band={(() => {
+                const a = [-r.scenarios.konservativ.net, ...r.scenarios.konservativ.series], b = [-r.scenarios.optimistisch.net, ...r.scenarios.optimistisch.series];
+                return { low: a.map((v, i) => Math.min(v, b[i])), high: a.map((v, i) => Math.max(v, b[i])) };
+              })()} />
+
+            <div class="tl-table-wrap">
+              <table class="tl-table">
+                <caption>{t.compare}</caption>
+                <thead><tr>{tb.head.map((c) => <th scope="col">{c}</th>)}</tr></thead>
+                <tbody>{tb.rows.map((row) => <tr class={row.highlight ? 'is-on' : ''}>{row.cells.map((c, i) => (i === 0 ? <th scope="row">{c}</th> : <td>{c}</td>))}</tr>)}</tbody>
+              </table>
+              <p class="tl-table__note">{tb.note}</p>
+            </div>
+
+            <HowCalculated lang={L} items={assumptions} />
+            <ResultNotices lang={L} items={notices} />
+
+            <div class="tl-score">
+              <Gauge value={score} label={t.score} size={200} />
+              <p>{t.scoreNote}</p>
+            </div>
+
+            <OfferCta lang={L} label={t.cta} params={params}>
+              <div class="sc-cta2">
+                <p>{t.cta2Text}</p>
+                <a class="btn btn--ghost" href={offerUrl(L, { ...params, quelle: 'solarrechner-beratung' })}>{t.cta2}</a>
+              </div>
+              <div class="ec-sec tl-noprint">
+                <MailForm lang={L} id="sc-mail" build={buildReport} />
+                <ReportButton lang={L} build={buildReport} />
+              </div>
+            </OfferCta>
+
+
+            <nav class="ec-deeper tl-noprint" aria-label={t.deeper}>
+              <p class="tl-label">{t.deeper}</p>
+              <ul>{t.deeperLinks.map(([k, l]) => <li><a href={href(k, L)}>{l} →</a></li>)}</ul>
+            </nav>
+          </>
+        ) : (
+          <div class="tl-note" role="status"><p>{t.noneSelected}</p></div>
+        )}
+      </div>
+    </div>
+  );
+}

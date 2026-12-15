@@ -1,0 +1,387 @@
+// Solar-Bandbreiten für Energie-Check und Solarrechner: konservativ / mittel / optimistisch.
+// Keine Scheinpräzision: jede Kennzahl als Spanne, das mittlere Szenario als Orientierung.
+// Bausteine (Preis/kWp, Pronovo, Eigenverbrauch, Last) kommen aus energy.ts – hier nur die Kombination
+// mit Dach-Bandbreite (summarizeRoof: kwpLow–kwp), frei wählbarem Strompreis und Einspeisetarif,
+// Wechselrichterersatz, Leistungsverlust und Unterhalt.
+
+import {
+  ASSUMPTIONS as A, TOOL_ASSUMPTIONS, householdLoad, num, pronovoSubsidy, pvPricePerKwp, selfConsumption, type Household,
+} from './energy';
+import { LAYOUT } from './roofLayout';
+
+type Lang = 'de' | 'fr';
+
+export const SOLAR = {
+  stand: { de: A.stand, fr: 'octobre 2026' },
+  // Standardwerte, vom Nutzer änderbar (CHF/kWh)
+  price: A.priceScenarios.mittel,
+  feedIn: A.feedIn,
+  // Strompreis-Szenarien relativ zum gewählten Preis (Verhältnis tief/mittel bzw. hoch/mittel aus energy.ts)
+  priceFactor: { konservativ: A.priceScenarios.tief / A.priceScenarios.mittel, mittel: 1, optimistisch: A.priceScenarios.hoch / A.priceScenarios.mittel },
+  limits: { price: [0, 2] as [number, number], feedIn: [0, 1] as [number, number] },
+  // Wechselrichterersatz: einmal nach ~13 Jahren (Lebensdauer 10–15 J. laut Broschüre 2026).
+  // Kosten je Wechselrichter bis 20 kW exkl. MWST: Gerät 1 219.20 (Offerte 200007.1, 12.10.2026)
+  // + Demontage alt/Montage neu 650.– + AC-Anschluss Elektriker 780.– (Ansätze A. Meyer, 22.10.2026).
+  inverter: { year: 13, unitKw: 20, costExVat: 1219.2 + 650 + 780 },
+  batteryReplaceYear: 16,
+  batteryReplaceShare: 0.7,
+  pronovoDeadline: '30.03.2027',
+  smallKwp: TOOL_ASSUMPTIONS.minKwp, // darunter: individuelle Offerte, Fixkosten dominieren
+  largeKwp: 100,
+};
+
+export type ScenarioKey = 'konservativ' | 'mittel' | 'optimistisch';
+export const SCENARIO_KEYS: ScenarioKey[] = ['konservativ', 'mittel', 'optimistisch'];
+
+export interface RangeInput {
+  /** konservative Leistung (z. B. summarizeRoof().kwpLow) */
+  kwpLow: number;
+  /** wahrscheinliche Leistung (summarizeRoof().kwp oder Eingabe) */
+  kwp: number;
+  /** spezifischer Ertrag kWh/kWp (wahrscheinlich / konservativ) */
+  yieldPerKwp: number;
+  yieldLow?: number;
+  household: Household;
+  battery?: number; // kWh
+  price?: number; // CHF/kWh Netzbezug (mittleres Szenario)
+  feedIn?: number; // CHF/kWh Rückvergütung
+  existingBuilding?: boolean;
+}
+
+export interface ScenarioResult {
+  key: ScenarioKey;
+  kwp: number; yieldPerKwp: number; price: number; feedIn: number;
+  prod: number; load: number; selfUsed: number; feedInKwh: number; selfShare: number; autarky: number;
+  pvCost: number; batteryCost: number; invest: number; subsidy: number; tax: number; net: number;
+  maintenance: number; inverterCost: number;
+  year1: number; payback: number | null; gain: number; series: number[]; co2: number; pricePerKwp: number;
+}
+
+const clamp = (x: number, [lo, hi]: [number, number]) => (Number.isFinite(x) ? Math.max(lo, Math.min(hi, x)) : lo);
+const pos = (x: number) => (Number.isFinite(x) && x > 0 ? x : 0);
+
+/** Ersatzkosten Wechselrichter inkl. MWST (ein Gerät je angefangene 20 kW). */
+export function inverterReplacementCost(kwp: number) {
+  if (kwp <= 0) return 0;
+  return Math.ceil(kwp / SOLAR.inverter.unitKw) * SOLAR.inverter.costExVat * (1 + A.vat);
+}
+
+/** Wirtschaftlichkeit eines Szenarios (gleiche Logik wie energy.solarEconomics, plus freie Tarife und Wechselrichterersatz). */
+export function runScenario(key: ScenarioKey, p: { kwp: number; yieldPerKwp: number; price: number; feedIn: number; household: Household; battery: number; existingBuilding: boolean }): ScenarioResult {
+  const kwp = pos(p.kwp), yieldPerKwp = pos(p.yieldPerKwp), price = pos(p.price), feedIn = pos(p.feedIn), battery = pos(p.battery);
+  const load = householdLoad(p.household);
+  const prod = kwp * yieldPerKwp;
+  const sc = selfConsumption(prod, load.total, battery, { ev: p.household.ev, hp: load.hp > 0 });
+  const selfUsed = Math.max(0, Math.min(prod, sc.total));
+  const pvCost = kwp > 0 ? kwp * pvPricePerKwp(kwp) * (1 + A.vat) : 0;
+  const batteryCost = battery > 0 ? battery * A.batteryPerKwh + A.batteryFixed : 0;
+  const invest = pvCost + batteryCost;
+  const subsidy = pronovoSubsidy(kwp);
+  const tax = p.existingBuilding ? Math.max(0, invest - subsidy) * A.taxRate : 0;
+  const net = invest - subsidy - tax;
+  const maintenance = invest * A.maintenanceShare;
+  const inverterCost = inverterReplacementCost(kwp);
+
+  let cum = -net, payback: number | null = null, total = 0;
+  const series: number[] = [];
+  for (let y = 1; y <= A.lifetime; y++) {
+    const deg = Math.pow(1 - A.degradation, y - 1);
+    const inf = Math.pow(1 + A.priceInflation, y - 1);
+    const cash = (selfUsed * price * inf + (prod - selfUsed) * feedIn) * deg - maintenance;
+    const replace = (battery > 0 && y === SOLAR.batteryReplaceYear ? batteryCost * SOLAR.batteryReplaceShare : 0)
+      + (y === SOLAR.inverter.year ? inverterCost : 0);
+    const prev = cum;
+    cum += cash - replace;
+    total += cash - replace;
+    if (payback === null && invest > 0 && cum >= 0) payback = prev >= 0 ? y - 1 : y - 1 + -prev / (cum - prev);
+    series.push(cum);
+  }
+  const year1 = selfUsed * price + (prod - selfUsed) * feedIn - maintenance;
+  return {
+    key, kwp, yieldPerKwp, price, feedIn,
+    prod, load: load.total, selfUsed, feedInKwh: prod - selfUsed,
+    selfShare: prod ? selfUsed / prod : 0, autarky: load.total ? Math.min(1, selfUsed / load.total) : 0,
+    pvCost, batteryCost, invest, subsidy, tax, net, maintenance, inverterCost,
+    year1, payback, gain: total - net, series, co2: (prod * A.co2.grid) / 1000, pricePerKwp: kwp > 0 ? pvPricePerKwp(kwp) : 0,
+  };
+}
+
+export interface Span { low: number; mid: number; high: number }
+export interface SolarRange {
+  scenarios: Record<ScenarioKey, ScenarioResult>;
+  mid: ScenarioResult;
+  kwp: Span; prod: Span; invest: Span; subsidy: Span; tax: Span; net: Span; year1: Span; gain: Span;
+  selfShare: Span; autarky: Span; co2: Span;
+  /** Amortisation in Jahren: low/high = kürzeste/längste, null = nicht innert Lebensdauer */
+  payback: { low: number | null; mid: number | null; high: number | null };
+  flags: { noRoof: boolean; small: boolean; large: boolean; noConsumption: boolean; neverPays: boolean };
+}
+
+/**
+ * Drei Szenarien:
+ * - konservativ: konservative Belegung (kwpLow, yieldLow), Strompreis × (tief/mittel)
+ * - mittel: wahrscheinliche Belegung, gewählter Strompreis
+ * - optimistisch: wahrscheinliche Belegung, Strompreis × (hoch/mittel)
+ * Einspeisetarif in allen Szenarien wie gewählt (abhängig vom Netzbetreiber).
+ * Gibt null zurück, wenn keine Anlage möglich ist (kein Dach / 0 kWp).
+ */
+export function solarRange(inp: RangeInput): SolarRange | null {
+  const kwp = pos(inp.kwp);
+  if (kwp <= 0) return null;
+  const kwpLow = Math.min(kwp, pos(inp.kwpLow) || kwp);
+  const yMid = pos(inp.yieldPerKwp) || A.yieldDefault;
+  const yLow = Math.min(yMid, pos(inp.yieldLow ?? yMid) || yMid);
+  const price = clamp(inp.price ?? SOLAR.price, SOLAR.limits.price);
+  const feedIn = clamp(inp.feedIn ?? SOLAR.feedIn, SOLAR.limits.feedIn);
+  const common = { household: inp.household, battery: pos(inp.battery ?? 0), existingBuilding: inp.existingBuilding ?? true, feedIn };
+  const scenarios = {
+    konservativ: runScenario('konservativ', { ...common, kwp: kwpLow, yieldPerKwp: yLow, price: price * SOLAR.priceFactor.konservativ }),
+    mittel: runScenario('mittel', { ...common, kwp, yieldPerKwp: yMid, price }),
+    optimistisch: runScenario('optimistisch', { ...common, kwp, yieldPerKwp: yMid, price: price * SOLAR.priceFactor.optimistisch }),
+  };
+  const all = SCENARIO_KEYS.map((k) => scenarios[k]);
+  const span = (f: (s: ScenarioResult) => number): Span => {
+    const v = all.map(f);
+    return { low: Math.min(...v), mid: f(scenarios.mittel), high: Math.max(...v) };
+  };
+  const pb = all.map((s) => s.payback ?? Infinity);
+  const lo = Math.min(...pb), hi = Math.max(...pb);
+  return {
+    scenarios, mid: scenarios.mittel,
+    kwp: span((s) => s.kwp), prod: span((s) => s.prod), invest: span((s) => s.invest), subsidy: span((s) => s.subsidy),
+    tax: span((s) => s.tax), net: span((s) => s.net), year1: span((s) => s.year1), gain: span((s) => s.gain),
+    selfShare: span((s) => s.selfShare), autarky: span((s) => s.autarky), co2: span((s) => s.co2),
+    payback: { low: Number.isFinite(lo) ? lo : null, mid: scenarios.mittel.payback, high: Number.isFinite(hi) ? hi : null },
+    flags: {
+      noRoof: false,
+      small: kwp < SOLAR.smallKwp,
+      large: kwp > SOLAR.largeKwp,
+      noConsumption: scenarios.mittel.load <= 0,
+      neverPays: all.every((s) => s.payback === null),
+    },
+  };
+}
+
+/** Bandbreite der Anlagengrösse ohne Dachdaten (manuelle Eingabe): gleicher Hindernis-Abschlag wie die Dachanalyse. */
+export const manualKwpLow = (kwp: number) => Math.round(pos(kwp) * LAYOUT.obstacleReserve * 10) / 10;
+
+// ---------- Formatierung (DE/FR) ----------
+
+const sep = (s: string, lang: Lang) => s.replace(/[’'   ]/g, lang === 'de' ? '’' : ' '); // FR: schmales geschütztes Leerzeichen (kein Umbruch in Zahlen)
+/** Gerundete Zahl (Schritt) mit Tausendertrennzeichen. */
+export const rounded = (n: number, step: number, lang: Lang) => sep(num(Math.round(n / step) * step, lang), lang);
+/** CHF-Spanne, auf 100 gerundet: „CHF 18’400 – 22’900“ (gleiche Werte → ein Wert). */
+export function chfSpan(s: Span | { low: number; high: number }, lang: Lang, step = 100) {
+  const a = Math.round(s.low / step) * step, b = Math.round(s.high / step) * step;
+  return a === b ? `CHF ${rounded(a, step, lang)}` : `CHF ${rounded(a, step, lang)} – ${rounded(b, step, lang)}`;
+}
+export function numSpan(s: Span | { low: number; high: number }, lang: Lang, step = 100, d = 0) {
+  const f = (x: number) => (d ? sep(num(x, lang, d), lang) : rounded(x, step, lang));
+  const a = f(s.low), b = f(s.high);
+  return a === b ? a : `${a} – ${b}`;
+}
+export function pctSpan(s: Span, lang: Lang) {
+  const a = Math.round(s.low * 100), b = Math.round(s.high * 100);
+  return a === b ? `${a} %` : `${a} – ${b} %`;
+}
+
+/** Amortisation als Bandbreite in ganzen Jahren, z. B. { range: 'ungefähr 10 bis 15 Jahre', mid: 'mittleres Szenario 12,3 Jahre' }. */
+export function paybackText(p: SolarRange['payback'], lang: Lang, life = A.lifetime) {
+  const de = lang === 'de';
+  const y = de ? 'Jahre' : 'ans';
+  const lo = p.low === null ? null : Math.max(1, Math.floor(p.low));
+  let hi = p.high === null ? null : Math.ceil(p.high);
+  if (lo !== null && hi !== null && hi <= lo) hi = lo + 1;
+  let range: string;
+  if (lo === null) range = de ? `nicht innert ${life} Jahren` : `pas dans les ${life} ans`;
+  else if (hi === null) range = de ? `ab ungefähr ${lo} Jahren, im ungünstigen Fall über ${life} Jahre` : `dès environ ${lo} ans, au-delà de ${life} ans dans le cas défavorable`;
+  else range = de ? `ungefähr ${lo} bis ${hi} ${y}` : `environ ${lo} à ${hi} ${y}`;
+  const mid = p.mid === null
+    ? (de ? `mittleres Szenario: über ${life} Jahre` : `scénario moyen : plus de ${life} ans`)
+    : (de ? `mittleres Szenario ${sep(num(p.mid, lang, 1), lang)} Jahre` : `scénario moyen ${sep(num(p.mid, lang, 1), lang)} ans`);
+  const short = lo === null ? (de ? `> ${life}` : `> ${life}`) : hi === null ? `${lo} – ${life}+` : `${lo} – ${hi}`;
+  return { range, mid, short };
+}
+
+export const scenarioLabel = (k: ScenarioKey, lang: Lang) =>
+  ({ de: { konservativ: 'Konservativ', mittel: 'Mittel', optimistisch: 'Optimistisch' }, fr: { konservativ: 'Prudent', mittel: 'Moyen', optimistisch: 'Optimiste' } })[lang][k];
+
+// ---------- „So wurde gerechnet“: alle Annahmen mit Wert, Quelle, Stichtag ----------
+
+export interface AssumptionItem { label: string; value: string; source?: string; url?: string; date?: string }
+
+export interface AssumptionContext {
+  lang: Lang;
+  price: number; feedIn: number;
+  priceEdited?: boolean; feedInEdited?: boolean;
+  yieldPerKwp: number;
+  yieldSource: 'roof' | 'manual' | 'default';
+  roof?: boolean; // Dachanalyse verwendet
+  kwp: number;
+  battery?: number;
+  existingBuilding: boolean;
+  hp?: boolean; ev?: boolean;
+  sizing?: 'roof' | 'need';
+}
+
+export function solarAssumptions(c: AssumptionContext): AssumptionItem[] {
+  const L = c.lang, de = L === 'de';
+  const st = SOLAR.stand[L];
+  const n = (x: number, d = 0) => sep(num(x, L, d), L);
+  const rp = (x: number) => `${n(x * 100, 1)} ${de ? 'Rp./kWh' : 'ct./kWh'}`;
+  const pct = (x: number, d = 1) => `${n(x * 100, d)} %`;
+  const own = de ? 'Ihre Eingabe' : 'votre saisie';
+  const std = de ? 'Standardwert' : 'valeur par défaut';
+  const offers = de ? 'Offerten 2026' : 'offres 2026';
+  const eturnity = de ? 'Offert-Tool (Eturnity), 2026' : 'Outil d’offre (Eturnity), 2026';
+  const u = de ? 'kWp' : 'kWc';
+  const f = SOLAR.priceFactor;
+  const items: AssumptionItem[] = [
+    {
+      label: de ? 'Strompreis Netzbezug (mittleres Szenario)' : 'Prix de l’électricité du réseau (scénario moyen)',
+      value: `${rp(c.price)} (${c.priceEdited ? own : std}) · ${de ? 'konservativ' : 'prudent'} ${rp(c.price * f.konservativ)} · ${de ? 'optimistisch' : 'optimiste'} ${rp(c.price * f.optimistisch)}`,
+      source: de ? 'Richtwert Haushalt Halora; Ihren Tarif finden Sie bei der ElCom' : 'Valeur indicative ménage Halora ; votre tarif auprès de l’ElCom',
+      url: 'https://www.strompreis.elcom.admin.ch', date: st,
+    },
+    {
+      label: de ? 'Rückvergütung für eingespeisten Strom' : 'Rétribution de l’électricité injectée',
+      value: `${rp(c.feedIn)} (${c.feedInEdited ? own : std}) – ${de ? 'hängt vom Netzbetreiber ab, seit 2026 vielerorts Marktpreis' : 'dépend du gestionnaire de réseau, souvent au prix du marché depuis 2026'}`,
+      source: de ? 'Tarife je Netzbetreiber: pvtarif.ch (VESE)' : 'Tarifs par gestionnaire de réseau : pvtarif.ch (VESE)',
+      url: 'https://www.pvtarif.ch', date: st,
+    },
+    {
+      label: de ? 'Strompreisteuerung' : 'Hausse du prix de l’électricité',
+      value: `${pct(A.priceInflation)} ${de ? 'pro Jahr (Rückvergütung ohne Teuerung)' : 'par an (rétribution sans hausse)'}`,
+      source: eturnity, date: st,
+    },
+    {
+      label: de ? 'Spezifischer Ertrag' : 'Production spécifique',
+      value: `${n(c.yieldPerKwp)} kWh/${u} ${de ? 'pro Jahr' : 'par an'} · ${c.yieldSource === 'roof'
+        ? (de ? 'aus den Dachdaten Ihres Gebäudes, mit modernen Modulen (+3 %); Ost-West-Flachdach −12 %' : 'selon les données de votre toit, modules actuels (+3 %) ; toit plat est-ouest −12 %')
+        : c.yieldSource === 'manual' ? own : (de ? 'Mittelland-Richtwert' : 'valeur indicative Plateau')}`,
+      source: de ? 'sonnendach.ch – Bundesamt für Energie BFE' : 'toitsolaire.ch – Office fédéral de l’énergie OFEN',
+      url: 'https://www.sonnendach.ch', date: st,
+    },
+  ];
+  if (c.roof) items.push({
+    label: de ? 'Modulbelegung' : 'Disposition des modules',
+    value: de
+      ? `Module ${LAYOUT.module.wp} Wp (${n(LAYOUT.module.long, 2)} × ${n(LAYOUT.module.short, 2)} m) · Randabstand Flachdach ${n(LAYOUT.edge, 1)} m, Schrägdach ${n(LAYOUT.pitchedEdge, 1)} m · konservativ ${pct(1 - LAYOUT.obstacleReserve, 0)} weniger Module für Hindernisse`
+      : `Modules ${LAYOUT.module.wp} Wc (${n(LAYOUT.module.long, 2)} × ${n(LAYOUT.module.short, 2)} m) · recul toit plat ${n(LAYOUT.edge, 1)} m, toit en pente ${n(LAYOUT.pitchedEdge, 1)} m · prudent : ${pct(1 - LAYOUT.obstacleReserve, 0)} de modules en moins pour les obstacles`,
+    source: de ? 'Dachgeometrie sonnendach.ch (BFE), Belegung Halora' : 'Géométrie toitsolaire.ch (OFEN), disposition Halora',
+    date: st,
+  });
+  else items.push({
+    label: de ? 'Anlagengrösse ohne Dachdaten' : 'Taille sans données de toit',
+    value: de ? `Ihre Angabe; konservativ ${pct(1 - LAYOUT.obstacleReserve, 0)} weniger (Hindernisse, Randabstände) · Umrechnung ${n(TOOL_ASSUMPTIONS.kwpPerM2, 1)} kWp/m²`
+      : `Votre indication ; prudent : ${pct(1 - LAYOUT.obstacleReserve, 0)} de moins (obstacles, reculs) · conversion ${n(TOOL_ASSUMPTIONS.kwpPerM2, 1)} kWc/m²`,
+    source: de ? 'Annahme Halora' : 'Hypothèse Halora', date: st,
+  });
+  if (c.sizing === 'need') items.push({
+    label: de ? 'Auslegung auf den Bedarf' : 'Dimensionnement selon les besoins',
+    value: de ? `ca. ${n(TOOL_ASSUMPTIONS.sizeFactor, 1)} × Jahresverbrauch, höchstens die gewählte Dachfläche` : `env. ${n(TOOL_ASSUMPTIONS.sizeFactor, 1)} × la consommation annuelle, au maximum la toiture choisie`,
+    source: de ? 'Annahme Halora' : 'Hypothèse Halora', date: st,
+  });
+  items.push(
+    {
+      label: de ? 'Eigenverbrauch' : 'Autoconsommation',
+      value: de ? 'vereinfachtes Modell: typisch 25–35 % ohne Speicher, bis 70 % mit Speicher; E-Auto und Wärmepumpe erhöhen den Anteil'
+        : 'modèle simplifié : en général 25–35 % sans batterie, jusqu’à 70 % avec batterie ; voiture électrique et PAC augmentent la part',
+      source: de ? 'Richtwerte' : 'Valeurs indicatives', date: st,
+    },
+    {
+      label: de ? 'Anlagenpreis' : 'Prix de l’installation',
+      value: de ? `${n(Math.round(pvPricePerKwp(c.kwp)))} CHF/${u} exkl. MWST bei ${n(c.kwp, 1)} ${u}, gestaffelt nach Grösse; inkl. Montage`
+        : `${n(Math.round(pvPricePerKwp(c.kwp)))} CHF/${u} hors TVA pour ${n(c.kwp, 1)} ${u}, dégressif selon la taille ; pose comprise`,
+      source: offers, date: st,
+    },
+    { label: de ? 'Mehrwertsteuer' : 'TVA', value: pct(A.vat), source: de ? 'Normalsatz ESTV' : 'Taux normal AFC', date: st },
+    {
+      label: de ? 'Voraussichtliche Einmalvergütung (Pronovo)' : 'Rétribution unique prévisible (Pronovo)',
+      value: de ? `${A.pronovo.map((p) => p.chfPerKwp).join(' / ')} CHF/kWp (bis 30 / 30–100 / über 100 kWp), ohne Grundbeitrag; definitive Prüfung nach Projektangaben durch Pronovo`
+        : `${A.pronovo.map((p) => p.chfPerKwp).join(' / ')} CHF/kWc (jusqu’à 30 / 30–100 / plus de 100 kWc), sans contribution de base ; examen définitif par Pronovo selon les données du projet`,
+      source: de ? `Ansätze gemäss ${offers} (Inbetriebnahme vor ${SOLAR.pronovoDeadline})` : `Taux selon ${offers.toLowerCase()} (mise en service avant le ${SOLAR.pronovoDeadline})`,
+      url: 'https://pronovo.ch', date: st,
+    },
+    {
+      label: de ? 'Steuerabzug' : 'Déduction fiscale',
+      value: c.existingBuilding
+        ? (de ? `Grenzsteuersatz ${pct(A.taxRate, 0)} auf Investition abzüglich Förderung (bestehendes Gebäude; je nach Kanton und Einkommen)` : `taux marginal ${pct(A.taxRate, 0)} sur l’investissement moins la subvention (bâtiment existant ; selon canton et revenu)`)
+        : (de ? 'nicht berücksichtigt (Neubau)' : 'non prise en compte (construction neuve)'),
+      source: offers, date: st,
+    },
+    { label: de ? 'Unterhalt' : 'Entretien', value: de ? `${pct(A.maintenanceShare, 0)} der Investition pro Jahr` : `${pct(A.maintenanceShare, 0)} de l’investissement par an`, source: eturnity, date: st },
+    { label: de ? 'Leistungsverlust der Module' : 'Perte de rendement des modules', value: de ? `${pct(A.degradation)} pro Jahr` : `${pct(A.degradation)} par an`, source: de ? 'Annahme Halora, abgestimmt auf die Leistungsgarantie der Module (30 J.)' : 'Hypothèse Halora, cohérente avec la garantie de performance des modules (30 ans)', date: st },
+    {
+      label: de ? 'Wechselrichterersatz' : 'Remplacement de l’onduleur',
+      value: de ? `einmal im Jahr ${SOLAR.inverter.year}: ca. CHF ${rounded(inverterReplacementCost(c.kwp), 10, L)} inkl. MWST (je angefangene ${SOLAR.inverter.unitKw} kW ein Gerät)`
+        : `une fois la ${SOLAR.inverter.year}e année : env. CHF ${rounded(inverterReplacementCost(c.kwp), 10, L)} TVA comprise (un appareil par tranche de ${SOLAR.inverter.unitKw} kW)`,
+      source: de ? `${offers}; Lebensdauer Wechselrichter 10–15 Jahre` : `${offers} ; durée de vie de l’onduleur 10–15 ans`, date: st,
+    },
+    { label: de ? 'Betrachtungsdauer' : 'Durée considérée', value: de ? `${A.lifetime} Jahre (Module halten in der Regel länger)` : `${A.lifetime} ans (les modules durent en général plus longtemps)`, source: eturnity, date: st },
+  );
+  if (c.battery && c.battery > 0) items.push({
+    label: de ? 'Batteriespeicher' : 'Batterie',
+    value: de ? `${n(c.battery, 1)} kWh · CHF ${rounded(A.batteryPerKwh, 1, L)}/kWh + CHF ${rounded(A.batteryFixed, 1, L)} inkl. Montage und MWST; Ersatz im Jahr ${SOLAR.batteryReplaceYear} (${pct(SOLAR.batteryReplaceShare, 0)} der Kosten)`
+      : `${n(c.battery, 1)} kWh · CHF ${rounded(A.batteryPerKwh, 1, L)}/kWh + CHF ${rounded(A.batteryFixed, 1, L)}, pose et TVA comprises ; remplacement la ${SOLAR.batteryReplaceYear}e année (${pct(SOLAR.batteryReplaceShare, 0)} du coût)`,
+    source: offers, date: st,
+  });
+  if (c.hp || c.ev) items.push({
+    label: de ? 'Wärmepumpe / E-Auto' : 'Pompe à chaleur / voiture électrique',
+    value: [c.hp ? (de ? `Wärmepumpe 18 000 kWh Wärme, JAZ ${n(A.jaz.luft, 1)}` : `PAC 18 000 kWh de chaleur, COP annuel ${n(A.jaz.luft, 1)}`) : '',
+      c.ev ? (de ? `E-Auto 15 000 km/Jahr, ${A.evKwhPer100km} kWh/100 km` : `voiture électrique 15 000 km/an, ${A.evKwhPer100km} kWh/100 km`) : ''].filter(Boolean).join(' · '),
+    source: de ? 'Richtwerte' : 'Valeurs indicatives', date: st,
+  });
+  items.push({ label: de ? 'CO₂-Faktor Netzstrom' : 'Facteur CO₂ électricité du réseau', value: `${n(A.co2.grid * 1000)} g/kWh`, source: de ? 'Annahme Halora (Schweizer Verbrauchermix, konservativ)' : 'Hypothèse Halora (mix consommateur suisse, prudent)', date: st });
+  return items;
+}
+
+// ---------- Hinweise ----------
+export function solarNotices(lang: Lang, roof: boolean) {
+  const de = lang === 'de';
+  const n = [
+    de ? 'Erste Analyse, kein verbindliches Angebot. Alle Werte sind Richtwerte auf Basis öffentlicher Daten und unserer Offerten 2026.'
+      : 'Première analyse, pas une offre ferme. Toutes les valeurs sont indicatives, basées sur des données publiques et nos offres 2026.',
+    de ? 'Kamine, Dachfenster, Lüftungen, Gauben, Schneefang, Statik und Zugang können die Belegung verändern. Die definitive Modulbelegung legen wir nach der Besichtigung vor Ort fest.'
+      : 'Cheminées, fenêtres de toit, ventilations, lucarnes, arrêts de neige, statique et accès peuvent modifier la disposition. La disposition définitive des modules est fixée après la visite sur place.',
+    de ? 'Mögliche Zusatzkosten je nach Objekt (nicht eingerechnet): z. B. Dachsanierung, Anpassungen an Zähler oder Hausanschluss, besondere Gerüste oder statische Massnahmen.'
+      : 'Coûts supplémentaires possibles selon l’objet (non inclus) : p. ex. réfection du toit, adaptation du compteur ou du raccordement, échafaudages particuliers ou mesures statiques.',
+    de ? `Die Pronovo-Einmalvergütung ist voraussichtlich; die definitive Prüfung erfolgt nach Projektangaben (Ansätze bei Inbetriebnahme vor ${SOLAR.pronovoDeadline}). Die Rückvergütung hängt von Ihrem Netzbetreiber ab.`
+      : `La rétribution unique Pronovo est prévisible ; l’examen définitif se fait selon les données du projet (taux pour une mise en service avant le ${SOLAR.pronovoDeadline}). La rétribution de l’injection dépend de votre gestionnaire de réseau.`,
+  ];
+  if (!roof) n.splice(1, 1, de ? 'Ohne Dachdaten beruht die Anlagengrösse auf Ihrer Angabe. Kamine, Dachfenster, Statik und Zugang prüfen wir bei der Besichtigung vor Ort.'
+    : 'Sans données de toit, la taille repose sur votre indication. Cheminées, fenêtres de toit, statique et accès sont vérifiés lors de la visite sur place.');
+  return n;
+}
+
+// ---------- Szenario-Tabelle (Website und Bericht) ----------
+export function scenarioTable(r: SolarRange, lang: Lang) {
+  const de = lang === 'de';
+  const u = de ? 'kWp' : 'kWc';
+  const n = (x: number, d = 0) => sep(num(x, lang, d), lang);
+  const pb = (x: number | null) => (x === null ? (de ? `über ${A.lifetime} J.` : `plus de ${A.lifetime} ans`) : `${n(x, 1)} ${de ? 'J.' : 'ans'}`);
+  return {
+    head: de
+      ? ['Szenario', 'Anlage', 'Strompreis', 'Ertrag 1. Jahr', 'Nettokosten', 'Amortisation', `Gewinn ${A.lifetime} J.`]
+      : ['Scénario', 'Installation', 'Prix électricité', 'Gain 1re année', 'Coût net', 'Amortissement', `Gain ${A.lifetime} ans`],
+    rows: SCENARIO_KEYS.map((k) => {
+      const s = r.scenarios[k];
+      return {
+        key: k,
+        highlight: k === 'mittel',
+        cells: [
+          scenarioLabel(k, lang),
+          `${n(s.kwp, 1)} ${u}`,
+          `${n(s.price * 100, 1)} ${de ? 'Rp.' : 'ct.'}`,
+          `CHF ${rounded(s.year1, 10, lang)}`,
+          `CHF ${rounded(s.net, 100, lang)}`,
+          pb(s.payback),
+          `CHF ${rounded(s.gain, 100, lang)}`,
+        ],
+      };
+    }),
+    note: de
+      ? 'Konservativ: weniger Module (Hindernisse) und tieferer Strompreis · Mittel: wahrscheinliche Belegung und gewählter Strompreis · Optimistisch: höherer Strompreis. Rückvergütung in allen Szenarien wie gewählt.'
+      : 'Prudent : moins de modules (obstacles) et prix de l’électricité plus bas · Moyen : disposition probable et prix choisi · Optimiste : prix plus élevé. Rétribution de l’injection identique dans tous les scénarios.',
+  };
+}
