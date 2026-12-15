@@ -45,3 +45,7 @@
 /* Vorschlagsliste: schwebende weisse Karte ohne gelben Balken */
 .hr-calc .tl-addr__list{margin:8px 0 0;padding:6px;border-top:0;border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.10),0 0 0 1px rgba(0,0,0,.05)}
 .hr-calc .tl-addr__list li{border-radius:10px}
+/* Solarrechner breiter (Chris 15.12.): Schritt 1 auf volle Inhaltsbreite, grössere Karte */
+.hr-calc .ec-flow{max-width:1240px}
+.hr-calc .ec-pane .rm__map{height:clamp(360px,62vh,640px)}
+.hr-calc .ec-lead{max-width:62ch}
