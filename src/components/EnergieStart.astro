@@ -7,7 +7,7 @@ const opts = [
   { k: 'dach', t: 'Dach' },
 ];
 ---
-<form class="es" data-es action="/solarrechner/" method="get" role="search" aria-labelledby="es-h">
+<form class="es" data-es data-eigene-nav action="/solarrechner/" method="get" role="search" aria-labelledby="es-h">
   <div class="es-top">
     <p class="es-h" id="es-h">Was bringt Ihr Haus? <span>Wählen Sie, was Sie interessiert. Für die Solaranlage rechnen wir direkt mit Ihrem Dach.</span></p>
     <fieldset class="es-opts">
@@ -69,15 +69,17 @@ const opts = [
       const L: Record<string, string> = { heizung: 'waermepumpe', dach: 'dachsanierung', klima: 'klimaanlage' };
       const u = new URLSearchParams(); mit.forEach((i) => L[i.value] && u.append('leistung', L[i.value]));
       if (q.value.trim()) u.set('adresse', q.value.trim());
-      location.href = '/offerte/?' + u.toString(); return;
+      gehe('/offerte/?' + u.toString()); return;
     }
     // Mit Solaranlage: Solarrechner; weitere Leistungen gehen bei der Offerte mit
     const andere = mit.filter((i) => i.value !== 'solar').map((i) => ({ heizung: 'wp', klima: 'klima', dach: 'dach' } as Record<string, string>)[i.value]).filter(Boolean);
-    mit.forEach((i) => (i.disabled = true));
-    if (andere.length) { const h = document.createElement('input'); h.type = 'hidden'; h.name = 'mit'; h.value = andere.join(','); f.append(h); }
+    e.preventDefault();
+    const u = new URLSearchParams(); if (q.value.trim()) u.set('adresse', q.value.trim()); if (andere.length) u.set('mit', andere.join(','));
     (window as any).haloraZaehlen?.('rechner_start');
+    gehe('/solarrechner/?' + u.toString());
   });
-  addEventListener('pageshow', () => { q.disabled = false; f.querySelectorAll<HTMLInputElement>('[name=mit]').forEach((i) => { if (i.type === 'hidden') i.remove(); else i.disabled = false; }); });
+  // Navigation immer über einen echten Link: funktioniert so auch in der Vorschau und auf der Testseite
+  function gehe(url: string) { const a = document.createElement('a'); a.href = url; a.hidden = true; document.body.append(a); a.click(); a.remove(); }
 </script>
 <style is:global>
 .es{color:var(--ink);background:#fff;border-radius:26px;padding:clamp(20px,2.4vw,30px)}
