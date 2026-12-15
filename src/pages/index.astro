@@ -5,6 +5,10 @@ import Icon from '../components/Icon.astro';
 import HouseScene from '../components/HouseScene.astro';
 import HeroCheck from '../components/HeroCheck.astro';
 import EnergieStart from '../components/EnergieStart.astro';
+import HeroSolar from '../rechner/components/islands/tools/HeroSolar';
+import '../rechner/styles/tools.css';
+import '../rechner/styles/energy-tools.css';
+import '../rechner/styles/halora.css';
 import Faq from '../components/sec/Faq.astro';
 import Cta from '../components/sec/Cta.astro';
 import Zeiten from '../components/Zeiten.astro';
@@ -54,7 +58,8 @@ const faq = [
         <h1><span class="h1-t">Ihr Strom im Mittelpunkt.</span></h1>
         <p class="lead">Solaranlage, Wärmepumpe, Klima und Dach. Als Ganzes geplant, von Leuten aus Muri.</p>
       </div>
-      <div class="hp-card"><EnergieStart /></div>
+      <div class="hp-card"><EnergieStart alt inline /></div>
+      <div class="hp-calc hr-calc"><HeroSolar client:idle /></div>
     </div>
   </section>
   <script>

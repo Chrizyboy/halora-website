@@ -1,9 +1,9 @@
 ---
 // Der eine Einstieg in den Solarrechner: nur die Adresse. Gleich auf Startseite, Photovoltaik und Förderung.
-interface Props { titel?: string; sub?: string; alt?: boolean }
-const { titel = 'Was bringt Ihr Dach?', sub = 'Adresse eingeben. Wir planen Ihr Dach Modul für Modul, mit Förderung.', alt = false } = Astro.props;
+interface Props { titel?: string; sub?: string; alt?: boolean; inline?: boolean }
+const { titel = 'Was bringt Ihr Dach?', sub = 'Adresse eingeben. Wir planen Ihr Dach Modul für Modul, mit Förderung.', alt = false, inline = false } = Astro.props;
 ---
-<form class="es" data-es data-eigene-nav action="/solarrechner/" method="get" role="search" aria-labelledby="es-h">
+<form class="es" data-es data-eigene-nav data-inline={inline ? '' : undefined} action="/solarrechner/" method="get" role="search" aria-labelledby="es-h">
   <p class="es-h" id="es-h">{titel} <span>{sub}</span></p>
   <div class="es-row">
     <svg class="es-pin" width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 29s9-8.5 9-15a9 9 0 0 0-18 0c0 6.5 9 15 9 15z"/><circle cx="16" cy="14" r="3"/></svg>
@@ -53,8 +53,16 @@ const { titel = 'Was bringt Ihr Dach?', sub = 'Adresse eingeben. Wir planen Ihr 
     if (q.value.trim().length < 3) { msg.textContent = 'Bitte geben Sie Ihre Adresse ein.'; q.focus(); return; }
     if (hits[0] && active < 0 && !hits.some((h) => h.label === q.value)) q.value = hits[0].label;
     (window as any).haloraZaehlen?.('rechner_start');
+    if (f.hasAttribute('data-inline')) {
+      // Startseite: Rechner öffnet sich direkt im Bild (HeroSolar), ohne Seitenwechsel
+      (window as any).haloraDachOffen = q.value.trim();
+      f.closest('.hp')?.classList.add('is-calc');
+      dispatchEvent(new CustomEvent('halora:dach', { detail: q.value.trim() }));
+      return;
+    }
     gehe('/solarrechner/?' + new URLSearchParams({ adresse: q.value.trim() }).toString());
   });
+  addEventListener('halora:zurueck', () => { (window as any).haloraDachOffen = ''; f.closest('.hp')?.classList.remove('is-calc'); q.select(); q.focus(); });
   // Navigation immer über einen echten Link: funktioniert so auch in der Vorschau und auf der Testseite
   function gehe(url: string) { const a = document.createElement('a'); a.href = url; a.hidden = true; document.body.append(a); a.click(); a.remove(); }
 </script>
