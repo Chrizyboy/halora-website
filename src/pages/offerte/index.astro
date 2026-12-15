@@ -4,8 +4,8 @@ import Icon from '../../components/Icon.astro';
 const lst = [
   { v: 'photovoltaik', t: 'Solaranlage', img: 'pv' },
   { v: 'waermepumpe', t: 'Wärmepumpe', img: 'wp' },
-  { v: 'dachsanierung', t: 'Dachsanierung', img: 'dach' },
   { v: 'klimaanlage', t: 'Klimaanlage', img: 'klima' },
+  { v: 'dachsanierung', t: 'Dachsanierung', img: 'dach' },
   { v: 'service', t: 'Service und Wartung', img: 'service' },
 ];
 const kunden = [
@@ -222,7 +222,7 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
       const r = await fetch('/api/lead/', { method: 'POST', body: fd }); const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok) throw new Error(j.error || 'Senden fehlgeschlagen.');
       localStorage.removeItem(KEY);
-      (document.querySelector('.ow-main') as HTMLElement).innerHTML = `<div class="lf-ok ow-ok"><svg viewBox="0 0 40 40" width="72" height="72" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="none" stroke="#111" stroke-width="5.5"/><circle cx="20" cy="20" r="6.5" fill="#E8A317"/></svg><h1>Danke – wir sind dran.</h1><p>Ihre Anfrage ist bei uns angekommen. Wir melden uns innert eines Arbeitstags, um einen Termin für die kostenlose Erstberatung zu vereinbaren. Eine Bestätigung ist unterwegs in Ihr Postfach.</p><a class="btn btn-line" href="/">Zur Startseite</a></div>`;
+      (document.querySelector('.ow-main') as HTMLElement).innerHTML = `<div class="lf-ok ow-ok"><svg viewBox="0 0 40 40" width="72" height="72" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="none" stroke="#111" stroke-width="5.5"/><circle cx="20" cy="20" r="6.5" fill="#E8A317"/></svg><h1>Danke, wir sind dran.</h1><p>Ihre Anfrage ist bei uns angekommen. Wir melden uns innert eines Arbeitstags, um einen Termin für die kostenlose Erstberatung zu vereinbaren. Eine Bestätigung ist unterwegs in Ihr Postfach.</p><a class="btn btn-line" href="/">Zur Startseite</a></div>`;
       window.scrollTo({ top: 0 });
     } catch (err) { msg.textContent = (err as Error).message + ' Sie erreichen uns auch unter info@halora.ch.'; msg.className = 'lf-msg err'; send.disabled = false; send.textContent = 'Anfrage senden'; }
   });

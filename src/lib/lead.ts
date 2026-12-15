@@ -65,7 +65,7 @@ export const wrapMail = (inner: string) => `<!doctype html><html><body style="ma
 export function internMail(id: string, d: Record<string, any>, files: string[]) {
   const rows = Object.entries(d).filter(([k, v]) => v && !k.startsWith('_')).map(([k, v]) => `<tr><td style="padding:6px 12px 6px 0;color:#666;vertical-align:top;white-space:nowrap">${esc(k)}</td><td style="padding:6px 0">${esc(Array.isArray(v) ? v.join(', ') : v).replace(/\n/g, '<br>')}</td></tr>`).join('');
   return wrapMail(`<p style="margin:0 0 6px;color:#A87400;font-weight:600">Neue Anfrage ${esc(id)}</p>
-<h1 style="margin:0 0 18px;font:500 24px Outfit,Arial,sans-serif">${esc(d.Name || '')}${d.Leistung ? ' – ' + esc(d.Leistung) : ''}</h1>
+<h1 style="margin:0 0 18px;font:500 24px Outfit,Arial,sans-serif">${esc(d.Name || '')}${d.Leistung ? ', ' + esc(d.Leistung) : ''}</h1>
 <table role="presentation" cellpadding="0" cellspacing="0" style="font-size:14.5px">${rows}</table>
 ${files.length ? `<p style="margin:18px 0 0;color:#666">Fotos: ${files.map(esc).join(', ')}</p>` : ''}
 <p style="margin:22px 0 0"><a href="mailto:${esc(d['E-Mail'])}" style="display:inline-block;background:#111;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:600">Antworten</a></p>`);
@@ -75,7 +75,7 @@ export function kundenMail(name: string, leistung: string) {
   return wrapMail(`<h1 style="margin:0 0 14px;font:500 26px Outfit,Arial,sans-serif">Danke${name ? ', ' + esc(name.split(' ')[0]) : ''}!</h1>
 <p style="margin:0 0 14px">Wir haben Ihre Anfrage${leistung ? ' zu <b>' + esc(leistung) + '</b>' : ''} erhalten und melden uns <b>innert eines Arbeitstags</b> persönlich bei Ihnen.</p>
 <p style="margin:0 0 14px">So geht es weiter:</p>
-<ol style="margin:0 0 18px;padding-left:20px"><li>Wir rufen Sie an oder schreiben Ihnen und vereinbaren einen Termin.</li><li>Kostenlose Erstberatung bei Ihnen vor Ort.</li><li>Sie erhalten eine Offerte zum Fixpreis – inklusive Förderung.</li></ol>
+<ol style="margin:0 0 18px;padding-left:20px"><li>Wir rufen Sie an oder schreiben Ihnen und vereinbaren einen Termin.</li><li>Kostenlose Erstberatung bei Ihnen vor Ort.</li><li>Sie erhalten eine Offerte zum Fixpreis, inklusive Förderung.</li></ol>
 <p style="margin:0">Freundliche Grüsse<br>Ihr Halora-Team</p>`);
 }
 

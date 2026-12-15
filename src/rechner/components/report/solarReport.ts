@@ -38,7 +38,7 @@ export function buildSolarReport(p: SolarReportInput): ReportData {
     eyebrow: de ? 'Erste Einschätzung · Solaranlage' : 'Première estimation · installation solaire',
     title: p.address
       ? (de ? `Solarpotenzial für ${p.address}` : `Potentiel solaire pour ${p.address}`)
-      : (de ? 'Ihre Solaranlage – Einschätzung nach Ihren Angaben' : 'Votre installation solaire – estimation selon vos indications'),
+      : (de ? 'Ihre Solaranlage: Einschätzung nach Ihren Angaben' : 'Votre installation solaire – estimation selon vos indications'),
     meta: [
       de ? 'Stand der Annahmen: Oktober 2026' : 'État des hypothèses : octobre 2026',
       p.roof ? (de ? 'Dachdaten: sonnendach.ch (BFE)' : 'Données de toit : toitsolaire.ch (OFEN)') : (de ? 'ohne Dachdaten' : 'sans données de toit'),
@@ -72,7 +72,7 @@ export function buildSolarReport(p: SolarReportInput): ReportData {
     { label: de ? 'CO₂ vermieden' : 'CO₂ évité', value: `${numSpan(r.co2, L, 0, 1)} t`, sub: de ? 'pro Jahr' : 'par an' },
     ...(p.extraKpis ?? []),
   ];
-  blocks.push({ type: 'heading', text: de ? 'Kennzahlen als Bandbreite' : 'Chiffres clés sous forme de fourchette', sub: de ? 'von konservativ bis optimistisch – keine Scheinpräzision' : 'du scénario prudent à l’optimiste – sans fausse précision' });
+  blocks.push({ type: 'heading', text: de ? 'Kennzahlen als Bandbreite' : 'Chiffres clés sous forme de fourchette', sub: de ? 'von konservativ bis optimistisch, ohne Scheinpräzision' : 'du scénario prudent à l’optimiste – sans fausse précision' });
   blocks.push({ type: 'kpis', items: kpis, columns: 3 });
   const tb = scenarioTable(r, L);
   blocks.push({ type: 'heading', text: de ? 'Drei Szenarien im Vergleich' : 'Trois scénarios comparés' });
@@ -89,7 +89,7 @@ export function buildSolarReport(p: SolarReportInput): ReportData {
       main: [-mid.net, ...mid.series],
       low: cons.map((v, i) => Math.min(v, opt[i])),
       high: cons.map((v, i) => Math.max(v, opt[i])),
-      legend: { main: de ? 'Mittleres Szenario' : 'Scénario moyen', band: de ? 'Bandbreite konservativ – optimistisch' : 'Fourchette prudent – optimiste' },
+      legend: { main: de ? 'Mittleres Szenario' : 'Scénario moyen', band: de ? 'Bandbreite konservativ bis optimistisch' : 'Fourchette prudent – optimiste' },
       marker: mid.payback !== null ? { x: mid.payback, label: `${de ? 'Break-even (mittel)' : 'Seuil de rentabilité (moyen)'} · ${midYears}` } : undefined,
       alt: `${de ? 'Kumulierter Cashflow' : 'Flux de trésorerie cumulé'}: ${pt.range}, ${pt.mid}`,
     },

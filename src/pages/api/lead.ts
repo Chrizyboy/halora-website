@@ -52,7 +52,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   }
   await anCrm(crmDaten(id, d, names));
   try {
-    await sendMail({ to: process.env.LEAD_TO || 'info@halora.ch', subject: `Anfrage ${id}: ${d.Leistung || 'Kontakt'} – ${name}${d.Ort ? ', ' + d.Ort : ''}`, html: internMail(id, d, names.length > att.length ? names.map((n, i) => (i < att.length ? n : n + ' (nicht angehängt, auf dem Server)')) : names), replyTo: mail, att });
+    await sendMail({ to: process.env.LEAD_TO || 'info@halora.ch', subject: `Anfrage ${id}: ${d.Leistung || 'Kontakt'}, ${name}${d.Ort ? ', ' + d.Ort : ''}`, html: internMail(id, d, names.length > att.length ? names.map((n, i) => (i < att.length ? n : n + ' (nicht angehängt, auf dem Server)')) : names), replyTo: mail, att });
   } catch (e) {
     console.error('[lead] internes Mail fehlgeschlagen', id, e);
     return json({ ok: false, error: 'Ihre Anfrage ist gespeichert, aber das Mail konnte nicht gesendet werden. Bitte schreiben Sie uns zusätzlich an info@halora.ch.' }, 502);

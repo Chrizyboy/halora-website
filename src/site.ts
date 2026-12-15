@@ -18,10 +18,10 @@ export const firma = {
 };
 
 export const leistungen = [
-  { slug: 'photovoltaik', name: 'Photovoltaik', kurz: 'Solaranlagen mit Speicher, Ladestation und Energiemanagement – auf, im oder an Ihrem Gebäude.', icon: 'pv' },
+  { slug: 'photovoltaik', name: 'Photovoltaik', kurz: 'Solaranlagen mit Speicher, Ladestation und Energiemanagement. Auf, im oder an Ihrem Gebäude.', icon: 'pv' },
   { slug: 'waermepumpen', name: 'Wärmepumpen', kurz: 'Luft/Wasser oder Erdsonde. Heizungsersatz, auf Wunsch mit Rückbau der alten Öl- oder Gasheizung.', icon: 'wp' },
-  { slug: 'dachsanierung', name: 'Dachsanierung', kurz: 'Steil- und Flachdach, Dämmung und Spenglerarbeiten – auf Wunsch zusammen mit der Solaranlage.', icon: 'dach' },
   { slug: 'klimaanlagen', name: 'Klimaanlagen', kurz: 'Leise Split-Geräte für Wohnräume, Büros und Gewerbe. Kühlen im Sommer, heizen in der Übergangszeit.', icon: 'klima' },
+  { slug: 'dachsanierung', name: 'Dachsanierung', kurz: 'Steil- und Flachdach, Dämmung und Spenglerarbeiten. Auf Wunsch zusammen mit der Solaranlage.', icon: 'dach' },
 ] as const;
 
 export const nav = [

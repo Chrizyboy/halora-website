@@ -274,8 +274,8 @@ export const TOOL_ASSUMPTIONS = {
   consumptionByPersons: { '1-2': 3000, '3-4': 4500, '5+': 6000 } as Record<string, number>,
   yieldRange: [750, 1200] as [number, number], // Plausibilitätsgrenzen für den spezifischen Ertrag (kWh/kWp)
   sources: [
-    { label: 'sonnendach.ch – Bundesamt für Energie (Dachpotenzial)', url: 'https://www.sonnendach.ch' },
-    { label: 'Pronovo – Einmalvergütung', url: 'https://pronovo.ch' },
+    { label: 'sonnendach.ch, Bundesamt für Energie (Dachpotenzial)', url: 'https://www.sonnendach.ch' },
+    { label: 'Pronovo, Einmalvergütung', url: 'https://pronovo.ch' },
     { label: 'EnergieSchweiz', url: 'https://www.energieschweiz.ch' },
   ],
 };
@@ -386,9 +386,9 @@ const M = MODEL_ASSUMPTIONS;
 const OFFERS_2026 = 'Offerten 2026';
 
 export const ASSUMPTION_META: Record<string, AssumptionMeta> = {
-  vat: { value: A.vat, source: 'ESTV – MWST-Normalsatz', stichtag: '2026-01-01', verified: true },
+  vat: { value: A.vat, source: 'ESTV, MWST-Normalsatz', stichtag: '2026-01-01', verified: true },
   pvPricePoints: { value: A.pvPricePoints, source: 'Offerten 2026, Mediane je Grössenklasse, interpoliert', stichtag: '2026-10-22', verified: true, note: 'Streuung je Dach ±15–25 %' },
-  pronovo: { value: A.pronovo, source: 'Pronovo EIV, abgeleitet aus ' + OFFERS_2026 + ' – https://pronovo.ch', stichtag: '2026-10-06', verified: true, note: 'Inbetriebnahme vor 30.03.2027 (Offert-Fussnote); siehe subsidies.ts' },
+  pronovo: { value: A.pronovo, source: 'Pronovo EIV, abgeleitet aus ' + OFFERS_2026 + ', https://pronovo.ch', stichtag: '2026-10-06', verified: true, note: 'Inbetriebnahme vor 30.03.2027 (Offert-Fussnote); siehe subsidies.ts' },
   batteryPerKwh: { value: A.batteryPerKwh, source: 'Offerten 2026, lineare Anpassung (61 Speicher mit PV)', stichtag: '2026-10-22', verified: true, note: 'inkl. Montage/MWST' },
   batteryFixed: { value: A.batteryFixed, source: 'Offerten 2026', stichtag: '2026-10-22', verified: true },
   yieldDefault: { value: A.yieldDefault, source: 'Offerten 2026 (Median 1 059 kWh/kWp)', stichtag: '2026-10-22', verified: true },
@@ -779,7 +779,7 @@ export function sourceNote(key: string, lang: 'de' | 'fr') {
   const [y, mo, d] = m.stichtag.split('-');
   const date = `${d}.${mo}.${y}`;
   const flag = m.verified ? '' : lang === 'de' ? ' · Richtwert' : ' · valeur indicative';
-  return `${t[0]} – ${t[1]} · ${lang === 'de' ? 'Stichtag' : 'état au'} ${date}${flag}`;
+  return `${t[0]}, ${t[1]} · ${lang === 'de' ? 'Stichtag' : 'état au'} ${date}${flag}`;
 }
 
 /** Annahmen als Liste für den PDF-Bericht ({ label, value, source, date }). */

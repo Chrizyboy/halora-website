@@ -152,7 +152,7 @@ export function NumField({ id, label, value, onChange, unit, min, max, step = 1,
           }} />
         {unit && <span class="tl-num__unit">{unit}</span>}
       </div>
-      {(hint || bad) && <p class="tl-hint" id={id + '-h'}>{bad && min !== undefined && max !== undefined ? `${min} – ${max}${unit ? ' ' + unit : ''}` : hint}</p>}
+      {(hint || bad) && <p class="tl-hint" id={id + '-h'}>{bad && min !== undefined && max !== undefined ? `${min}–${max}${unit ? ' ' + unit : ''}` : hint}</p>}
     </div>
   );
 }
@@ -362,7 +362,7 @@ export function Assumptions({ lang, extra = [] }: { lang: Lang; extra?: string[]
       <p class="tl-assume__src">
         {de ? 'Quellen: ' : 'Sources : '}
         {de ? 'Offerten 2026, ' : 'offres 2026, '}
-        {TOOL_ASSUMPTIONS.sources.map((s, i) => <span>{i > 0 && ', '}<a href={s.url} target="_blank" rel="noopener">{lang === 'fr' && s.url.includes('sonnendach') ? 'toitsolaire.ch – Office fédéral de l’énergie' : s.label}</a></span>)}.
+        {TOOL_ASSUMPTIONS.sources.map((s, i) => <span>{i > 0 && ', '}<a href={s.url} target="_blank" rel="noopener">{lang === 'fr' && s.url.includes('sonnendach') ? 'toitsolaire.ch, Office fédéral de l’énergie' : s.label}</a></span>)}.
         {' '}{de ? 'Alle Werte sind Richtwerte und ersetzen keine Offerte.' : 'Toutes les valeurs sont indicatives et ne remplacent pas un devis.'}
       </p>
     </details>
@@ -375,9 +375,9 @@ export const phonePrimary = (lang: Lang) => (lang === 'de' ? company.locations[0
 
 const TF = {
   de: {
-    title: 'Ihre Tarife', lead: 'Passen Sie die Werte an Ihre Stromrechnung an – alle Ergebnisse rechnen sofort neu.',
+    title: 'Ihre Tarife', lead: 'Passen Sie die Werte an Ihre Stromrechnung an. Alle Ergebnisse rechnen sofort neu.',
     price: 'Strompreis (Netzbezug)', priceHint: (d: string) => `Standard ${d} Rp./kWh (mittleres Szenario, Stand ${SOLAR.stand.de}). Ihren Tarif finden Sie auf der Stromrechnung oder bei der ElCom.`,
-    feed: 'Rückvergütung (Einspeisung)', feedHint: (d: string) => `Standard ${d} Rp./kWh (Stand ${SOLAR.stand.de}). Die Vergütung hängt von Ihrem Netzbetreiber ab – Tarife auf pvtarif.ch.`,
+    feed: 'Rückvergütung (Einspeisung)', feedHint: (d: string) => `Standard ${d} Rp./kWh (Stand ${SOLAR.stand.de}). Die Vergütung hängt von Ihrem Netzbetreiber ab. Tarife auf pvtarif.ch.`,
     unit: 'Rp./kWh', reset: 'Standardwerte',
   },
   fr: {
@@ -465,7 +465,7 @@ export function reportPayloadFromData(d: ReportData): ReportPayload {
   return {
     title: d.title,
     items: items.filter(([l]) => (seen.has(l) ? false : (seen.add(l), true))),
-    assumptions: [...(d.assumptions ?? []).map((a) => `${a.label}: ${a.value} – ${a.source ?? ''}${a.date ? ' (' + a.date + ')' : ''}`), ...(d.notices ?? [])],
+    assumptions: [...(d.assumptions ?? []).map((a) => `${a.label}: ${a.value}, ${a.source ?? ''}${a.date ? ' (' + a.date + ')' : ''}`), ...(d.notices ?? [])],
     source: d.lang === 'de' ? 'sonnendach.ch (BFE), Offerten 2026, Pronovo' : 'toitsolaire.ch (OFEN), offres 2026, Pronovo',
     date: SOLAR.stand[d.lang],
     data: { tool: d.tool, kwpBand: d.kwpBand ?? '' },

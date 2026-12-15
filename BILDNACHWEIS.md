@@ -40,4 +40,4 @@ Alle Fotos von Pexels (https://www.pexels.com/de-de/lizenz/): kostenlose gewerbl
 - ku-efh: Pexels 18189048 (https://www.pexels.com/de-de/foto/18189048/)
 - ku-hof: Pexels 15751131 (https://www.pexels.com/de-de/foto/15751131/)
 - ku-gemeinde: Pexels 37901852 (https://www.pexels.com/de-de/foto/37901852/)
-- service: Pexels 5463582 (https://www.pexels.com/de-de/foto/5463582/)
+- service: Pexels 5463582 (https://www.pexels.com/de-de/foto/5463582/)- vernetzt: Pexels 16888144 (wie pv-ems, grössere Fassung)

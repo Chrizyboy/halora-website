@@ -780,3 +780,15 @@
 .ow-tile span::after{z-index:2;background-color:rgba(255,255,255,.9)}
 .serv-img{width:72px;height:54px;object-fit:cover;border-radius:10px;flex:none}
 .ow-img{height:auto!important;flex:none}
+/* Startseite: Alles vernetzt */
+.vn{padding:clamp(64px,8vw,120px) 0}
+.vn-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,5vw,80px);align-items:center}
+.vn-img{margin:0;border-radius:var(--r);overflow:hidden;background:var(--soft)}
+.vn-img img{display:block;width:100%;height:auto}
+.vn-txt h2{margin:0 0 14px}
+.vn-txt .lead{margin:0 0 28px;color:var(--mut)}
+.vn-list{margin:0;display:grid;gap:0;border-top:1px solid var(--line)}
+.vn-list div{display:grid;grid-template-columns:140px minmax(0,1fr);gap:16px;padding:16px 0;border-bottom:1px solid var(--line)}
+.vn-list dt{font-weight:600;color:var(--ink)}
+.vn-list dd{margin:0;color:var(--ink2)}
+@media (max-width:900px){.vn-in{grid-template-columns:1fr}.vn-list div{grid-template-columns:1fr;gap:2px}}

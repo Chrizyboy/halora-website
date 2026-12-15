@@ -14,7 +14,7 @@ const RT = {
     assumptions: 'So wurde gerechnet', assumptionsSub: 'Alle Annahmen mit Wert, Quelle und Stichtag',
     colLabel: 'Annahme', colValue: 'Wert', colSource: 'Quelle · Stand',
     notices: 'Wichtige Hinweise',
-    contact: 'Ihr Kontakt', contactText: 'Wir besprechen das Ergebnis gerne mit Ihnen – am Telefon oder bei Ihnen vor Ort.',
+    contact: 'Ihr Kontakt', contactText: 'Wir besprechen das Ergebnis gerne mit Ihnen, am Telefon oder bei Ihnen vor Ort.',
     location: '', other: 'Weiterer Standort: ',
     next: 'Nächster Schritt',
     footer: 'Erste unverbindliche Einschätzung · kein verbindliches Angebot',

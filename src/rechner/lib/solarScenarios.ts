@@ -173,16 +173,16 @@ export const rounded = (n: number, step: number, lang: Lang) => sep(num(Math.rou
 /** CHF-Spanne, auf 100 gerundet: „CHF 18’400 – 22’900“ (gleiche Werte → ein Wert). */
 export function chfSpan(s: Span | { low: number; high: number }, lang: Lang, step = 100) {
   const a = Math.round(s.low / step) * step, b = Math.round(s.high / step) * step;
-  return a === b ? `CHF ${rounded(a, step, lang)}` : `CHF ${rounded(a, step, lang)} – ${rounded(b, step, lang)}`;
+  return a === b ? `CHF ${rounded(a, step, lang)}` : `CHF ${rounded(a, step, lang)}–${rounded(b, step, lang)}`;
 }
 export function numSpan(s: Span | { low: number; high: number }, lang: Lang, step = 100, d = 0) {
   const f = (x: number) => (d ? sep(num(x, lang, d), lang) : rounded(x, step, lang));
   const a = f(s.low), b = f(s.high);
-  return a === b ? a : `${a} – ${b}`;
+  return a === b ? a : `${a}–${b}`;
 }
 export function pctSpan(s: Span, lang: Lang) {
   const a = Math.round(s.low * 100), b = Math.round(s.high * 100);
-  return a === b ? `${a} %` : `${a} – ${b} %`;
+  return a === b ? `${a} %` : `${a}–${b} %`;
 }
 
 /** Amortisation als Bandbreite in ganzen Jahren, z. B. { range: 'ungefähr 10 bis 15 Jahre', mid: 'mittleres Szenario 12,3 Jahre' }. */
@@ -199,7 +199,7 @@ export function paybackText(p: SolarRange['payback'], lang: Lang, life = A.lifet
   const mid = p.mid === null
     ? (de ? `mittleres Szenario: über ${life} Jahre` : `scénario moyen : plus de ${life} ans`)
     : (de ? `mittleres Szenario ${sep(num(p.mid, lang, 1), lang)} Jahre` : `scénario moyen ${sep(num(p.mid, lang, 1), lang)} ans`);
-  const short = lo === null ? (de ? `> ${life}` : `> ${life}`) : hi === null ? `${lo} – ${life}+` : `${lo} – ${hi}`;
+  const short = lo === null ? (de ? `> ${life}` : `> ${life}`) : hi === null ? `${lo}–${life}+` : `${lo}–${hi}`;
   return { range, mid, short };
 }
 
@@ -245,7 +245,7 @@ export function solarAssumptions(c: AssumptionContext): AssumptionItem[] {
     },
     {
       label: de ? 'Rückvergütung für eingespeisten Strom' : 'Rétribution de l’électricité injectée',
-      value: `${rp(c.feedIn)} (${c.feedInEdited ? own : std}) – ${de ? 'hängt vom Netzbetreiber ab, seit 2026 vielerorts Marktpreis' : 'dépend du gestionnaire de réseau, souvent au prix du marché depuis 2026'}`,
+      value: `${rp(c.feedIn)} (${c.feedInEdited ? own : std}), ${de ? 'hängt vom Netzbetreiber ab, seit 2026 vielerorts Marktpreis' : 'dépend du gestionnaire de réseau, souvent au prix du marché depuis 2026'}`,
       source: de ? 'Tarife je Netzbetreiber: pvtarif.ch (VESE)' : 'Tarifs par gestionnaire de réseau : pvtarif.ch (VESE)',
       url: 'https://www.pvtarif.ch', date: st,
     },
@@ -259,7 +259,7 @@ export function solarAssumptions(c: AssumptionContext): AssumptionItem[] {
       value: `${n(c.yieldPerKwp)} kWh/${u} ${de ? 'pro Jahr' : 'par an'} · ${c.yieldSource === 'roof'
         ? (de ? 'aus den Dachdaten Ihres Gebäudes, mit modernen Modulen (+3 %); Ost-West-Flachdach −12 %' : 'selon les données de votre toit, modules actuels (+3 %) ; toit plat est-ouest −12 %')
         : c.yieldSource === 'manual' ? own : (de ? 'Mittelland-Richtwert' : 'valeur indicative Plateau')}`,
-      source: de ? 'sonnendach.ch – Bundesamt für Energie BFE' : 'toitsolaire.ch – Office fédéral de l’énergie OFEN',
+      source: de ? 'sonnendach.ch, Bundesamt für Energie BFE' : 'toitsolaire.ch, Office fédéral de l’énergie OFEN',
       url: 'https://www.sonnendach.ch', date: st,
     },
   ];

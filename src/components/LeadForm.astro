@@ -12,7 +12,7 @@ const { art = 'kontakt' } = Astro.props;
     <label class="f"><span>PLZ und Ort</span><input name="ort" autocomplete="address-level2" /></label>
   </div>
   <label class="f"><span>Worum geht es?</span>
-    <select name="leistung"><option value="">Bitte wählen</option><option value="photovoltaik">Photovoltaik</option><option value="waermepumpe">Wärmepumpe</option><option value="dachsanierung">Dachsanierung</option><option value="klimaanlage">Klimaanlage</option><option value="service">Service und Wartung</option><option value="kontakt">Etwas anderes</option></select>
+    <select name="leistung"><option value="">Bitte wählen</option><option value="photovoltaik">Photovoltaik</option><option value="waermepumpe">Wärmepumpe</option><option value="klimaanlage">Klimaanlage</option><option value="dachsanierung">Dachsanierung</option><option value="service">Service und Wartung</option><option value="kontakt">Etwas anderes</option></select>
   </label>
   <label class="f"><span>Ihre Nachricht</span><textarea name="nachricht" rows="5"></textarea></label>
   <input type="hidden" name="datenschutz" value="ja" /><p class="lf-ds">Ihre Angaben verwenden wir nur für Ihre Anfrage. Mehr dazu im <a href="/datenschutz/">Datenschutz</a>.</p>
@@ -29,7 +29,7 @@ const { art = 'kontakt' } = Astro.props;
       try {
         const r = await fetch('/api/lead/', { method: 'POST', body: new FormData(f) }); const j = await r.json().catch(() => ({}));
         if (!r.ok || !j.ok) throw new Error(j.error || 'Senden fehlgeschlagen.');
-        f.innerHTML = `<div class="lf-ok"><svg viewBox="0 0 40 40" width="56" height="56" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="none" stroke="#111" stroke-width="5.5"/><circle cx="20" cy="20" r="6.5" fill="#E8A317"/></svg><h3>Danke – Ihre Nachricht ist bei uns.</h3><p>Wir melden uns innert eines Arbeitstags. Eine Bestätigung ist unterwegs in Ihr Postfach.</p></div>`;
+        f.innerHTML = `<div class="lf-ok"><svg viewBox="0 0 40 40" width="56" height="56" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="none" stroke="#111" stroke-width="5.5"/><circle cx="20" cy="20" r="6.5" fill="#E8A317"/></svg><h3>Danke, Ihre Nachricht ist bei uns.</h3><p>Wir melden uns innert eines Arbeitstags. Eine Bestätigung ist unterwegs in Ihr Postfach.</p></div>`;
       } catch (err) { msg.textContent = (err as Error).message + ' Sie erreichen uns auch unter info@halora.ch.'; msg.classList.add('err'); btn.disabled = false; btn.textContent = 'Nachricht senden'; }
     });
   });

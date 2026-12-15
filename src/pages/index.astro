@@ -28,8 +28,8 @@ const heroTeam = [[andy, 'Andreas Meyer'], [chris, 'Chris Rosenberg'], [loris, '
 const lst = [
   { slug: 'photovoltaik', n: 'Photovoltaik', d: 'Eigener Strom vom Dach, genutzt im eigenen Haus.', tags: ['Speicher', 'Ladestation', 'ZEV'], cta: 'Solarpotenzial prüfen', icon: 'pv', img: 'pv', alt: 'Ziegeldach mit Solarmodulen' },
   { slug: 'waermepumpen', n: 'Wärmepumpen', d: 'Weg von Öl und Gas, mit einer Heizung, die passt.', tags: ['Luft/Wasser', 'Erdsonde', 'Heizungsersatz'], cta: 'Heizung prüfen', icon: 'wp', img: 'wp', alt: 'Wärmepumpe im Garten eines Einfamilienhauses' },
-  { slug: 'dachsanierung', n: 'Dachsanierung', d: 'Dicht und gedämmt für die nächsten Jahrzehnte.', tags: ['Steildach', 'Flachdach', 'Dämmung'], cta: 'Dach planen', icon: 'dach', img: 'dach', alt: 'Dachdecker auf einem Ziegeldach' },
   { slug: 'klimaanlagen', n: 'Klimaanlagen', d: 'Leise Kühlung für Wohnung und Büro.', tags: ['Split-Geräte', 'Wohnen', 'Gewerbe'], cta: 'Klimaanlage planen', icon: 'klima', img: 'klima', alt: 'Aussengeräte einer Klimaanlage an der Fassade' },
+  { slug: 'dachsanierung', n: 'Dachsanierung', d: 'Dicht und gedämmt für die nächsten Jahrzehnte.', tags: ['Steildach', 'Flachdach', 'Dämmung'], cta: 'Dach planen', icon: 'dach', img: 'dach', alt: 'Dachdecker auf einem Ziegeldach' },
 ];
 const faq = [
   { q: 'Was kostet die Erstberatung?', a: 'Nichts. Wir schauen das Gebäude an und besprechen, was sinnvoll ist. Danach erhalten Sie eine Offerte zum Fixpreis.' },
@@ -39,7 +39,7 @@ const faq = [
   { q: 'Wie schnell melden Sie sich?', a: 'Innert eines Arbeitstags. Wir vereinbaren dann einen Termin für die kostenlose Erstberatung bei Ihnen vor Ort.' },
 ];
 ---
-<Base title="Solaranlage & Wärmepumpe aus Muri AG | Halora Energie" description="Halora Energie aus Muri AG: Photovoltaik, Wärmepumpen, Dachsanierung und Klimaanlagen in der Deutschschweiz. Kostenlose Erstberatung vor Ort, Fixpreis-Offerte, Fördergesuche inklusive.">
+<Base title="Solaranlage & Wärmepumpe aus Muri AG | Halora Energie" description="Halora Energie aus Muri AG: Photovoltaik, Wärmepumpen, Klimaanlagen und Dachsanierung in der Deutschschweiz. Kostenlose Erstberatung vor Ort, Fixpreis-Offerte, Fördergesuche inklusive.">
 
   <!-- HERO -->
   {HERO === 'foto' ? (
@@ -52,7 +52,7 @@ const faq = [
       <div class="hp-txt">
         <p class="hp-live" data-live hidden><i aria-hidden="true"></i><span data-live-t></span></p>
         <h1><span class="h1-t">Ihr Strom im Mittelpunkt.</span></h1>
-        <p class="lead">Solaranlage, Wärmepumpe, Dach und Klima. Als Ganzes geplant, von Leuten aus Muri.</p>
+        <p class="lead">Solaranlage, Wärmepumpe, Klima und Dach. Als Ganzes geplant, von Leuten aus Muri.</p>
       </div>
       <div class="hp-card"><EnergieStart /></div>
     </div>
@@ -92,7 +92,7 @@ const faq = [
     <div class="wrap hero-in">
       <div class="hero-txt">
         <h1><span class="h1-t">Ihr Strom im Mittelpunkt.</span></h1>
-        <p class="lead">Solaranlage, Wärmepumpe, Dach und Klima. Als Ganzes geplant, von Leuten aus Muri.</p>
+        <p class="lead">Solaranlage, Wärmepumpe, Klima und Dach. Als Ganzes geplant, von Leuten aus Muri.</p>
         <dl class="hero-facts"><div><dt>Ansprechpartner</dt><dd>einer für alles</dd></div><div><dt>Antwort</dt><dd>innert 1 Arbeitstag</dd></div><div><dt>Förderung</dt><dd>beantragen wir</dd></div></dl>
       </div>
       {HERO === 'bild' ? (
@@ -137,6 +137,23 @@ const faq = [
     </div>
   </section>
 
+  <!-- VERNETZT: alles aufeinander abgestimmt -->
+  <section class="vn" id="vernetzt">
+    <div class="wrap vn-in">
+      <figure class="vn-img reveal"><img src="/img/stock/vernetzt-1400.webp" srcset="/img/stock/vernetzt-800.webp 800w, /img/stock/vernetzt-1400.webp 1400w" sizes="(max-width:900px) 92vw, 560px" width="1400" height="934" alt="Smartphone mit Smart-Home-Geräten" loading="lazy" decoding="async" /></figure>
+      <div class="vn-txt reveal" style="--rd:120ms">
+        <h2>Alles spricht miteinander.</h2>
+        <p class="lead">Wir stimmen Ihre Anlagen so aufeinander ab, dass eine von der anderen profitiert. Gesteuert über Ihr Smart Home.</p>
+        <dl class="vn-list">
+          <div><dt>Wärmepumpe</dt><dd>heizt, wenn die Sonne scheint, mit Strom vom eigenen Dach.</dd></div>
+          <div><dt>Ladestation</dt><dd>lädt das Auto mit Solarstrom statt aus dem Netz.</dd></div>
+          <div><dt>Klimaanlage</dt><dd>kühlt dann, wenn das Dach am meisten liefert.</dd></div>
+          <div><dt>Smart Home</dt><dd>zeigt Ertrag und Verbrauch in einer App.</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
   <!-- VERTRAUEN + TEAM -->
   <section class="tr">
     <div class="wrap">
@@ -147,6 +164,8 @@ const faq = [
       <Team />
     </div>
   </section>
+
+  <Cta />
 
   <!-- LOKAL: Büro in Muri -->
   <section class="lk" aria-labelledby="lk-h">
@@ -172,7 +191,6 @@ const faq = [
 
   <Faq items={faq} />
 
-  <Cta />
 
   <Sticky />
 </Base>

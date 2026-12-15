@@ -30,7 +30,7 @@ const { leistung, title, sub, fields, btn, mode } = Astro.props;
       if (typ === 'Erdsonde') { a += 18000; b += 25000; }
       const rb = alt === 'Öl' ? ' inkl. Rückbau Öltank' : '';
       if (alt === 'Öl') { a += 3000; b += 6000; }
-      out.innerHTML = `<span>Erste Schätzung${rb}</span><b>${chf(a)} – ${chf(b)}</b><small>vor Förderung, inkl. Montage und MWST. Kanton und Gemeinde zahlen je nach Ort mehrere tausend Franken an den Heizungsersatz – wir prüfen das für Sie.</small>`;
+      out.innerHTML = `<span>Erste Schätzung${rb}</span><b>${chf(a)}–${chf(b)}</b><small>vor Förderung, inkl. Montage und MWST. Kanton und Gemeinde zahlen je nach Ort mehrere tausend Franken an den Heizungsersatz. Wir prüfen das für Sie.</small>`;
       out.hidden = false;
     });
   });

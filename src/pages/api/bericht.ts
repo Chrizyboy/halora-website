@@ -51,7 +51,7 @@ ${b.followup ? '<p style="margin:20px 0 0">Sie wünschen eine persönliche Einsc
     console.error('[bericht] Mail fehlgeschlagen', id, e);
     return json({ ok: false, error: 'Das Mail konnte nicht gesendet werden. Bitte speichern Sie den Bericht als PDF.' }, 502);
   }
-  sendMail({ to: process.env.LEAD_TO || 'info@halora.ch', subject: `Solarrechner ${id}: Bericht an ${mail}${b.followup ? ' – möchte Kontakt' : ''}`, html: wrapMail(`<p style="margin:0 0 6px;color:#A87400;font-weight:600">Solarrechner-Bericht ${esc(id)}</p><p>${esc(mail)}${b.followup ? ' <b>wünscht eine persönliche Einschätzung.</b>' : ' hat nur den Bericht angefordert.'}</p>${tabelle}`), replyTo: mail })
+  sendMail({ to: process.env.LEAD_TO || 'info@halora.ch', subject: `Solarrechner ${id}: Bericht an ${mail}${b.followup ? ', möchte Kontakt' : ''}`, html: wrapMail(`<p style="margin:0 0 6px;color:#A87400;font-weight:600">Solarrechner-Bericht ${esc(id)}</p><p>${esc(mail)}${b.followup ? ' <b>wünscht eine persönliche Einschätzung.</b>' : ' hat nur den Bericht angefordert.'}</p>${tabelle}`), replyTo: mail })
     .catch((e) => console.error('[bericht] internes Mail fehlgeschlagen', id, e));
   return json({ ok: true, id });
 };
