@@ -75,13 +75,24 @@ export default function HeroSolar() {
     ['Anlage', `${num(sum.kwpLow, L, 1)}–${num(sum.kwp, L, 1)} kWp`], ['Strom pro Jahr', `${num(Math.round(r.mid.prod / 100) * 100, L)} kWh`],
     ['Kosten nach Förderung', chfSpan(r.net, L)], ['Amortisation', paybackText(r.payback, L).short + ' Jahre'], ['Verbrauch', `${num(cons, L)} kWh`], ['Speicher', battery ? `${battery} kWh` : 'ohne'],
   ] } : null);
+  // Vorschau-Artefakt: dort sind geo.admin-Abfragen gesperrt (nicht halora.ch, Testseite oder lokal)
+  const vorschau = typeof location !== 'undefined' && !/(^|\.)halora\.ch$|github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
   if (state === 'idle') return null;
   if (state === 'loading') return <div class="hs">{kopf}<p class="hs-msg" role="status"><span class="tl-spin" />Wir laden Ihr Dach aus den Daten des Bundes …</p></div>;
   if (state !== 'ok' || !analysis) {
     return (
       <div class="hs">{kopf}
-        <p class="hs-msg" role="alert">{state === 'error' ? 'Die Dachdaten des Bundes sind gerade nicht erreichbar.' : 'Für diese Adresse haben wir keine Dachdaten gefunden.'} Im Solarrechner können Sie mit eigenen Angaben rechnen.</p>
-        <p><a class="btn btn-gold" href="/solarrechner/">Zum Solarrechner</a></p>
+        {state === 'error' && vorschau ? (
+          <>
+            <p class="hs-msg" role="alert">In dieser Vorschau sind die Daten des Bundes gesperrt, deshalb lädt das Dach hier nicht. Auf der Testseite und später auf halora.ch funktioniert es.</p>
+            <p><a class="btn btn-gold" href="https://chrizyboy.github.io/halora-website/" target="_blank" rel="noopener">Testseite öffnen</a></p>
+          </>
+        ) : (
+          <>
+            <p class="hs-msg" role="alert">{state === 'error' ? 'Die Dachdaten des Bundes sind gerade nicht erreichbar.' : 'Für diese Adresse haben wir keine Dachdaten gefunden.'} Im Solarrechner können Sie mit eigenen Angaben rechnen.</p>
+            <p><a class="btn btn-gold" href="/solarrechner/">Zum Solarrechner</a></p>
+          </>
+        )}
       </div>
     );
   }
