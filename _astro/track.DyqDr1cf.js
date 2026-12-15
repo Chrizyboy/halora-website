@@ -1,1 +1,0 @@
-var e={calc_start:`rechner_start`,report_pdf:`rechner_pdf`};function t(t,n={}){try{let n=e[t],r=window.haloraZaehlen;n&&typeof r==`function`&&r(n)}catch{}}var n=e=>e<10?`<10`:e<30?`10-30`:e<100?`30-100`:`>100`;export{t as n,n as t};
