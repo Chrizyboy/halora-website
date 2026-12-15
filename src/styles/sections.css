@@ -792,3 +792,7 @@
 .vn-list dt{font-weight:600;color:var(--ink)}
 .vn-list dd{margin:0;color:var(--ink2)}
 @media (max-width:900px){.vn-in{grid-template-columns:1fr}.vn-list div{grid-template-columns:1fr;gap:2px}}
+
+/* Ein Einstieg in den Rechner, gleich auf allen Seiten */
+.ph-card.ph-es{padding:0;overflow:visible}
+.ph-foto img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:26px;box-shadow:0 40px 80px -40px rgba(17,17,17,.3)}

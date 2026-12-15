@@ -1,7 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/sec/PageHero.astro';
-import QuickCheck from '../../components/QuickCheck.astro';
 import Module from '../../components/sec/Module.astro';
 import Preis from '../../components/sec/Preis.astro';
 import Faq from '../../components/sec/Faq.astro';
@@ -26,15 +25,8 @@ const faq = [
 ];
 ---
 <Base title="Wärmepumpe & Heizungsersatz im Aargau | Halora Energie" description="Ölheizung oder Gasheizung ersetzen: Luft/Wasser- und Erdsonden-Wärmepumpen von Halora aus Muri AG. Kostenschätzung, Rückbau, Fördergesuche und Fixpreis-Offerte aus einer Hand.">
-  <PageHero kicker="Wärmepumpe und Heizungsersatz aus Muri AG" title='Welche Wärmepumpe<br /><span class="u">passt zu Ihrem Haus?</span>' lead="Raus aus Öl und Gas. Rückbau und Gesuche inklusive.">
-    <div slot="side" class="ph-card">
-      <QuickCheck mode="wp" leistung="waermepumpe" title="Was kostet Ihr Heizungsersatz?" sub="Drei Fragen, erste Schätzung sofort." btn="Kostenlose Beratung anfragen"
-        fields={[
-          { n: 'heizung', l: 'Wie heizen Sie heute?', o: ['Öl', 'Gas', 'Elektro', 'Andere'] },
-          { n: 'flaeche', l: 'Beheizte Wohnfläche', o: ['bis 150 m²', '150–250 m²', 'über 250 m²'] },
-          { n: 'typ', l: 'Welche Wärmepumpe?', o: ['Luft/Wasser', 'Erdsonde', 'Weiss nicht'] },
-        ]} />
-    </div>
+  <PageHero kicker="Wärmepumpe und Heizungsersatz aus Muri AG" title='Welche Wärmepumpe<br /><span class="u">passt zu Ihrem Haus?</span>' lead="Raus aus Öl und Gas. Rückbau und Gesuche inklusive." cta={{ href: '/offerte/?leistung=waermepumpe', t: 'Kostenlose Beratung anfragen' }}>
+    <div slot="side" class="ph-foto"><img src="/img/stock/wp-luft-800.webp" alt="Luft/Wasser-Wärmepumpe neben einem Wohnhaus" width="800" height="600" loading="eager" decoding="async" /></div>
   </PageHero>
 
   <Module title="Die richtige Heizung<br />für Ihr Gebäude." lead="" items={module} />

@@ -1,7 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/sec/PageHero.astro';
-import QuickCheck from '../../components/QuickCheck.astro';
 import Module from '../../components/sec/Module.astro';
 import Preis from '../../components/sec/Preis.astro';
 import Faq from '../../components/sec/Faq.astro';
@@ -25,14 +24,8 @@ const faq = [
 ];
 ---
 <Base title="Klimaanlage für Haus & Büro im Aargau | Halora Energie" description="Split- und Multi-Split-Klimaanlagen für Wohnräume, Büros und Gewerbe. Leise, effizient und sauber montiert. Halora aus Muri AG kümmert sich auch um Bewilligung und Lärmschutznachweis.">
-  <PageHero kicker="Klimaanlage für Haus und Büro aus Muri AG" title='Angenehm kühl.<br /><span class="u">Auch im Hochsommer.</span>' lead="Leise Geräte für Wohnung und Büro. Bewilligung inklusive.">
-    <div slot="side" class="ph-card">
-      <QuickCheck leistung="klimaanlage" title="Welche Räume möchten Sie kühlen?" sub="Zwei Fragen. Wir melden uns innert eines Arbeitstags." btn="Kostenlose Beratung anfragen"
-        fields={[
-          { n: 'raeume', l: 'Wie viele Räume?', o: ['1 Raum', '2 Räume', '3 oder mehr'] },
-          { n: 'objekt', l: 'Wo?', o: ['Wohnung', 'Haus', 'Büro/Gewerbe'] },
-        ]} />
-    </div>
+  <PageHero kicker="Klimaanlage für Haus und Büro aus Muri AG" title='Angenehm kühl.<br /><span class="u">Auch im Hochsommer.</span>' lead="Leise Geräte für Wohnung und Büro. Bewilligung inklusive." cta={{ href: '/offerte/?leistung=klimaanlage', t: 'Kostenlose Beratung anfragen' }}>
+    <div slot="side" class="ph-foto"><img src="/img/stock/klima-800.webp" alt="Klimagerät an einer Hauswand" width="800" height="1000" loading="eager" decoding="async" /></div>
   </PageHero>
 
   <Module title="Kühlen, wo es<br />gebraucht wird." lead="" items={module} />

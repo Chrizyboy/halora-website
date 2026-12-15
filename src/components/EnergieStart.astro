@@ -1,20 +1,10 @@
 ---
-// Einstieg Startseite: einmal auswählen + Adresse eingeben → mit Solaranlage: Solarrechner (/solarrechner/) lädt das Dach; sonst direkt zur Beratungsanfrage.
-const opts = [
-  { k: 'solar', t: 'Solaranlage', on: true },
-  { k: 'heizung', t: 'Wärmepumpe' },
-  { k: 'klima', t: 'Klimaanlage' },
-  { k: 'dach', t: 'Dach' },
-];
+// Der eine Einstieg in den Solarrechner: nur die Adresse. Gleich auf Startseite, Photovoltaik und Förderung.
+interface Props { titel?: string; sub?: string; alt?: boolean }
+const { titel = 'Was bringt Ihr Dach?', sub = 'Adresse eingeben. Wir planen Ihr Dach Modul für Modul, mit Förderung.', alt = false } = Astro.props;
 ---
 <form class="es" data-es data-eigene-nav action="/solarrechner/" method="get" role="search" aria-labelledby="es-h">
-  <div class="es-top">
-    <p class="es-h" id="es-h">Was bringt Ihr Haus? <span>Wählen Sie, was Sie interessiert. Für die Solaranlage rechnen wir direkt mit Ihrem Dach.</span></p>
-    <fieldset class="es-opts">
-      <legend class="sr-only">Was interessiert Sie?</legend>
-      {opts.map((o) => <label><input type="checkbox" name="mit" value={o.k} checked={o.on} /><span><i aria-hidden="true"></i>{o.t}</span></label>)}
-    </fieldset>
-  </div>
+  <p class="es-h" id="es-h">{titel} <span>{sub}</span></p>
   <div class="es-row">
     <svg class="es-pin" width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 29s9-8.5 9-15a9 9 0 0 0-18 0c0 6.5 9 15 9 15z"/><circle cx="16" cy="14" r="3"/></svg>
     <label for="es-q" class="sr-only">Adresse</label>
@@ -23,6 +13,7 @@ const opts = [
     <ul class="es-list" id="es-list" role="listbox" hidden></ul>
   </div>
   <p class="es-msg" data-es-msg aria-live="polite"></p>
+  {alt && <p class="es-alt">Wärmepumpe, Klima oder Dach? <a href="/offerte/">Beratung anfragen</a></p>}
 </form>
 <script>
   import { sucheAdresse, type Treffer } from '../lib/dach/planer';
@@ -58,43 +49,19 @@ const opts = [
   list.addEventListener('mousedown', (e) => { const li = (e.target as HTMLElement).closest('li'); if (li) { e.preventDefault(); pick(hits[+li.dataset.i!]); } });
   q.addEventListener('blur', () => setTimeout(() => { hits = []; render(); }, 150));
   f.addEventListener('submit', (e) => {
-    const mit = [...f.querySelectorAll<HTMLInputElement>('[name=mit]:checked')];
-    if (!mit.length) { e.preventDefault(); msg.textContent = 'Bitte wählen Sie mindestens eine Leistung.'; return; }
-    const solar = mit.some((i) => i.value === 'solar');
-    if (solar && q.value.trim().length < 3) { e.preventDefault(); msg.textContent = 'Für die Solaranlage brauchen wir Ihre Adresse.'; q.focus(); return; }
-    if (hits[0] && active < 0 && q.value.trim() && !hits.some((h) => h.label === q.value)) q.value = hits[0].label;
-    if (!solar) {
-      // Ohne Solaranlage: direkt zur Beratungsanfrage, Leistungen und Adresse vorbelegt
-      e.preventDefault();
-      const L: Record<string, string> = { heizung: 'waermepumpe', dach: 'dachsanierung', klima: 'klimaanlage' };
-      const u = new URLSearchParams(); mit.forEach((i) => L[i.value] && u.append('leistung', L[i.value]));
-      if (q.value.trim()) u.set('adresse', q.value.trim());
-      gehe('/offerte/?' + u.toString()); return;
-    }
-    // Mit Solaranlage: Solarrechner; weitere Leistungen gehen bei der Offerte mit
-    const andere = mit.filter((i) => i.value !== 'solar').map((i) => ({ heizung: 'wp', klima: 'klima', dach: 'dach' } as Record<string, string>)[i.value]).filter(Boolean);
     e.preventDefault();
-    const u = new URLSearchParams(); if (q.value.trim()) u.set('adresse', q.value.trim()); if (andere.length) u.set('mit', andere.join(','));
+    if (q.value.trim().length < 3) { msg.textContent = 'Bitte geben Sie Ihre Adresse ein.'; q.focus(); return; }
+    if (hits[0] && active < 0 && !hits.some((h) => h.label === q.value)) q.value = hits[0].label;
     (window as any).haloraZaehlen?.('rechner_start');
-    gehe('/solarrechner/?' + u.toString());
+    gehe('/solarrechner/?' + new URLSearchParams({ adresse: q.value.trim() }).toString());
   });
   // Navigation immer über einen echten Link: funktioniert so auch in der Vorschau und auf der Testseite
   function gehe(url: string) { const a = document.createElement('a'); a.href = url; a.hidden = true; document.body.append(a); a.click(); a.remove(); }
 </script>
 <style is:global>
 .es{color:var(--ink);background:#fff;border-radius:26px;padding:clamp(20px,2.4vw,30px)}
-.es-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:end;margin-bottom:18px}
-.es-h{margin:0;font:500 clamp(22px,2vw,28px)/1.15 var(--f-h);letter-spacing:-.02em}
+.es-h{margin:0 0 18px;font:500 clamp(22px,2vw,28px)/1.15 var(--f-h);letter-spacing:-.02em}
 .es-h span{display:block;margin-top:6px;font:400 15px/1.4 var(--f-b);color:var(--mut);letter-spacing:0}
-.es-opts{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-.es-opts label{position:relative}
-.es-opts input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-.es-opts span{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 16px 0 12px;border-radius:999px;border:1.5px solid #E2E2E2;font-size:15px;font-weight:500;background:#fff;transition:border-color .2s,background .2s}
-.es-opts i{width:16px;height:16px;border-radius:5px;border:1.5px solid #BDBDBD;display:grid;place-items:center;transition:background .2s,border-color .2s}
-.es-opts input:checked+span{border-color:var(--ink);background:#FFF8E8}
-.es-opts input:checked+span i{background:var(--gold);border-color:var(--gold)}
-.es-opts input:checked+span i::after{content:"";width:8px;height:4px;border:2px solid #111;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
-.es-opts input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
 .es-row{position:relative;display:flex;gap:10px;align-items:center;background:#fff;border-radius:999px;padding:7px 7px 7px 20px;border:1.5px solid #D9D9D9;transition:border-color .2s}
 .es-row:focus-within{border-color:var(--ink)}
 .es-pin{flex:none;color:var(--mut)}
@@ -105,6 +72,6 @@ const opts = [
 .es-list li:hover,.es-list li[aria-selected=true]{background:var(--soft)}
 .es-msg{margin:10px 0 0;font-size:14.5px;color:#8a5a00;min-height:0}
 .es-msg:empty{display:none}
-@media (max-width:900px){.es-top{grid-template-columns:1fr}}
-@media (max-width:560px){.es{padding:18px 16px;border-radius:20px}.es-opts span{font-size:14px;min-height:40px;padding:0 12px 0 10px}.es-row{flex-wrap:wrap;border-radius:18px;padding:6px}.es-pin{display:none}.es-row input{padding:10px 12px}.es-go{width:100%}}
-</style>
+.es-alt{margin:14px 0 0;font-size:15px;color:var(--mut)}
+.es-alt a{color:var(--ink);font-weight:500;text-decoration:none;border-bottom:1.5px solid var(--gold);padding-bottom:1px;margin-left:4px}
+@media (max-width:560px){.es{padding:18px 16px;border-radius:20px}</style>

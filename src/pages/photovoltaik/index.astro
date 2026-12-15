@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/sec/PageHero.astro';
 import HouseScene from '../../components/HouseScene.astro';
-import SolarCheck from '../../components/SolarCheck.astro';
+import EnergieStart from '../../components/EnergieStart.astro';
 import Module from '../../components/sec/Module.astro';
 import Preis from '../../components/sec/Preis.astro';
 import SystemFlow from '../../components/SystemFlow.astro';
@@ -29,7 +29,7 @@ const faq = [
 ---
 <Base title="Solaranlage & Photovoltaik im Aargau | Halora Energie" description="Solaranlage mit Speicher, Ladestation und Energiemanagement, geplant und gebaut von Halora aus Muri AG. Dach-Check für Ihre Adresse, Richtpreise, Fixpreis-Offerte und Förderung inklusive.">
   <PageHero kicker="Solaranlage und Photovoltaik aus Muri AG" title='Strom vom<br /><span class="u">eigenen Dach.</span>' lead="Geplant nach Ihrem Verbrauch, damit der Strom im Haus bleibt.">
-    <Fragment slot="side"><div class="ph-art"><HouseScene /></div><div class="ph-card"><SolarCheck /></div></Fragment>
+    <Fragment slot="side"><div class="ph-art"><HouseScene /></div><div class="ph-card ph-es"><EnergieStart /></div></Fragment>
   </PageHero>
 
   <Module title="Eine Anlage, die zu<br />Ihrem Haus passt." lead="" items={module} />
