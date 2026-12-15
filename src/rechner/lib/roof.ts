@@ -4,12 +4,14 @@
 // Vorgehen: Startfläche am Gebäudemittelpunkt → angrenzende Flächen desselben Gebäudes → pro Fläche Modulfeld
 // (Flachdach: innerhalb der Attika mit Randabstand, Ost-West-Aufständerung; Schrägdach: dachparallel).
 
+import { faceStat, LAYOUT } from './roofLayout';
+
 const API = 'https://api3.geo.admin.ch/rest/services';
 
 /** Annahmen – etwas optimistischer als sonnendach (17 % Modulwirkungsgrad), aber baulich realistisch. */
 export const ROOF = {
   sonnendachEfficiency: 0.17,
-  modulePower: 0.215, // kWp pro m² Modulfläche (aktuelle Module ~21,5 %)
+  modulePower: 0.2427, // kWp pro m² Modulfläche (Aiko Neostar 485 W auf 1,762 × 1,134 m)
   flat: { edge: 1.0, cover: 0.85 }, // Flachdach: 1 m Abstand zur Attika, 85 % Belegung (Ost-West mit Wartungsgängen)
   pitched: { edge: 0.3, cover: 0.92 }, // Schrägdach: 30 cm Randabstand, 92 % Belegung (Kamine, Fenster)
   flatBelow: 10, // Grad – darunter gilt eine Fläche als Flachdach
@@ -43,6 +45,7 @@ export interface RoofFace {
   moduleLatlngs: [number, number][][]; // Modulfeld für die Karte
   moduleArea: number; // m² belegbare Fläche
   kwp: number;
+  modules?: number; // Anzahl Module (eigene Flächen, ohne Luftbild-Hindernisse)
   kwh: number; // Jahresertrag des Modulfelds
   specific: number; // kWh pro kWp
   ownBuilding: boolean;
@@ -228,6 +231,11 @@ export async function analyseRoof(x: number, y: number, egid?: string, lang: 'de
     ? Math.max(...ownList.map((f) => f.sbYear || 0)) : 0;
   const outdated = dataYear > 0 && building!.year! > dataYear ? { built: building!.year!, data: dataYear } : null;
   own.forEach((f) => { f.ownBuilding = true; if (outdated) f.stale = true; });
+  // Eigene Flächen: Leistung aus der echten Modulbelegung (Aiko-Modulmass, Randabstände) statt aus der Fläche
+  for (const f of own) {
+    const st = faceStat(f);
+    f.modules = st.modules; f.kwp = st.kwp; f.kwh = st.kwh; f.moduleArea = st.modules * LAYOUT.module.long * LAYOUT.module.short;
+  }
   classifyFaces(faces);
   return { faces, center: lv95ToWgs84(sx, sy), building, outdated };
 }
@@ -311,7 +319,8 @@ export function classifyFaces(faces: RoofFace[]) {
 
 /** Vorauswahl: gut geeignete Flächen des Gebäudes; gibt es keine, dann die mittel geeigneten. Terrassen & Co. bleiben frei. */
 export function defaultSelection(faces: RoofFace[]) {
-  const own = faces.filter((f) => f.ownBuilding && f.kwp > 0 && !f.exclude);
+  // mindestens 4 Module, sonst lohnt sich die Fläche nicht (Gerüst, Leitungen)
+  const own = faces.filter((f) => f.ownBuilding && f.kwp > 0 && !f.exclude && (f.modules ?? 4) >= 4);
   let pick = own.filter((f) => f.klasse >= 3);
   if (!pick.length) pick = own.filter((f) => f.klasse >= 2);
   return new Set(pick.map((f) => f.id));

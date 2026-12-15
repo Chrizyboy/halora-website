@@ -15,7 +15,8 @@ type Rect = [number, number][]; // WGS84-Rechteck für die Karte
 export type Blocked = (x: number, y: number) => boolean;
 
 export const LAYOUT = {
-  module: { long: 1.762, short: 1.134, wp: 480 }, // Standardmodul unserer Offerten 2026 (54 Zellen, 480–485 W; Masse in m)
+  // Richtwert (Chris 15.12.): unsere Aiko-Module, Neostar 3S+54 (AIKO-A485-MCE54Db), 1762 × 1134 × 30 mm, 485 W
+  module: { long: 1.762, short: 1.134, wp: 485, name: 'Aiko Neostar 485 W' },
   tilt: 10, // Grad, Ost-West-Aufständerung auf Flachdächern
   edge: 1.0, // m Abstand zur Attika / Dachkante (Flachdach)
   innerEdge: 0.5, // m Abstand an Stufen zwischen zwei Dachebenen (Flachdach)
@@ -33,7 +34,7 @@ export const LAYOUT = {
   maxCells: 400_000, // Schutz vor sehr grossen Hallen (Raster wird dann gröber)
 };
 
-const KWP_PER_MODULE = LAYOUT.module.wp / 1000;
+export const KWP_PER_MODULE = LAYOUT.module.wp / 1000;
 
 function pointInRing(px: number, py: number, ring: Ring) {
   let inside = false;
@@ -351,4 +352,24 @@ export function summarizeRoof(faces: RoofFace[], selected: Set<string>, opts: La
     masked: !!opts.blocked,
     imageShift: opts.imageShift ?? [0, 0],
   };
+}
+
+// ---------- Werte je Dachfläche (für die Liste und die Vorauswahl) ----------
+
+export interface FaceStat { modules: number; kwp: number; kwh: number }
+
+/** Echte Modulbelegung einer einzelnen Fläche mit dem Aiko-Modulmass (gleiche Regeln wie die Gesamtbelegung). */
+export function faceStat(f: RoofFace, opts: LayoutOpts = {}): FaceStat {
+  const n = f.flat
+    ? layoutFlat([{ rings: f.rings, group: 0 }], f.flaeche, opts).count
+    : layoutPitched(f, opts).count;
+  const kwp = n * KWP_PER_MODULE;
+  return { modules: n, kwp, kwh: kwp * f.specific * (f.flat ? LAYOUT.eastWestFactor : 1) };
+}
+
+/** Werte für alle eigenen Flächen (Nachbarn nur, wenn gewählt). */
+export function faceStats(faces: RoofFace[], selected: Set<string>, opts: LayoutOpts = {}) {
+  const out = new Map<string, FaceStat>();
+  for (const f of faces) if (f.ownBuilding || selected.has(f.id)) out.set(f.id, faceStat(f, opts));
+  return out;
 }

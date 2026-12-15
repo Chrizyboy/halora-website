@@ -274,7 +274,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
           {roof && roofState === 'ok' && (
             <div class="er-sol">
               <div class="hs-map"><RoofMap lang="de" faces={roof.faces} selected={sel} onToggle={(id) => setSel((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; })} modules={sum?.moduleRects ?? []} scan={scan} /></div>
-              <RoofFaces faces={roof.faces} selected={sel} onToggle={(id) => setSel((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; })} />
+              <RoofFaces faces={roof.faces} selected={sel} opts={{ blocked: scan.mask?.blocked }} onToggle={(id) => setSel((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; })} />
               {sol && sum && pt && (
                 <dl class="er-kv">
                   <div><dt>Anlage</dt><dd>{num(sum.kwpLow, 'de', 1)}–{num(sum.kwp, 'de', 1)} kWp · {num(sum.modulesLow, 'de')}–{num(sum.modules, 'de')} Module</dd></div>

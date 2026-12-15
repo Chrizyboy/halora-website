@@ -26,8 +26,8 @@ const L10N = {
     excluded: { terrace: 'Terrasse, frei gelassen', lower: 'tiefere Dachebene/Terrasse, frei gelassen', small: 'Kleinfläche/Attika, frei gelassen', narrow: 'schmaler Streifen (Attika), frei gelassen', canopy: 'Vordach, frei gelassen' },
     useAnyway: 'Antippen = trotzdem belegen',
     scanning: 'Luftbild wird auf Hindernisse geprüft …',
-    scanOk: (m2: string) => `Luftbild ausgewertet: ${m2} m² Hindernisse (Kamine, Dachfenster, Lüftungen, Aufbauten, Schatten) erkannt und ausgespart. Terrassen und tiefere Dachteile bleiben frei. Flachdach: 1 m Abstand zur Attika, 50 cm an Stufen; Schrägdach: 30 cm zu Traufe, First und Ortgang.`,
-    scanNone: 'Luftbild ausgewertet: keine Hindernisse auf den gewählten Flächen erkannt. Terrassen und tiefere Dachteile bleiben frei. Flachdach: 1 m Abstand zur Attika, 50 cm an Stufen; Schrägdach: 30 cm zu Traufe, First und Ortgang.',
+    scanOk: (m2: string) => `Luftbild geprüft: ${m2} m² Hindernisse wie Kamine und Dachfenster sind ausgespart.`,
+    scanNone: 'Luftbild geprüft: keine Hindernisse auf den gewählten Flächen.',
     scanFail: 'Das Luftbild konnte nicht ausgewertet werden. Hindernisse sind deshalb nur pauschal berücksichtigt (20 % Reserve in der unteren Bandbreite).',
   },
   fr: {
@@ -73,17 +73,17 @@ export default function RoofMap({ lang, faces, selected, onToggle, modules = [],
     `<strong>${t.classes[f.klasse]}</strong> · ${fmt(f.flaeche)} m²<br>`
     + `${f.flat ? t.flat : `${t.pitched} · ${orientationLabel(f.ausrichtung, lang)} · ${t.tilt} ${f.neigung}°`}<br>`
     + (f.exclude && !on ? `${t.excluded[f.exclude]}<br><em>${t.useAnyway}</em>`
-      : f.kwp > 0 ? `${t.modules} ${fmt(f.moduleArea)} m² · ${f.kwp.toFixed(1)} kWp<br>${t.yield} ≈ ${fmt(f.kwh)} kWh/a<br><em>${on ? t.deselect : t.select}</em>` : `<em>${t.none}</em>`);
+      : f.kwp > 0 ? `${f.modules != null ? `${f.modules} Module` : `${t.modules} ${fmt(f.moduleArea)} m²`} · ${f.kwp.toFixed(1)} kWp<br>${t.yield} ≈ ${fmt(f.kwh)} kWh/a<br><em>${on ? t.deselect : t.select}</em>` : `<em>${t.none}</em>`);
 
   const style = (f: RoofFace, on: boolean) => (f.ownBuilding && f.exclude && !on
     // Terrasse/Attika: grau, gestrichelt – bewusst frei gelassen
     ? { color: '#ffffff', weight: 1.5, dashArray: '2 5', fillColor: '#6e6e73', fillOpacity: 0.55 }
     : {
-      color: f.ownBuilding ? '#ffffff' : 'rgba(255,255,255,.5)',
+      color: f.ownBuilding ? '#ffffff' : 'rgba(255,255,255,.35)',
       weight: f.ownBuilding ? 1.5 : 1,
       dashArray: f.ownBuilding && !on ? '5 4' : undefined,
       fillColor: KLASSE_COLORS[f.klasse] ?? '#999',
-      fillOpacity: on ? 0.25 : f.ownBuilding ? 0.45 : 0.2,
+      fillOpacity: on ? 0.25 : f.ownBuilding ? 0.45 : 0.06,
     });
   // Modulfeld: dunkel wie Solarmodule, orange umrandet – nur bei ausgewählten Flächen sichtbar
   const moduleStyle = (on: boolean) => ({
@@ -217,7 +217,6 @@ export default function RoofMap({ lang, faces, selected, onToggle, modules = [],
         <div class="rm__map fase" ref={el} role="application" aria-label={t.hint} />
         <span class="rm__chip" aria-hidden="true">{t.chip}</span>
       </div>
-      <p class="rm__hint">{t.hint}</p>
       <ul class="rm__legend" aria-label={t.legend}>
         {[5, 4, 3, 2, 1].map((k) => <li><i style={{ background: KLASSE_COLORS[k] }} />{t.classes[k]}</li>)}
         <li><i class="rm__sel" />{t.modules}</li>

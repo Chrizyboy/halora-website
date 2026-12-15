@@ -904,22 +904,45 @@
 .er-fein{margin:4px 0 0;font-size:13px;color:var(--mut)}
 .er-fein a{color:inherit}
 /* Dachflächen-Liste (Energierechner, Solarrechner) */
-.rf{margin:4px 0 0}
-.rf-h{margin:0 0 10px;font-weight:600;font-size:16px}
-.rf-h span{font-weight:400;color:var(--mut);font-size:13.5px;margin-left:8px}
+/* Dachflächen-Auswahl (15.12. neu): eine Zeile pro Fläche, Richtungspfeil, echte Modulzahl, Schalter */
+.rf{margin:6px 0 0}
+.rf-head{display:flex;justify-content:space-between;align-items:baseline;gap:6px 16px;flex-wrap:wrap;margin:0 0 12px}
+.rf-h{margin:0;font-weight:600;font-size:18px;letter-spacing:-.01em}
+.rf-sum{margin:0;font-size:14.5px;color:var(--mut)}.rf-sum b{color:var(--ink);font-weight:600}
 .rf-l{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.rf-l label{display:grid;grid-template-columns:22px 14px minmax(120px,1.4fr) repeat(4,minmax(70px,1fr));align-items:center;gap:12px;padding:12px 16px;border:1.5px solid var(--line);border-radius:14px;cursor:pointer;background:#fff;transition:border-color .2s,background .2s}
-.rf-l li.on label{border-color:var(--gold);background:#FFFBF0}
-.rf-l input{width:18px;height:18px;accent-color:var(--gold);margin:0}
-.rf-l input:disabled+.rf-k{opacity:.5}
-.rf-k{width:14px;height:14px;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
-.rf-t,.rf-v{display:flex;flex-direction:column;line-height:1.25;min-width:0}
-.rf-t b{font-weight:600;font-size:15px}
-.rf-t small,.rf-v small{color:var(--mut);font-size:12.5px}
-.rf-v{text-align:right}
-.rf-v em{font-style:normal;font-size:14.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.rf-n{margin:8px 0 0;font-size:12.5px;color:var(--mut)}
-@media (max-width:700px){.rf-l label{grid-template-columns:22px 14px 1fr 1fr;row-gap:8px}.rf-v{text-align:left}.rf-l label>.rf-v:nth-of-type(n){grid-column:auto}.rf-l label>.rf-t{grid-column:3/5}.rf-l label>.rf-v:nth-child(4){grid-column:3}.rf-l label>.rf-v:nth-child(5){grid-column:4}.rf-l label>.rf-v:nth-child(6){grid-column:3}.rf-l label>.rf-v:nth-child(7){grid-column:4}}
+.rf-row{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:40px minmax(0,1fr) auto 46px;align-items:center;gap:14px;padding:12px 14px 12px 12px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);cursor:pointer;transition:box-shadow .2s,background .2s}
+.rf-row:hover{box-shadow:inset 0 0 0 1.5px #c9c9ce}
+.rf-row:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.rf-row.on{background:#FFF8E6;box-shadow:inset 0 0 0 1.5px var(--gold)}
+.rf-row:disabled{cursor:default;opacity:.55}
+.rf-dir svg{width:40px;height:40px;display:block}
+.rf-t,.rf-v{display:flex;flex-direction:column;line-height:1.3;min-width:0}
+.rf-t b{font-weight:600;font-size:16px;color:var(--ink)}
+.rf-t small,.rf-v small{color:var(--mut);font-size:13px}
+.rf-v{text-align:right;align-items:flex-end}
+.rf-v b{font-weight:600;font-size:16px;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.rf-v small{white-space:nowrap;font-variant-numeric:tabular-nums}
+.rf-sw{justify-self:end;width:42px;height:26px;border-radius:999px;background:#D9D9DE;position:relative;transition:background .2s}
+.rf-sw i{position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s var(--ease)}
+.rf-row.on .rf-sw{background:var(--gold)}
+.rf-row.on .rf-sw i{transform:translateX(16px)}
+.rf-more{margin-top:10px}
+.rf-more summary{cursor:pointer;font-size:14.5px;font-weight:500;color:var(--ink2);padding:8px 2px;list-style:none}
+.rf-more summary::-webkit-details-marker{display:none}
+.rf-more summary::before{content:'+';display:inline-block;width:18px;font-weight:600;color:var(--gold-d)}
+.rf-more[open] summary::before{content:'−'}
+.rf-more .rf-l{margin-top:6px}
+.rf-n{margin:12px 0 0;font-size:13px;color:var(--mut)}
+@media (min-width:900px){.rf-l{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){
+  .rf-row{grid-template-columns:34px minmax(0,1fr) auto;gap:6px 12px;padding:12px}
+  .rf-dir svg{width:34px;height:34px}
+  .rf-dir{grid-row:1/3;align-self:start}
+  .rf-t{grid-column:2;grid-row:1}
+  .rf-sw{grid-column:3;grid-row:1;align-self:start}
+  .rf-v{grid-column:2/4;grid-row:2;flex-direction:row;align-items:baseline;gap:8px;text-align:left;justify-content:flex-start}
+  .rf-v b{font-size:15px}
+}
 /* Startbild: Adressvorschläge liegen über Bildrand und Faktenleiste (solange die Liste offen ist) */
 .hp:has(.es-list:not([hidden])){z-index:7;overflow:visible}
 .hp-card .es-list{z-index:40;max-height:min(340px,60vh);overflow:auto}

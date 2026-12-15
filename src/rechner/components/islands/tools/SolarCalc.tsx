@@ -292,7 +292,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
                 {analysis.outdated && <p class="tl-msg" role="status">{t.outdated(analysis.outdated.data, analysis.outdated.built)}</p>}
                 {roofRange}
                 <RoofMap lang={L} faces={analysis.faces} selected={selected} onToggle={toggleFace} modules={sum?.moduleRects ?? []} scan={scan} />
-                <RoofFaces faces={analysis.faces} selected={selected} onToggle={toggleFace} />
+                <RoofFaces faces={analysis.faces} selected={selected} onToggle={toggleFace} opts={{ blocked: scan.mask?.blocked }} />
                 {!(sum && sum.kwp > 0) && <p class="tl-err" role="alert">{t.noneSelected}</p>}
               </>
             )}
