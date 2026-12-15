@@ -1,0 +1,30 @@
+---
+// Energierechner: Solaranlage, Wärmepumpe und Ladestation in einem Ablauf. Zuerst wählen, dann nur die passenden Fragen.
+import Base from '../../layouts/Base.astro';
+import Energierechner from '../../rechner/components/islands/tools/Energierechner';
+import '../../rechner/styles/tools.css';
+import '../../rechner/styles/energy-tools.css';
+import '../../rechner/styles/halora.css';
+const { start = [], titel = 'Was bringt Ihnen<br />eigene Energie?' } = Astro.props as { start?: ('solar' | 'wp' | 'lade')[]; titel?: string };
+---
+<Base title="Energierechner: Solaranlage, Wärmepumpe, Ladestation | Halora Energie" description="Ein Rechner für alles: Wählen Sie Solaranlage, Wärmepumpe oder Ladestation und sehen Sie Kosten, Förderung und Ersparnis zusammengerechnet.">
+  <section class="ow wpr hr-calc">
+    <div class="wrap ow-in">
+      <div class="ow-main">
+        <p class="kicker">Energierechner</p>
+        <h1 set:html={titel} />
+        <Energierechner client:load start={start} />
+      </div>
+      <aside class="ow-side">
+        <div class="ow-card">
+          <p class="ow-ct">Ein Rechner für alles</p>
+          <ul>
+            <li><span class="ring"></span><div><b>Sie wählen, was Sie interessiert</b><small>Solaranlage, Wärmepumpe, Ladestation</small></div></li>
+            <li><span class="ring"></span><div><b>Wir fragen nur, was es braucht</b><small>Dach und Gebäude laden wir selbst</small></div></li>
+            <li><span class="ring"></span><div><b>Alles zusammengerechnet</b><small>Kosten, Förderung und Ersparnis</small></div></li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+</Base>

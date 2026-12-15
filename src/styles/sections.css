@@ -872,3 +872,28 @@
 .wpr-ann summary{cursor:pointer;font-size:14px;color:var(--mut)}
 .wpr-ann ul{font-size:14px;color:var(--ink2);padding-left:18px;margin:10px 0 0;display:grid;gap:6px}
 @media (max-width:700px){.wpr-big{grid-template-columns:1fr}.wpr-big>div+div{border-left:0;border-top:1px solid var(--line)}}
+/* Energierechner */
+.er .ow-prog{margin-top:4px}
+.er-alt{margin:4px 0 0;font-size:15px;color:var(--mut)}
+.er-alt a{color:var(--ink);font-weight:500;text-decoration:none;border-bottom:1.5px solid var(--gold);margin-left:4px}
+.er-res{display:grid;gap:16px}
+.er-zus{margin:-6px 0 20px;padding:14px 18px;border-radius:14px;background:#FFF5DC;font-size:15px}
+.er-teil h2{font:500 clamp(22px,2vw,28px)/1.2 var(--f-h);letter-spacing:-.02em;margin:0 0 16px}
+.er-sol{display:grid;gap:18px}
+.er-sol .rm__map{height:clamp(280px,46vh,440px);border-radius:18px}
+.er-sol .rm__legend,.er-sol .rm__note{display:none}
+.er-kv{margin:0;display:grid}
+.er-kv>div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:11px 0;border-bottom:1px solid var(--line)}
+.er-kv>div:last-child{border-bottom:0}
+.er-kv dt{color:var(--mut);font-size:15px}
+.er-kv dd{margin:0;text-align:right;font-size:15.5px;font-variant-numeric:tabular-nums}
+.er-kv b{font-weight:600;font-size:17px}
+.er-in{max-width:360px;margin-bottom:8px}
+.er-ann{margin-top:4px}
+/* Energierechner: Ergebnis über die ganze Breite, Kennzahlen ohne Umbruch */
+.ow.is-res .ow-in{grid-template-columns:1fr}
+.ow.is-res .ow-side{display:none}
+.ow.is-res .ow-main{max-width:1040px}
+.er-sum .wpr-big{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr)}
+.er-sum .wpr-big b{white-space:nowrap}
+@media (max-width:700px){.er-sum .wpr-big{grid-template-columns:1fr}}

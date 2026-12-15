@@ -1,0 +1,246 @@
+// Energierechner: zuerst wählen (Solaranlage, Wärmepumpe, Ladestation), dann nur die Fragen dazu, eine Frage pro Bildschirm.
+// Am Ende ein gemeinsames Ergebnis: Gesamtübersicht oben, darunter je Anlage ein eigener Block. Wärmepumpe und Auto
+// erhöhen den Stromverbrauch, den die Solaranlage teilweise deckt (Eigenverbrauch steigt).
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import { ASSUMPTIONS, type Household } from '../../../lib/energy';
+import { analyseRoof, defaultSelection, type RoofResult } from '../../../lib/roof';
+import { summarizeRoof } from '../../../lib/roofLayout';
+import { chfSpan, paybackText, solarRange, SOLAR } from '../../../lib/solarScenarios';
+import { useRoofScan } from '../../../lib/roofImage';
+import RoofMap from './RoofMap';
+import { AddressSearch, NumField, num, type Hit } from './shared';
+import { ladeGebaeude, wpRechne, ladeRechne, chf, chfR, zahl, STROM, type Gebaeude } from '../../../../lib/kombi';
+
+type Teil = 'solar' | 'wp' | 'lade';
+const TEILE: { k: Teil; t: string; d: string; img: string }[] = [
+  { k: 'solar', t: 'Solaranlage', d: 'Strom vom eigenen Dach', img: 'pv' },
+  { k: 'wp', t: 'Wärmepumpe', d: 'Heizen ohne Öl und Gas', img: 'wp-luft' },
+  { k: 'lade', t: 'Ladestation', d: 'Das Auto zu Hause laden', img: 'pv-laden' },
+];
+interface Frage { k: string; teil?: Teil; f: string; h?: string; o: string[]; multi?: boolean }
+const FRAGEN: Frage[] = [
+  { k: 'personen', f: 'Wie viele Personen leben im Haushalt?', o: ['1 Person', '2 Personen', '3 Personen', '4 Personen', '5 und mehr'] },
+  { k: 'heizung', teil: 'wp', f: 'Wie heizen Sie heute?', o: ['Öl', 'Gas', 'Elektro', 'Holz/Pellets', 'Andere'] },
+  { k: 'verteilung', teil: 'wp', f: 'Wie wird die Wärme verteilt?', h: 'Das beeinflusst, wie effizient die Wärmepumpe arbeitet.', o: ['Radiatoren', 'Bodenheizung', 'Radiatoren und Bodenheizung'] },
+  { k: 'renoviert', teil: 'wp', f: 'Was wurde in den letzten 20 Jahren erneuert?', h: 'Mehrfachauswahl möglich.', multi: true, o: ['Fenster', 'Fassade', 'Dach', 'Kellerdecke', 'Nichts davon'] },
+  { k: 'anzahl', teil: 'lade', f: 'Wie viele Ladestationen brauchen Sie?', o: ['1', '2', '3 bis 5', '6 und mehr'] },
+  { k: 'km', teil: 'lade', f: 'Wie viel fahren Sie pro Jahr und Auto?', o: ['bis 10’000 km', '10’000 bis 20’000 km', 'über 20’000 km'] },
+  { k: 'distanz', teil: 'lade', f: 'Wie weit ist der Parkplatz vom Stromverteiler entfernt?', o: ['unter 10 m', '10 bis 25 m', 'über 25 m', 'Weiss nicht'] },
+  { k: 'speicher', teil: 'solar', f: 'Möchten Sie einen Batteriespeicher?', h: 'Damit nutzen Sie den Sonnenstrom auch am Abend.', o: ['Ja', 'Nein', 'Weiss nicht'] },
+];
+const TEIL_NAME: Record<Teil, string> = { solar: 'Solaranlage', wp: 'Wärmepumpe', lade: 'Ladestation' };
+const GRUND: Record<number, number> = { 1: 2000, 2: 3000, 3: 3800, 4: 4500, 5: 5200 }; // Haushaltsstrom ohne Heizung/Auto
+const YC: [number, number] = [850, 1250];
+
+export default function Energierechner({ start = [] as Teil[] }) {
+  const [teile, setTeile] = useState<Set<Teil>>(new Set(start));
+  const [ant, setAnt] = useState<Record<string, string[]>>({});
+  const [step, setStep] = useState(0);
+  const [fertig, setFertig] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [hit, setHit] = useState<Hit | null>(null);
+  const [roof, setRoof] = useState<RoofResult | null>(null);
+  const [roofState, setRoofState] = useState<'idle' | 'loading' | 'ok' | 'none'>('idle');
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [geb, setGeb] = useState<Gebaeude | null>(null);
+  const [flaecheIn, setFlaecheIn] = useState(0);
+  const [verbrauch, setVerbrauch] = useState(0);
+
+  useEffect(() => { const m = new URLSearchParams(location.search).get('mit'); if (m) setTeile(new Set(m.split(',').filter((x) => ['solar', 'wp', 'lade'].includes(x)) as Teil[])); }, []);
+
+  // Bildschirme: Auswahl, Adresse, dann nur die Fragen der gewählten Anlagen
+  const screens = useMemo(() => ['was', 'adresse', ...FRAGEN.filter((q) => !q.teil || teile.has(q.teil)).map((q) => q.k)], [teile]);
+  const cur = screens[step];
+  const total = screens.length + 1;
+
+  async function waehleAdresse(h: Hit) {
+    setHit(h); setMsg('');
+    if (teile.has('solar')) {
+      setRoofState('loading'); setRoof(null);
+      analyseRoof(h.x, h.y, h.egid, 'de').then((r) => { setRoof(r); setSel(defaultSelection(r.faces)); setRoofState(r.faces.some((f) => f.ownBuilding && f.kwp > 0) ? 'ok' : 'none'); }).catch(() => setRoofState('none'));
+    }
+    ladeGebaeude(h.egid).then((g) => { setGeb(g); if (g?.flaeche) setFlaecheIn(g.flaeche); }).catch(() => setGeb(null));
+  }
+
+  const weiter = () => {
+    if (cur === 'was' && !teile.size) { setMsg('Bitte wählen Sie mindestens eine Anlage.'); return; }
+    if (cur === 'adresse' && !hit) { setMsg('Bitte wählen Sie Ihre Adresse aus der Liste.'); return; }
+    setMsg('');
+    if (step >= screens.length - 1) { setFertig(true); (window as any).haloraZaehlen?.('rechner_start'); return; }
+    setStep(step + 1);
+  };
+  useEffect(() => { document.querySelector('.ow')?.classList.toggle('is-res', fertig); }, [fertig]);
+  useEffect(() => { const top = document.querySelector('.er')?.getBoundingClientRect().top ?? 0; if (top < 0) document.querySelector('.er')?.scrollIntoView({ behavior: 'smooth' }); }, [step, fertig]);
+
+  const setA = (k: string, v: string, multi?: boolean) => {
+    setAnt((a) => { const alt = a[k] || []; let neu = multi ? (alt.includes(v) ? alt.filter((x) => x !== v) : [...alt.filter((x) => (v === 'Nichts davon' ? false : x !== 'Nichts davon')), v]) : [v]; return { ...a, [k]: neu }; });
+    if (!multi) window.setTimeout(() => { setStep((s) => (s < screens.length - 1 ? s + 1 : s)); if (step >= screens.length - 1) setFertig(true); }, 260);
+  };
+  const a1 = (k: string, d = '') => ant[k]?.[0] ?? d;
+
+  // ---------- Rechnen ----------
+  const personen = Math.max(1, parseInt(a1('personen', '3')) || 3);
+  const wp = useMemo(() => teile.has('wp') && flaecheIn > 20
+    ? wpRechne({ heizung: a1('heizung', 'Öl'), verteilung: a1('verteilung', 'Radiatoren'), personen, renoviert: ant.renoviert || [], flaeche: flaecheIn, baujahr: geb?.baujahr || 0 })
+    : null, [teile, flaecheIn, geb, ant]);
+  const mfh = (geb?.wohnungen ?? 1) > 2;
+  const lade = useMemo(() => teile.has('lade') ? ladeRechne({ anzahl: a1('anzahl', '1'), km: a1('km'), distanz: a1('distanz'), mfh }) : null, [teile, ant, mfh]);
+  const grund = verbrauch || GRUND[Math.min(personen, 5)];
+
+  const scan = useRoofScan(teile.has('solar') ? roof?.faces : undefined);
+  const sum = useMemo(() => (roof ? summarizeRoof(roof.faces, sel, { blocked: scan.mask?.blocked, imageShift: scan.mask?.shift }) : null), [roof, sel, scan.mask]);
+  const battery = a1('speicher') === 'Ja' ? 10 : 0;
+  const sol = useMemo(() => {
+    if (!teile.has('solar') || !sum || sum.kwp <= 0) return null;
+    const yc = (y: number) => Math.max(YC[0], Math.min(YC[1], y || ASSUMPTIONS.yieldDefault));
+    const h: Household = { consumption: grund, heating: wp ? 'wp' : 'oel', hasHeatPump: !!wp, heatingDemand: wp ? wp.stromL * ASSUMPTIONS.jaz.luft : undefined, ev: !!lade, evKm: lade ? lade.km * lade.autos : undefined };
+    return solarRange({ kwpLow: sum.kwpLow, kwp: sum.kwp, yieldPerKwp: yc(sum.yieldPerKwp), yieldLow: yc(sum.kwpLow ? sum.kwhLow / sum.kwpLow : sum.yieldPerKwp), household: h, battery, price: SOLAR.price, feedIn: SOLAR.feedIn, existingBuilding: true });
+  }, [teile, sum, grund, wp, lade, battery]);
+
+  // ---------- Bildschirme ----------
+  if (!fertig) {
+    const q = FRAGEN.find((x) => x.k === cur);
+    return (
+      <div class="er">
+        <div class="ow-prog" aria-hidden="true"><i style={{ width: ((step + 1) / total) * 100 + '%' }} /></div>
+        <p class="ow-step">Frage {step + 1} von {total - 1}</p>
+        <div class="ow-form">
+          {cur === 'was' && (
+            <fieldset class="ow-p" key="was">
+              <legend>Was möchten Sie berechnen?</legend>
+              <p class="ow-h">Wählen Sie alles, was Sie interessiert. Wir rechnen es zusammen.</p>
+              <div class="ow-tiles">
+                {TEILE.map((t) => (
+                  <label class="ow-tile"><input type="checkbox" checked={teile.has(t.k)} onChange={() => setTeile((s) => { const n = new Set(s); n.has(t.k) ? n.delete(t.k) : n.add(t.k); return n; })} />
+                    <span><img class="ow-img" src={`/img/stock/${t.img}-420.webp`} alt="" width="420" height="315" loading="lazy" decoding="async" /><b>{t.t}</b></span></label>
+                ))}
+              </div>
+              <p class="er-alt">Klimaanlage oder Dach? <a href="/offerte/">Beratung anfragen</a></p>
+            </fieldset>
+          )}
+          {cur === 'adresse' && (
+            <fieldset class="ow-p" key="adresse">
+              <legend>Wo steht Ihr Haus?</legend>
+              <p class="ow-h">{[teile.has('solar') && 'Ihr Dach', teile.has('wp') && 'Baujahr und Grösse'].filter(Boolean).join(' sowie ') || 'Die Gebäudedaten'} laden wir aus den Daten des Bundes.</p>
+              <AddressSearch lang="de" id="er-addr" label="Adresse" onPick={waehleAdresse} initial={hit?.label} />
+            </fieldset>
+          )}
+          {q && (
+            <fieldset class="ow-p ow-q" key={q.k}>
+              {q.teil && <p class="ow-dt">{TEIL_NAME[q.teil]}</p>}
+              <legend>{q.f}</legend>
+              {q.h && <p class="ow-h">{q.h}</p>}
+              <div class="ow-tiles txt">
+                {q.o.map((o) => (
+                  <label class="ow-tile"><input type={q.multi ? 'checkbox' : 'radio'} name={q.k} checked={(ant[q.k] || []).includes(o)} onChange={() => setA(q.k, o, q.multi)} /><span><b>{o}</b></span></label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+          {msg && <p class="lf-msg err" role="alert">{msg}</p>}
+          <div class="ow-nav">
+            {step > 0 && <button type="button" class="btn btn-line" data-back onClick={() => setStep(step - 1)}>Zurück</button>}
+            <button type="button" class={'btn ' + (q && !q.multi && !ant[q.k] ? 'btn-line' : 'btn-gold')} onClick={weiter}>{step >= screens.length - 1 ? 'Ergebnis anzeigen' : q && !q.multi && !ant[q.k] ? 'Überspringen' : 'Weiter'}</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ---------- Ergebnis ----------
+  const invLow = (sol ? sol.net.low : 0) + (wp ? wp.luft[0] : 0) + (lade ? lade.preis[0] : 0);
+  const invHigh = (sol ? sol.net.high : 0) + (wp ? wp.luft[1] : 0) + (lade ? lade.preis[1] : 0);
+  const sparSol = sol ? sol.year1.mid : 0, sparWp = wp ? wp.spar : 0, sparLade = lade && !mfh ? lade.benzin - lade.kosten : 0;
+  const sparTot = sparSol + sparWp + sparLade;
+  const amort = sparTot > 0 ? ((invLow + invHigh) / 2) / sparTot : null;
+  const zusatz = (wp ? wp.stromL : 0) + (lade && !mfh ? lade.kwh : 0);
+  const pt = sol ? paybackText(sol.payback, 'de') : null;
+  const off = new URLSearchParams();
+  if (teile.has('solar')) off.append('leistung', 'photovoltaik');
+  if (teile.has('wp')) off.append('leistung', 'waermepumpe');
+  if (teile.has('lade')) off.append('leistung', 'ladestation');
+  if (hit) off.set('adresse', hit.label);
+  if (wp) off.set('heizung', a1('heizung', 'Öl'));
+  if (sol) { off.set('kwp', String(Math.round(sol.mid.kwp * 10) / 10)); off.set('ertrag', String(Math.round(sol.mid.prod))); }
+
+  return (
+    <div class="er er-res">
+      <div class="wpr-card er-sum">
+        <p class="wpr-k">{hit?.label} · {[...teile].map((t) => TEIL_NAME[t]).join(', ')}</p>
+        <dl class="wpr-big">
+          <div><dt>Investition{sol ? ' nach Förderung' : ''}</dt><dd><b>{chfR(invLow, invHigh)}</b></dd></div>
+          <div><dt>Ersparnis pro Jahr</dt><dd><b>{sparTot > 0 ? chf(sparTot) : 'keine'}</b></dd></div>
+          <div><dt>Rechnet sich nach</dt><dd><b>{amort && amort < 40 ? `ca. ${zahl(Math.round(amort))}` : 'über 30'}</b> Jahren</dd></div>
+        </dl>
+        {teile.size > 1 && sol && zusatz > 0 && (
+          <p class="er-zus">{wp && lade && !mfh ? 'Wärmepumpe und Elektroauto brauchen' : wp ? 'Die Wärmepumpe braucht' : 'Das Elektroauto braucht'} rund {zahl(Math.round(zusatz / 100) * 100)} kWh Strom pro Jahr. Ein grosser Teil davon kommt direkt vom eigenen Dach: Ihr Eigenverbrauch steigt auf rund {zahl(Math.round(sol.mid.selfShare * 100))} %.</p>
+        )}
+        <div class="wpr-cta"><a class="btn btn-gold" href={`/offerte/?${off}`}>Offerte für alles anfragen</a><button type="button" class="wpr-neu" onClick={() => { setFertig(false); setStep(0); }}>Angaben ändern</button></div>
+      </div>
+
+      {teile.has('solar') && (
+        <section class="wpr-card er-teil">
+          <h2>Solaranlage</h2>
+          {roofState === 'loading' && <p class="hs-msg"><span class="tl-spin" />Ihr Dach wird geladen …</p>}
+          {roofState === 'none' && <p class="hs-msg">Für diese Adresse haben wir keine Dachdaten. Wir rechnen die Solaranlage bei der Beratung.</p>}
+          {roof && roofState === 'ok' && (
+            <div class="er-sol">
+              <div class="hs-map"><RoofMap lang="de" faces={roof.faces} selected={sel} onToggle={(id) => setSel((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; })} modules={sum?.moduleRects ?? []} scan={scan} /></div>
+              {sol && sum && pt && (
+                <dl class="er-kv">
+                  <div><dt>Anlage</dt><dd>{num(sum.kwpLow, 'de', 1)}–{num(sum.kwp, 'de', 1)} kWp · {num(sum.modulesLow, 'de')}–{num(sum.modules, 'de')} Module</dd></div>
+                  <div><dt>Strom pro Jahr</dt><dd>{zahl(Math.round(sol.mid.prod / 100) * 100)} kWh</dd></div>
+                  <div><dt>Kosten</dt><dd>{chfSpan(sol.invest, 'de')}</dd></div>
+                  <div><dt>Förderung Bund</dt><dd>− {chfSpan(sol.subsidy, 'de')}</dd></div>
+                  {battery > 0 && <div><dt>Batteriespeicher</dt><dd>10 kWh, eingerechnet</dd></div>}
+                  <div><dt>Ersparnis im ersten Jahr</dt><dd><b>{chf(sol.year1.mid)}</b></dd></div>
+                  <div><dt>Amortisation</dt><dd>{pt.short} Jahre</dd></div>
+                </dl>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+
+      {teile.has('wp') && (
+        <section class="wpr-card er-teil">
+          <h2>Wärmepumpe</h2>
+          <div class="er-in"><NumField id="er-fl" label={geb?.flaeche ? 'Beheizte Fläche (aus dem Gebäuderegister)' : 'Beheizte Fläche'} value={flaecheIn} onChange={setFlaecheIn} unit="m²" min={30} max={5000} /></div>
+          {wp ? (
+            <dl class="er-kv">
+              <div><dt>Heizleistung</dt><dd>{zahl(wp.kw, wp.kw % 1 ? 1 : 0)} kW</dd></div>
+              <div><dt>Luft/Wasser-Wärmepumpe</dt><dd>{chfR(...wp.luft)}</dd></div>
+              <div><dt>Erdsonden-Wärmepumpe</dt><dd>{chfR(...wp.sonde)}</dd></div>
+              {wp.heute > 0 && <div><dt>Heizkosten heute ({a1('heizung', 'Öl')})</dt><dd>{chf(wp.heute)} pro Jahr</dd></div>}
+              <div><dt>Stromkosten Wärmepumpe</dt><dd>{chf(wp.kostenL)} pro Jahr{sol ? ', mit Sonnenstrom weniger' : ''}</dd></div>
+              {wp.heute > 0 && <div><dt>Ersparnis pro Jahr</dt><dd><b>{wp.spar > 0 ? chf(wp.spar) : 'keine'}</b></dd></div>}
+            </dl>
+          ) : <p class="hs-msg">Bitte geben Sie die beheizte Fläche ein.</p>}
+          <p class="wpr-note">{wp && wp.kw > 20 ? 'Bei grösseren Gebäuden ist die Schätzung grober. ' : ''}Förderbeiträge von Kanton und Gemeinde klären wir für Ihre Adresse.</p>
+        </section>
+      )}
+
+      {lade && (
+        <section class="wpr-card er-teil">
+          <h2>Ladestation</h2>
+          <dl class="er-kv">
+            <div><dt>{lade.n === 1 ? 'Eine Ladestation' : `${a1('anzahl')} Ladestationen`}{mfh ? ' im Mehrfamilienhaus' : ''}</dt><dd>{chfR(...lade.preis)}</dd></div>
+            <div><dt>100 km nachladen</dt><dd>{zahl(Math.floor(lade.stunden100))} h {zahl(Math.round((lade.stunden100 % 1) * 60))} min mit 11 kW</dd></div>
+            {!mfh && <div><dt>Benzin pro Jahr</dt><dd>{chf(lade.benzin)}</dd></div>}
+            {!mfh && <div><dt>Strom pro Jahr</dt><dd>{chf(lade.kosten)}{sol ? ', mit Sonnenstrom weniger' : ''}</dd></div>}
+            {!mfh && <div><dt>Ersparnis pro Jahr</dt><dd><b>{chf(lade.benzin - lade.kosten)}</b></dd></div>}
+          </dl>
+          {mfh && <p class="wpr-note">Mit Lastmanagement, damit der Hausanschluss nicht überlastet wird, und Abrechnung pro Parkplatz.</p>}
+        </section>
+      )}
+
+      <details class="wpr-ann er-ann"><summary>So rechnen wir</summary><ul>
+        <li>Haushaltsstrom {zahl(grund)} kWh pro Jahr für {personen} {personen === 1 ? 'Person' : 'Personen'}. Netzstrom {Math.round(STROM * 100)} Rp./kWh.</li>
+        {sol && <li>Solaranlage über {ASSUMPTIONS.lifetime} Jahre, Dachdaten von sonnendach.ch. Wärmepumpe und Auto erhöhen den Eigenverbrauch; ihr Sonnenstromanteil steckt in der Ersparnis der Solaranlage.</li>}
+        {wp && <li>Wärmepumpe: {zahl(Math.round(wp.waerme / 100) * 100)} kWh Wärme pro Jahr, Jahresarbeitszahl {zahl(wp.jazL, 1)}. Gesamtinvestition mit Luft/Wasser-Wärmepumpe.</li>}
+        {lade && <li>Elektroauto 18 kWh pro 100 km, Benziner 7 l pro 100 km zu CHF 1.80.</li>}
+        <li>Alles Richtwerte inklusive Montage. Verbindlich ist die Offerte nach der Besichtigung.</li>
+      </ul></details>
+    </div>
+  );
+}

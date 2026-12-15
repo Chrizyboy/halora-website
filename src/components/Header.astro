@@ -2,11 +2,6 @@
 import Logo from './Logo.astro';
 import Icon from './Icon.astro';
 import { leistungen, nav } from '../site';
-const rechner = [
-  { href: '/solarrechner/', t: 'Solarrechner', d: 'Ihr Dach, Modul für Modul', img: 'pv' },
-  { href: '/waermepumpenrechner/', t: 'Wärmepumpenrechner', d: 'Kosten und Ersparnis', img: 'wp-luft' },
-  { href: '/ladestationsrechner/', t: 'Ladestationsrechner', d: 'Wallbox zu Hause', img: 'pv-laden' },
-];
 const ddKurz: Record<string, string> = { pv: 'Strom vom eigenen Dach', wp: 'Heizen ohne Öl und Gas', dach: 'Dicht und gut gedämmt', klima: 'Kühlen und heizen' };
 ---
 <header class="hd" data-hd>
@@ -30,13 +25,7 @@ const ddKurz: Record<string, string> = { pv: 'Strom vom eigenen Dach', wp: 'Heiz
       </div>
       {nav.filter((n) => n.href !== '/solarrechner/').map((n) => <a class="hd-link" href={n.href}>{n.label}</a>)}
     </nav>
-    <div class="rw" data-rw>
-      <button type="button" class="hd-calc" aria-expanded="false" aria-controls="rw-panel"><svg class="hd-sun" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="none" stroke="currentColor" stroke-width="5.5"/><circle cx="20" cy="20" r="6.5" fill="#E8A317"/></svg><span>Rechner</span></button>
-      <div class="rw-panel" id="rw-panel">
-        <p class="rw-h">Wählen Sie einen Rechner</p>
-        {rechner.map((r) => <a href={r.href} class="rw-a"><img src={`/img/stock/${r.img}-420.webp`} alt="" width="420" height="315" loading="lazy" decoding="async" /><span><b>{r.t}</b><small>{r.d}</small></span></a>)}
-      </div>
-    </div>
+    <a href="/rechner/" class="hd-calc"><svg class="hd-sun" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="none" stroke="currentColor" stroke-width="5.5"/><circle cx="20" cy="20" r="6.5" fill="#E8A317"/></svg><span>Rechner</span></a>
     <a href="/offerte/" class="btn btn-gold hd-cta">Kostenlose Beratung</a>
     <button class="hd-burger" aria-label="Menü öffnen" aria-expanded="false" aria-controls="mnav" data-burger><span></span><span></span></button>
   </div>
@@ -46,8 +35,7 @@ const ddKurz: Record<string, string> = { pv: 'Strom vom eigenen Dach', wp: 'Heiz
       {leistungen.map((l) => <a href={`/${l.slug}/`} class="mnav-big">{l.name}</a>)}
       <a href="/service/" class="mnav-big">Service und Wartung</a>
       <div class="mnav-small">{nav.filter((n) => n.href !== '/service/' && n.href !== '/solarrechner/').map((n) => <a href={n.href}>{n.label}</a>)}</div>
-      <p class="mnav-h">Rechner</p>
-      <div class="mnav-rc">{rechner.map((r) => <a href={r.href} class="mnav-calc"><svg class="hd-sun" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="none" stroke="currentColor" stroke-width="5.5"/><circle cx="20" cy="20" r="6.5" fill="#E8A317"/></svg><span><b>{r.t}</b><small>{r.d}</small></span></a>)}</div>
+      <a href="/rechner/" class="mnav-calc"><svg class="hd-sun" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="none" stroke="currentColor" stroke-width="5.5"/><circle cx="20" cy="20" r="6.5" fill="#E8A317"/></svg><span><b>Energierechner</b><small>Solaranlage, Wärmepumpe und Ladestation zusammen</small></span></a>
       <a href="/offerte/" class="btn btn-gold mnav-cta">Kostenlose Erstberatung anfragen <Icon name="pfeil" size={20} /></a>
     </div>
   </div>
@@ -64,13 +52,6 @@ const ddKurz: Record<string, string> = { pv: 'Strom vom eigenen Dach', wp: 'Heiz
   dd.addEventListener('mouseleave', () => setDd(false));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { setDd(false); setM(false); } });
   document.addEventListener('click', (e) => { if (!dd.contains(e.target as Node)) setDd(false); });
-  const rc = document.querySelector('[data-rw]') as HTMLElement, rcb = rc.querySelector('button') as HTMLButtonElement;
-  const setRc = (o: boolean) => { rc.classList.toggle('open', o); rcb.setAttribute('aria-expanded', String(o)); };
-  rcb.addEventListener('click', () => setRc(!rc.classList.contains('open')));
-  rc.addEventListener('mouseenter', () => matchMedia('(hover:hover)').matches && setRc(true));
-  rc.addEventListener('mouseleave', () => setRc(false));
-  document.addEventListener('click', (e) => { if (!rc.contains(e.target as Node)) setRc(false); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setRc(false); });
   const b = document.querySelector('[data-burger]') as HTMLButtonElement;
   const setM = (o: boolean) => { hd.classList.toggle('m-open', o); b.setAttribute('aria-expanded', String(o)); b.setAttribute('aria-label', o ? 'Menü schliessen' : 'Menü öffnen'); document.documentElement.style.overflow = o ? 'hidden' : ''; };
   b.addEventListener('click', () => setM(!hd.classList.contains('m-open')));
