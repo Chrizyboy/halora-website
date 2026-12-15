@@ -25,7 +25,7 @@ export async function searchAddress(q: string): Promise<Hit[]> {
   const url = `${API}/SearchServer?type=locations&origins=address&sr=2056&limit=6&searchText=${encodeURIComponent(q)}`;
   const res = await fetch(url).then((r) => r.json());
   return res.results.map((r: any) => {
-    const label = String(r.attrs.label).replace(/<[^>]+>/g, '');
+    const label = String(r.attrs.label).replace(/<[^>]+>/g, '').replace(/\s*#\s*/, ', ').replace(/([^,])\s+(\d{4}\s)/, '$1, $2');
     const detail = String(r.attrs.detail || '').trim().split(/\s+/);
     const zip = label.match(/\b(\d{4})\b/)?.[1];
     return {
@@ -56,7 +56,7 @@ export async function cantonFromZip(zip: string): Promise<{ zip: string; place: 
   const s = await fetch(`${API}/SearchServer?type=locations&origins=zipcode&sr=2056&limit=1&searchText=${zip}`).then((r) => r.json());
   const r = s.results?.[0];
   if (!r) return null;
-  const label = String(r.attrs.label).replace(/<[^>]+>/g, '');
+  const label = String(r.attrs.label).replace(/<[^>]+>/g, '').replace(/\s*#\s*/, ', ').replace(/([^,])\s+(\d{4}\s)/, '$1, $2');
   const x = r.attrs.y, y = r.attrs.x;
   const id = await fetch(`${API}/MapServer/identify?geometryType=esriGeometryPoint&geometry=${x},${y}&imageDisplay=100,100,96`
     + `&mapExtent=${x - 50},${y - 50},${x + 50},${y + 50}&tolerance=0&layers=all:ch.swisstopo.swissboundaries3d-kanton-flaeche.fill&sr=2056&returnGeometry=false`).then((r) => r.json());
