@@ -837,3 +837,9 @@
 .ow-tiles.txt .ow-tile b{font-size:17px;font-weight:500}
 .ow-q .ow-dt{margin:0 0 6px;font-size:14px;font-weight:600;color:var(--gold-d)}
 .ow-p:not([hidden]){animation:fadeUp .35s var(--ease-o) both}
+.ow-tiles.txt{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.ow-tiles.txt .ow-tile span{flex-direction:row;align-items:center;min-height:84px;padding:18px 54px 18px 22px}
+.ow-tiles.txt .ow-tile b{hyphens:manual;overflow-wrap:normal;padding:0}
+.ow-tiles.txt .ow-tile span::after{top:50%;right:20px;transform:translateY(-50%)}
+.lf-g>:last-child:nth-child(odd){grid-column:1/-1}
+.ow-tiles.txt .ow-tile b{flex:1;text-align:left}

@@ -99,7 +99,8 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
           <fieldset class="ow-p" data-k="kontakt" hidden>
             <legend>Wie erreichen wir Sie?</legend>
             <div class="lf-g">
-              <label class="f"><span>Name *</span><input name="name" autocomplete="name" required /></label>
+              <label class="f"><span>Vorname *</span><input name="vorname" autocomplete="given-name" required /></label>
+              <label class="f"><span>Nachname *</span><input name="nachname" autocomplete="family-name" required /></label>
               <label class="f"><span>E-Mail *</span><input name="email" type="email" autocomplete="email" required /></label>
               <label class="f"><span>Telefon</span><input name="telefon" type="tel" autocomplete="tel" /></label>
               <label class="f"><span>Am besten erreichbar</span><select name="erreichbar"><option>Egal</option><option>Vormittags</option><option>Nachmittags</option><option>Per E-Mail</option></select></label>
@@ -226,7 +227,7 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
     e.preventDefault();
     const req = [...(f.querySelector('[data-k=kontakt]') as HTMLElement).querySelectorAll<HTMLInputElement>('[required]')];
     const bad = req.find((r) => !r.checkValidity());
-    if (bad) { msg.textContent = 'Bitte Name, E-Mail und Datenschutz ausfüllen.'; msg.className = 'lf-msg err'; bad.focus(); return; }
+    if (bad) { msg.textContent = 'Bitte Vorname, Nachname und E-Mail ausfüllen.'; msg.className = 'lf-msg err'; bad.focus(); return; }
     const det: string[] = [];
     ps().filter((fs) => fs.classList.contains('ow-q')).forEach((fs) => { const v = [...fs.querySelectorAll<HTMLInputElement>('input:checked')].map((i) => i.value); if (v.length) det.push(`${fs.dataset.for ? (fs.querySelector('.ow-dt')?.textContent ?? '') + ', ' : ''}${fs.querySelector('legend')!.textContent!.trim()}: ${v.join(', ')}`); });
     const dv = (f.querySelector('[data-dach]') as HTMLElement).dataset.v; if (dv) det.unshift(dv);
@@ -234,12 +235,12 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
     files.forEach((fl) => fd.append('fotos', fl));
     send.disabled = true; send.textContent = 'Wird gesendet …';
     try {
-      const r = await fetch('/api/lead/', { method: 'POST', body: fd }); const j = await r.json().catch(() => ({}));
+      const r = await fetch('/api/lead/', { method: 'POST', body: fd }); const j = await r.json().catch(() => null); if (!j) throw new Error('In dieser Vorschau ist das Senden ausgeschaltet. Auf der echten Website kommt die Anfrage an.');
       if (!r.ok || !j.ok) throw new Error(j.error || 'Senden fehlgeschlagen.');
       localStorage.removeItem(KEY);
       (document.querySelector('.ow-main') as HTMLElement).innerHTML = `<div class="lf-ok ow-ok"><svg viewBox="0 0 40 40" width="72" height="72" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="none" stroke="#111" stroke-width="5.5"/><circle cx="20" cy="20" r="6.5" fill="#E8A317"/></svg><h1>Danke, wir sind dran.</h1><p>Ihre Anfrage ist bei uns angekommen. Wir melden uns innert eines Arbeitstags, um einen Termin für die kostenlose Erstberatung zu vereinbaren. Eine Bestätigung ist unterwegs in Ihr Postfach.</p><a class="btn btn-line" href="/">Zur Startseite</a></div>`;
       window.scrollTo({ top: 0 });
-    } catch (err) { msg.textContent = (err as Error).message + ' Sie erreichen uns auch unter info@halora.ch.'; msg.className = 'lf-msg err'; send.disabled = false; send.textContent = 'Anfrage senden'; }
+    } catch (err) { msg.textContent = (err as Error).message + (/Vorschau/.test((err as Error).message) ? '' : ' Sie erreichen uns auch unter info@halora.ch.'); msg.className = 'lf-msg err'; send.disabled = false; send.textContent = 'Anfrage senden'; }
   });
   // Leistung schon gewählt (aus Startseite, Leistungsseite oder Rechner): direkt zur nächsten Frage
   show(q.has('leistung') || q.has('interest') ? 1 : 0);

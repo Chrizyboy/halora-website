@@ -26,8 +26,8 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   try { fd = await request.formData(); } catch { return json({ ok: false, error: 'Ungültige Anfrage.' }, 400); }
   if (String(fd.get('website') || '')) return json({ ok: true, id: 'OK' }); // Honigtopf
   const g = (k: string) => String(fd.get(k) || '').trim().slice(0, 4000);
-  const name = g('name'), mail = g('email');
-  if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return json({ ok: false, error: 'Bitte Name und eine gültige E-Mail-Adresse angeben.' }, 422);
+  const name = g('name') || [g('vorname'), g('nachname')].filter(Boolean).join(' '), mail = g('email');
+  if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return json({ ok: false, error: 'Bitte Vorname, Nachname und eine gültige E-Mail-Adresse angeben.' }, 422);
   if (fd.get('datenschutz') !== 'ja') return json({ ok: false, error: 'Bitte bestätigen Sie die Datenschutzerklärung.' }, 422);
 
   const leistungen = fd.getAll('leistung').map(String).filter(Boolean);
