@@ -920,5 +920,6 @@
 .rf-v em{font-style:normal;font-size:14.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rf-n{margin:8px 0 0;font-size:12.5px;color:var(--mut)}
 @media (max-width:700px){.rf-l label{grid-template-columns:22px 14px 1fr 1fr;row-gap:8px}.rf-v{text-align:left}.rf-l label>.rf-v:nth-of-type(n){grid-column:auto}.rf-l label>.rf-t{grid-column:3/5}.rf-l label>.rf-v:nth-child(4){grid-column:3}.rf-l label>.rf-v:nth-child(5){grid-column:4}.rf-l label>.rf-v:nth-child(6){grid-column:3}.rf-l label>.rf-v:nth-child(7){grid-column:4}}
-/* Startbild: Adressvorschläge öffnen nach oben, damit Bildrand und Faktenleiste sie nicht abschneiden */
-.hp-card .es-list{top:auto;bottom:100%;margin:0 0 8px;z-index:40;max-height:min(320px,50vh);overflow:auto;box-shadow:0 -10px 40px -12px rgba(0,0,0,.25)}
+/* Startbild: Adressvorschläge liegen über Bildrand und Faktenleiste (solange die Liste offen ist) */
+.hp:has(.es-list:not([hidden])){z-index:7;overflow:visible}
+.hp-card .es-list{z-index:40;max-height:min(340px,60vh);overflow:auto}
