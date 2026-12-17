@@ -1,9 +1,8 @@
 import type { APIRoute } from 'astro';
-import { mkdir, writeFile } from 'node:fs/promises';
-import { join, extname } from 'node:path';
-import { randomBytes } from 'node:crypto';
 import { anCrm, crmDaten } from '../../lib/crm';
-import { saveLead, sendMail, internMail, kundenMail, hasMail, UPLOAD_DIR, type Att } from '../../lib/lead';
+import { saveLead, sendMail, internMail, kundenMail, hasMail, saveDatei, type Att } from '../../lib/lead';
+
+import { env, nachher } from '../../lib/db';
 
 export const prerender = false;
 
@@ -15,12 +14,12 @@ const LABEL: Record<string, string> = { photovoltaik: 'Photovoltaik', waermepump
 
 export const POST: APIRoute = async ({ request, clientAddress }) => {
   // einfache Drosselung: max. 5 Anfragen pro 10 Minuten und IP
-  const ip = request.headers.get('x-forwarded-for')?.split(',')[0].trim() || clientAddress || '?';
+  const ip = request.headers.get('cf-connecting-ip') || clientAddress || '?';
   const now = Date.now(); const h = (hits.get(ip) || []).filter((t) => now - t < 600_000);
   if (h.length >= 5) return json({ ok: false, error: 'Zu viele Anfragen. Bitte versuchen Sie es später noch einmal.' }, 429);
   hits.set(ip, [...h, now]);
 
-  if (!hasMail() && process.env.LEAD_ALLOW_OUTBOX !== 'true') return json({ ok: false, error: 'Das Formular ist im Moment nicht verfügbar. Bitte schreiben Sie uns an info@halora.ch.' }, 503);
+  if (!hasMail() && env('LEAD_ALLOW_OUTBOX') !== 'true') return json({ ok: false, error: 'Das Formular ist im Moment nicht verfügbar. Bitte schreiben Sie uns an info@halora.ch.' }, 503);
 
   let fd: FormData;
   try { fd = await request.formData(); } catch { return json({ ok: false, error: 'Ungültige Anfrage.' }, 400); }
@@ -41,22 +40,21 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   const files = fd.getAll('fotos').filter((f): f is File => f instanceof File && f.size > 0).slice(0, MAX_FILES);
   const att: Att[] = []; const names: string[] = []; let total = 0;
   if (files.length) {
-    const dir = join(UPLOAD_DIR(), id); await mkdir(dir, { recursive: true });
     for (const f of files) {
       if (f.size > MAX_FILE || !OK_TYPES.test(f.type)) continue;
       const buf = Buffer.from(await f.arrayBuffer());
-      await writeFile(join(dir, randomBytes(6).toString('hex') + (extname(f.name).toLowerCase().slice(0, 6) || '')), buf);
+      await saveDatei(id, f.name, f.type, buf).catch((e) => console.error('[lead] Datei speichern', id, e));
       names.push(f.name);
       if (total + buf.length <= MAX_ATT) { att.push({ name: f.name, type: f.type, data: buf }); total += buf.length; }
     }
   }
   await anCrm(crmDaten(id, d, names));
   try {
-    await sendMail({ to: process.env.LEAD_TO || 'info@halora.ch', subject: `Anfrage ${id}: ${d.Leistung || 'Kontakt'}, ${name}${d.Ort ? ', ' + d.Ort : ''}`, html: internMail(id, d, names.length > att.length ? names.map((n, i) => (i < att.length ? n : n + ' (nicht angehängt, auf dem Server)')) : names), replyTo: mail, att });
+    await sendMail({ to: env('LEAD_TO', 'info@halora.ch'), subject: `Anfrage ${id}: ${d.Leistung || 'Kontakt'}, ${name}${d.Ort ? ', ' + d.Ort : ''}`, html: internMail(id, d, names.length > att.length ? names.map((n, i) => (i < att.length ? n : n + ' (nicht angehängt, im Dashboard)')) : names), replyTo: mail, att });
   } catch (e) {
     console.error('[lead] internes Mail fehlgeschlagen', id, e);
     return json({ ok: false, error: 'Ihre Anfrage ist gespeichert, aber das Mail konnte nicht gesendet werden. Bitte schreiben Sie uns zusätzlich an info@halora.ch.' }, 502);
   }
-  sendMail({ to: mail, subject: 'Ihre Anfrage bei Halora Energie', html: kundenMail(name, d.Leistung) }).catch((e) => console.error('[lead] Bestätigung fehlgeschlagen', id, e));
+  nachher(sendMail({ to: mail, subject: 'Ihre Anfrage bei Halora Energie', html: kundenMail(name, d.Leistung) }).catch((e) => console.error('[lead] Bestätigung fehlgeschlagen', id, e)));
   return json({ ok: true, id });
 };

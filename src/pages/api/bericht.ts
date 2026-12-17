@@ -3,6 +3,8 @@ import type { APIRoute } from 'astro';
 import { anCrm, crmDaten } from '../../lib/crm';
 import { esc, hasMail, saveLead, sendMail, wrapMail } from '../../lib/lead';
 
+import { env, nachher } from '../../lib/db';
+
 export const prerender = false;
 
 const hits = new Map<string, number[]>();
@@ -10,11 +12,11 @@ const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { sta
 const str = (v: unknown, n = 300) => String(v ?? '').slice(0, n);
 
 export const POST: APIRoute = async ({ request, clientAddress }) => {
-  const ip = request.headers.get('x-forwarded-for')?.split(',')[0].trim() || clientAddress || '?';
+  const ip = request.headers.get('cf-connecting-ip') || clientAddress || '?';
   const now = Date.now(); const h = (hits.get(ip) || []).filter((t) => now - t < 600_000);
   if (h.length >= 5) return json({ ok: false, error: 'Zu viele Anfragen. Bitte versuchen Sie es später noch einmal.' }, 429);
   hits.set(ip, [...h, now]);
-  if (!hasMail() && process.env.LEAD_ALLOW_OUTBOX !== 'true') return json({ ok: false, error: 'Der Versand ist im Moment nicht verfügbar. Bitte speichern Sie den Bericht als PDF.' }, 503);
+  if (!hasMail() && env('LEAD_ALLOW_OUTBOX') !== 'true') return json({ ok: false, error: 'Der Versand ist im Moment nicht verfügbar. Bitte speichern Sie den Bericht als PDF.' }, 503);
 
   const b = await request.json().catch(() => null) as any;
   if (!b) return json({ ok: false, error: 'Ungültige Anfrage.' }, 400);
@@ -51,7 +53,7 @@ ${b.followup ? '<p style="margin:20px 0 0">Sie wünschen eine persönliche Einsc
     console.error('[bericht] Mail fehlgeschlagen', id, e);
     return json({ ok: false, error: 'Das Mail konnte nicht gesendet werden. Bitte speichern Sie den Bericht als PDF.' }, 502);
   }
-  sendMail({ to: process.env.LEAD_TO || 'info@halora.ch', subject: `Solarrechner ${id}: Bericht an ${mail}${b.followup ? ', möchte Kontakt' : ''}`, html: wrapMail(`<p style="margin:0 0 6px;color:#A87400;font-weight:600">Solarrechner-Bericht ${esc(id)}</p><p>${esc(mail)}${b.followup ? ' <b>wünscht eine persönliche Einschätzung.</b>' : ' hat nur den Bericht angefordert.'}</p>${tabelle}`), replyTo: mail })
-    .catch((e) => console.error('[bericht] internes Mail fehlgeschlagen', id, e));
+  nachher(sendMail({ to: env('LEAD_TO', 'info@halora.ch'), subject: `Solarrechner ${id}: Bericht an ${mail}${b.followup ? ', möchte Kontakt' : ''}`, html: wrapMail(`<p style="margin:0 0 6px;color:#A87400;font-weight:600">Solarrechner-Bericht ${esc(id)}</p><p>${esc(mail)}${b.followup ? ' <b>wünscht eine persönliche Einschätzung.</b>' : ' hat nur den Bericht angefordert.'}</p>${tabelle}`), replyTo: mail })
+    .catch((e) => console.error('[bericht] internes Mail fehlgeschlagen', id, e)));
   return json({ ok: true, id });
 };

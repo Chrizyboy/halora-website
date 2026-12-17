@@ -1,11 +1,9 @@
 // Zugang zum internen Dashboard: ein gemeinsames Passwort (DASH_PASS), signiertes Cookie für 12 Stunden.
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { readdir, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
-import { LEAD_DIR } from './lead';
+import { db, env } from './db';
 
-export const PASS = () => process.env.DASH_PASS || '';
-const KEY = () => 'dash|' + PASS() + '|' + (process.env.LEAD_SECRET || '');
+export const PASS = () => env('DASH_PASS');
+const KEY = () => 'dash|' + PASS() + '|' + env('LEAD_SECRET');
 const sig = (s: string) => createHmac('sha256', KEY()).update(s).digest('hex');
 export const COOKIE = 'ha_intern';
 const DAUER = 12 * 3600e3;
@@ -32,11 +30,16 @@ export function fehlversuch(ip: string) { versuche.set(ip, [...(versuche.get(ip)
 
 export type Anfrage = { id: string; zeit: string; Name?: string; Ort?: string; PLZ?: string; Leistung?: string; Quelle?: string };
 export async function anfragen(seit: number): Promise<Anfrage[]> {
-  let files: string[] = [];
-  try { files = (await readdir(LEAD_DIR())).filter((f) => f.endsWith('.json')); } catch { return []; }
-  const out: Anfrage[] = [];
-  for (const f of files) {
-    try { const d = JSON.parse(await readFile(join(LEAD_DIR(), f), 'utf8')); if (Date.parse(d.zeit) >= seit) out.push(d); } catch {}
-  }
-  return out.sort((a, b) => b.zeit.localeCompare(a.zeit));
+  try {
+    const { results } = await (await db()).prepare('SELECT daten FROM anfragen WHERE zeit >= ? ORDER BY zeit DESC').bind(new Date(seit).toISOString()).all();
+    return ((results || []) as { daten: string }[]).map((r) => JSON.parse(r.daten));
+  } catch (e) { console.error('[intern] Anfragen lesen', e); return []; }
+}
+
+export async function dateienVon(ids: string[]) {
+  if (!ids.length) return new Map<string, { id: string; name: string }[]>();
+  const { results } = await (await db()).prepare(`SELECT DISTINCT id, anfrage, name FROM dateien WHERE anfrage IN (${ids.map(() => '?').join(',')})`).bind(...ids).all();
+  const m = new Map<string, { id: string; name: string }[]>();
+  for (const r of (results || []) as { id: string; anfrage: string; name: string }[]) m.set(r.anfrage, [...(m.get(r.anfrage) || []), { id: r.id, name: r.name }]);
+  return m;
 }

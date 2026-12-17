@@ -1,19 +1,16 @@
 // Anfragen direkt ins CRM übertragen (zusätzlich zum Mail an info@).
 // CRM_WEBHOOK_URL  = Eingangs-Adresse des CRM (z. B. Supabase-Funktion …/functions/v1/website-eingang)
 // CRM_WEBHOOK_TOKEN = gemeinsamer Schlüssel, geht als «Authorization: Bearer …» mit.
-// Ohne CRM_WEBHOOK_URL passiert nichts. Fehlgeschlagene Übertragungen landen in LEAD_DIR/crm-offen/
+// Ohne CRM_WEBHOOK_URL passiert nichts. Fehlgeschlagene Übertragungen landen in der Tabelle crm_offen
 // und werden beim nächsten Eingang erneut versucht.
-import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
-import { LEAD_DIR } from './lead';
+import { db, env } from './db';
 
-const url = () => process.env.CRM_WEBHOOK_URL || '';
-const offen = () => join(LEAD_DIR(), 'crm-offen');
+const url = () => env('CRM_WEBHOOK_URL');
 
 async function senden(daten: Record<string, any>) {
   const r = await fetch(url(), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...(process.env.CRM_WEBHOOK_TOKEN ? { Authorization: 'Bearer ' + process.env.CRM_WEBHOOK_TOKEN } : {}) },
+    headers: { 'Content-Type': 'application/json', ...(env('CRM_WEBHOOK_TOKEN') ? { Authorization: 'Bearer ' + env('CRM_WEBHOOK_TOKEN') } : {}) },
     body: JSON.stringify(daten),
     signal: AbortSignal.timeout(10_000),
   });
@@ -36,19 +33,20 @@ export async function anCrm(daten: ReturnType<typeof crmDaten>) {
   try { await senden(daten); }
   catch (e) {
     console.error('[crm] Übertragung fehlgeschlagen, wird später wiederholt', daten.nummer, e);
-    await mkdir(offen(), { recursive: true });
-    await writeFile(join(offen(), daten.nummer + '.json'), JSON.stringify(daten));
+    await (await db()).prepare('INSERT OR REPLACE INTO crm_offen (nummer, daten) VALUES (?, ?)').bind(daten.nummer, JSON.stringify(daten)).run();
+    return;
   }
-  nachholen().catch(() => {});
+  await nachholen().catch(() => {});
 }
 
 let laeuft = false;
 export async function nachholen() {
   if (!url() || laeuft) return; laeuft = true;
   try {
-    const fs = (await readdir(offen()).catch(() => [] as string[])).filter((f) => f.endsWith('.json'));
-    for (const f of fs) {
-      try { await senden(JSON.parse(await readFile(join(offen(), f), 'utf8'))); await unlink(join(offen(), f)); }
+    const d = await db();
+    const { results } = await d.prepare('SELECT nummer, daten FROM crm_offen LIMIT 20').all();
+    for (const r of (results || []) as { nummer: string; daten: string }[]) {
+      try { await senden(JSON.parse(r.daten)); await d.prepare('DELETE FROM crm_offen WHERE nummer = ?').bind(r.nummer).run(); }
       catch { break; }
     }
   } finally { laeuft = false; }

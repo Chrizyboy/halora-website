@@ -6,14 +6,14 @@ import '@fontsource-variable/inter';
 import '../../styles/global.css';
 import Logo from '../../components/Logo.astro';
 import { lesen, tagVon, type Hit } from '../../lib/stats';
-import { COOKIE, PASS, gueltig, ausstellen, passtPasswort, gebremst, fehlversuch, anfragen } from '../../lib/intern';
+import { COOKIE, PASS, gueltig, ausstellen, passtPasswort, gebremst, fehlversuch, anfragen, dateienVon } from '../../lib/intern';
 
 export const prerender = false;
 
 Astro.response.headers.set('Cache-Control', 'no-store');
 Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
 
-const ip = (process.env.TRUST_PROXY === 'true' ? Astro.request.headers.get('x-forwarded-for')?.split(',')[0].trim() : '') || Astro.clientAddress || '';
+const ip = Astro.request.headers.get('cf-connecting-ip') || Astro.clientAddress || '';
 const https = Astro.url.protocol === 'https:' || Astro.request.headers.get('x-forwarded-proto') === 'https';
 let fehler = '';
 
@@ -87,7 +87,8 @@ if (drin) {
   const live = new Set(alle.filter((h) => Date.now() - h.t < 5 * 60e3).map((h) => h.v)).size;
   const delta = (a: number, b: number) => (b ? Math.round(((a - b) / b) * 100) : null);
 
-  d = { k, kv, leads, leadsV, proTag, quellen, geraete, seiten, live, delta, max: Math.max(1, ...proTag.map((x) => x.bes)) };
+  const fotos = await dateienVon(leads.slice(0, 15).map((l) => l.id)).catch(() => new Map());
+  d = { k, kv, leads, leadsV, fotos, proTag, quellen, geraete, seiten, live, delta, max: Math.max(1, ...proTag.map((x) => x.bes)) };
 }
 const kurzTag = (s: string) => new Date(s + 'T12:00:00').toLocaleDateString('de-CH', { day: 'numeric', month: 'numeric' });
 const langTag = (s: string) => new Date(s + 'T12:00:00').toLocaleDateString('de-CH', { weekday: 'short', day: 'numeric', month: 'long' });
@@ -129,9 +130,9 @@ const vgl = t === 1 ? 'gestern' : `den ${t} Tagen davor`;
         <summary>Export</summary>
         <div class="ix-exp-m">
           <p>Excel-Datei (CSV), Zeitraum: {BEREICHE.find((b) => b.t === t)!.l}</p>
-          <a href={`/intern/export?art=anfragen&t=${t}`} download>Anfragen<small>Alle Angaben der Kundinnen und Kunden</small></a>
-          <a href={`/intern/export?art=tage&t=${t}`} download>Besucher pro Tag<small>Besucher, Aufrufe, Rechner, Anfragen</small></a>
-          <a href={`/intern/export?art=aufrufe&t=${t}`} download>Alle Aufrufe<small>Jeder Seitenaufruf einzeln</small></a>
+          <a href={`/intern/export/?art=anfragen&t=${t}`} download>Anfragen<small>Alle Angaben der Kundinnen und Kunden</small></a>
+          <a href={`/intern/export/?art=tage&t=${t}`} download>Besucher pro Tag<small>Besucher, Aufrufe, Rechner, Anfragen</small></a>
+          <a href={`/intern/export/?art=aufrufe&t=${t}`} download>Alle Aufrufe<small>Jeder Seitenaufruf einzeln</small></a>
         </div>
       </details>
       <a class="ix-out" href="/intern/?abmelden">Abmelden</a>
@@ -217,8 +218,8 @@ const vgl = t === 1 ? 'gestern' : `den ${t} Tagen davor`;
       <div class="ix-bh"><h2>Neueste Anfragen</h2><span>{d.leads.length} im Zeitraum</span></div>
       {d.leads.length ? (
         <div class="ix-scroll"><table class="ix-t ix-leads">
-          <thead><tr><th>Eingang</th><th>Nummer</th><th>Name</th><th>Ort</th><th>Interesse</th><th>Gesendet von</th></tr></thead>
-          <tbody>{d.leads.slice(0, 15).map((l: any) => <tr><td>{zeit(l.zeit)}</td><td>{l.id}</td><td>{l.Name}</td><td>{[l.PLZ, l.Ort].filter(Boolean).join(' ') || l.Adresse}</td><td>{l.Leistung || 'Kontakt'}</td><td>{pfad(l.Quelle)}</td></tr>)}</tbody>
+          <thead><tr><th>Eingang</th><th>Nummer</th><th>Name</th><th>Ort</th><th>Interesse</th><th>Gesendet von</th><th>Fotos</th></tr></thead>
+          <tbody>{d.leads.slice(0, 15).map((l: any) => <tr><td>{zeit(l.zeit)}</td><td>{l.id}</td><td>{l.Name}</td><td>{[l.PLZ, l.Ort].filter(Boolean).join(' ') || l.Adresse}</td><td>{l.Leistung || 'Kontakt'}</td><td>{pfad(l.Quelle)}</td><td>{(d.fotos.get(l.id) || []).map((f: any, i: number) => <a href={`/intern/datei/?id=${f.id}`} title={f.name} target="_blank" rel="noopener">{i ? ' · ' : ''}{i + 1}</a>)}</td></tr>)}</tbody>
         </table></div>
       ) : <p class="ix-empty">Im gewählten Zeitraum sind keine Anfragen eingegangen.</p>}
     </section>

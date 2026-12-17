@@ -2,13 +2,9 @@
 // Gespeichert wird pro Aufruf: Zeit, Seite, Herkunft (nur Domain), Gerät, Kampagne (utm_source)
 // und eine tägliche Besucher-Kennung = Hash(Tagesschlüssel + IP + Browser). IP und Browser selbst
 // werden NIE gespeichert; der Tagesschlüssel wechselt jeden Tag, Besucher sind über Tage nicht verfolgbar.
-// Dateien: STATS_DIR/JJJJ-MM-TT.jsonl (eine Zeile pro Ereignis). Aufbewahrung: STATS_DAYS (Standard 400 Tage).
-import { appendFile, mkdir, readFile, readdir, unlink } from 'node:fs/promises';
-import { join } from 'node:path';
+// Gespeichert in der Tabelle «aufrufe» der Cloudflare-Datenbank. Aufbewahrung: STATS_DAYS (Standard 400 Tage).
 import { createHash, createHmac } from 'node:crypto';
-
-const env = (k: string, d = '') => process.env[k] ?? d;
-export const STATS_DIR = () => env('STATS_DIR', './data/stats');
+import { db, env } from './db';
 const SECRET = () => env('STATS_SECRET') || env('LEAD_SECRET') || env('DASH_PASS') || 'halora-stats';
 
 export type Hit = { t: number; e: string; p: string; r?: string; d?: string; v: string; s?: string };
@@ -31,28 +27,21 @@ export async function track(o: { e: string; p: string; ref: string; w: number; s
   const hit: Hit = { t: Date.now(), e: o.e, p, v, d: geraet(o.ua, o.w) };
   if (r) hit.r = r.slice(0, 80);
   if (o.src) hit.s = o.src.replace(/[^\w.-]/g, '').slice(0, 40);
-  await mkdir(STATS_DIR(), { recursive: true });
-  await appendFile(join(STATS_DIR(), day() + '.jsonl'), JSON.stringify(hit) + '\n');
+  await (await db()).prepare('INSERT INTO aufrufe (t, tag, e, p, r, d, v, s) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(hit.t, day(hit.t), hit.e, hit.p, hit.r ?? null, hit.d ?? null, hit.v, hit.s ?? null).run();
   return true;
 }
 
 let lastClean = 0;
 export async function lesen(tage: number): Promise<Hit[]> {
-  const dir = STATS_DIR(); let files: string[] = [];
-  try { files = (await readdir(dir)).filter((f) => /^\d{4}-\d\d-\d\d\.jsonl$/.test(f)).sort(); } catch { return []; }
-  const von = day(Date.now() - (tage - 1) * 864e5);
-  // alte Dateien löschen (einmal pro Tag)
+  const d = await db();
+  // alte Einträge löschen (höchstens einmal pro Tag und Instanz)
   if (Date.now() - lastClean > 864e5) {
-    lastClean = Date.now(); const keep = day(Date.now() - (+env('STATS_DAYS', '400')) * 864e5);
-    for (const f of files) if (f.slice(0, 10) < keep) await unlink(join(dir, f)).catch(() => {});
+    lastClean = Date.now();
+    await d.prepare('DELETE FROM aufrufe WHERE tag < ?').bind(day(Date.now() - (+env('STATS_DAYS', '400')) * 864e5)).run().catch(() => {});
   }
-  const out: Hit[] = [];
-  for (const f of files) {
-    if (f.slice(0, 10) < von) continue;
-    const txt = await readFile(join(dir, f), 'utf8').catch(() => '');
-    for (const l of txt.split('\n')) { if (!l) continue; try { out.push(JSON.parse(l)); } catch {} }
-  }
-  return out;
+  const { results } = await d.prepare('SELECT t, e, p, r, d, v, s FROM aufrufe WHERE tag >= ? ORDER BY t').bind(day(Date.now() - (tage - 1) * 864e5)).all();
+  return ((results || []) as any[]).map((x) => { const h: Hit = { t: x.t, e: x.e, p: x.p, v: x.v }; if (x.r) h.r = x.r; if (x.d) h.d = x.d; if (x.s) h.s = x.s; return h; });
 }
 
 export const tagVon = day;

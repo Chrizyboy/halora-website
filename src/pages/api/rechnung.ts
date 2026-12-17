@@ -4,16 +4,17 @@ import type { APIRoute } from 'astro';
 import { anCrm, crmDaten } from '../../lib/crm';
 import { esc, hasMail, saveLead, sendMail, wrapMail } from '../../lib/lead';
 
+import { db, env, nachher } from '../../lib/db';
+
 export const prerender = false;
 
 const hits = new Map<string, number[]>();
-const schon = new Map<string, number>(); // gleiche Adresse + Rechner innert 6 h nur einmal
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } });
 const str = (v: unknown, n = 300) => String(v ?? '').replace(/[\r\n]+/g, ' ').slice(0, n);
 const RECHNER: Record<string, string> = { energierechner: '/rechner/', solarrechner: '/solarrechner/', startseite: '/' };
 
 export const POST: APIRoute = async ({ request, clientAddress }) => {
-  const ip = request.headers.get('x-forwarded-for')?.split(',')[0].trim() || clientAddress || '?';
+  const ip = request.headers.get('cf-connecting-ip') || clientAddress || '?';
   const now = Date.now(); const h = (hits.get(ip) || []).filter((t) => now - t < 600_000);
   if (h.length >= 10) return json({ ok: false }, 429);
   hits.set(ip, [...h, now]);
@@ -22,10 +23,10 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   const tool = RECHNER[b.tool] ? String(b.tool) : 'energierechner';
   const adresse = str(b.adresse, 160).trim();
   if (adresse.length < 5) return json({ ok: false }, 422);
-  const key = tool + '|' + adresse.toLowerCase();
-  if (now - (schon.get(key) || 0) < 6 * 3600_000) return json({ ok: true, doppelt: true });
-  schon.set(key, now);
-  if (schon.size > 5000) for (const [k, t] of schon) if (now - t > 6 * 3600_000) schon.delete(k);
+  // gleiche Adresse + Rechner innert 6 h nur einmal
+  const doppelt = await (await db()).prepare("SELECT 1 FROM anfragen WHERE zeit >= ? AND json_extract(daten, '$.Art') = 'Berechnung' AND json_extract(daten, '$.Quelle') = ? AND lower(json_extract(daten, '$.Adresse')) = ? LIMIT 1")
+    .bind(new Date(now - 6 * 3600_000).toISOString(), RECHNER[tool], adresse.toLowerCase()).first().catch(() => null);
+  if (doppelt) return json({ ok: true, doppelt: true });
 
   const items: [string, string][] = (Array.isArray(b.items) ? b.items : []).slice(0, 30).map((x: any) => [str(x?.[0], 80), str(x?.[1], 160)]);
   const leistungen = (Array.isArray(b.leistungen) ? b.leistungen : []).slice(0, 5).map((x: any) => str(x, 40)).join(', ');
@@ -35,14 +36,16 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     Details: items.map(([l, v]) => `${l}: ${v}`).join('\n'), Quelle: RECHNER[tool], EGID: str(b.egid, 20),
   };
   const id = await saveLead(d);
+  // Berechnungen ohne Kontaktangaben nach einem Jahr löschen (siehe Datenschutz Ziffer 4)
+  nachher((await db()).prepare("DELETE FROM anfragen WHERE zeit < ? AND json_extract(daten, '$.Art') = 'Berechnung'").bind(new Date(now - 365 * 864e5).toISOString()).run());
   await anCrm(crmDaten(id, d));
   if (hasMail()) {
     const tabelle = items.map(([l, v]) => `<tr><td style="padding:6px 12px 6px 0;color:#666;border-bottom:1px solid #eee">${esc(l)}</td><td style="padding:6px 0;border-bottom:1px solid #eee;text-align:right;font-weight:600">${esc(v)}</td></tr>`).join('');
-    sendMail({
-      to: process.env.LEAD_TO || 'info@halora.ch',
+    nachher(sendMail({
+      to: env('LEAD_TO', 'info@halora.ch'),
       subject: `Neue Berechnung ${id}: ${adresse} (${leistungen})`,
       html: wrapMail(`<p style="margin:0 0 6px;color:#A87400;font-weight:600">Berechnung ${esc(id)} · ${esc(leistungen)}</p><p style="margin:0 0 14px">${esc(adresse)}<br><span style="color:#666">Ohne Kontaktangaben.</span></p><table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;font-size:14px;border-collapse:collapse">${tabelle}</table>`),
-    }).catch((e) => console.error('[rechnung] Mail fehlgeschlagen', id, e));
+    }).catch((e) => console.error('[rechnung] Mail fehlgeschlagen', id, e)));
   }
   return json({ ok: true, id });
 };

@@ -1,0 +1,10 @@
+# Nur für lokale Tests (npx astro dev / preview). Auf Cloudflare werden diese Werte im Dashboard gesetzt:
+# Workers > halora-website > Settings > Variables and Secrets (Typ «Secret»).
+MS_TENANT_ID=
+MS_CLIENT_ID=
+MS_CLIENT_SECRET=
+MS_SENDER=info@halora.ch
+LEAD_SECRET=mindestens-32-zufaellige-zeichen
+DASH_PASS=
+CRM_WEBHOOK_URL=
+CRM_WEBHOOK_TOKEN=

@@ -1,13 +1,9 @@
 // Anfragen speichern und per Microsoft 365 (Graph) an info@halora.ch senden.
 // Umgebungsvariablen (Server .env): MS_TENANT_ID, MS_CLIENT_ID, MS_CLIENT_SECRET, MS_SENDER (Absender-Postfach),
-// LEAD_TO (Empfänger, Standard info@halora.ch), LEAD_DIR, UPLOAD_DIR, LEAD_ALLOW_OUTBOX=true (nur Test: Mails als .eml ablegen).
-import { mkdir, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+// LEAD_TO (Empfänger, Standard info@halora.ch), LEAD_ALLOW_OUTBOX=true (nur Test: Mails nur ins Log schreiben).
+// Anfragen und Fotos liegen in der Cloudflare-Datenbank (lib/db.ts).
 import { randomBytes } from 'node:crypto';
-
-const env = (k: string, d = '') => process.env[k] ?? d;
-export const LEAD_DIR = () => env('LEAD_DIR', './data/leads');
-export const UPLOAD_DIR = () => env('UPLOAD_DIR', './data/uploads');
+import { db, env } from './db';
 
 export type Att = { name: string; type: string; data: Buffer };
 
@@ -32,8 +28,7 @@ async function token() {
 export async function sendMail(o: { to: string; subject: string; html: string; replyTo?: string; att?: Att[] }) {
   if (!hasMail()) {
     if (env('LEAD_ALLOW_OUTBOX') !== 'true') throw new Error('Kein Mailversand konfiguriert');
-    const dir = join(LEAD_DIR(), 'outbox'); await mkdir(dir, { recursive: true });
-    await writeFile(join(dir, `${Date.now()}-${randomBytes(3).toString('hex')}.html`), `<!-- An: ${o.to} | Betreff: ${o.subject} -->\n${o.html}`);
+    console.log('[outbox] An:', o.to, '| Betreff:', o.subject, '| Anhänge:', (o.att || []).length);
     return;
   }
   const msg = {
@@ -82,7 +77,26 @@ export function kundenMail(name: string, leistung: string) {
 export async function saveLead(d: Record<string, any>) {
   const day = new Date().toISOString().slice(0, 10).replace(/-/g, '');
   const id = `HA-${day}-${randomBytes(3).toString('hex').toUpperCase()}`;
-  await mkdir(LEAD_DIR(), { recursive: true });
-  await writeFile(join(LEAD_DIR(), id + '.json'), JSON.stringify({ id, zeit: new Date().toISOString(), ...d }, null, 2));
+  const zeit = new Date().toISOString();
+  await (await db()).prepare('INSERT INTO anfragen (id, zeit, daten) VALUES (?, ?, ?)').bind(id, zeit, JSON.stringify({ id, zeit, ...d })).run();
   return id;
+}
+
+// Fotos/PDF zur Anfrage in der Datenbank ablegen (in Teilen à 1 MB, D1 erlaubt max. 2 MB pro Wert).
+const TEIL = 1024 * 1024;
+export async function saveDatei(anfrage: string, name: string, typ: string, data: Uint8Array) {
+  const d = await db(); const id = randomBytes(6).toString('hex'); const st = [];
+  for (let i = 0, n = 0; i < data.length; i += TEIL, n++) st.push(d.prepare('INSERT INTO dateien (id, anfrage, name, typ, teil, daten) VALUES (?, ?, ?, ?, ?, ?)').bind(id, anfrage, name.slice(0, 120), typ, n, data.subarray(i, i + TEIL)));
+  await d.batch(st);
+  return id;
+}
+
+export async function ladeDatei(id: string) {
+  const r = await (await db()).prepare('SELECT name, typ, daten FROM dateien WHERE id = ? ORDER BY teil').bind(id).all();
+  const rows = (r.results || []) as { name: string; typ: string; daten: ArrayBuffer | number[] }[];
+  if (!rows.length) return null;
+  const teile = rows.map((x) => (x.daten instanceof ArrayBuffer ? new Uint8Array(x.daten) : Uint8Array.from(x.daten as number[])));
+  const out = new Uint8Array(teile.reduce((a, t) => a + t.length, 0)); let o = 0;
+  for (const t of teile) { out.set(t, o); o += t.length; }
+  return { name: rows[0].name, typ: rows[0].typ, data: out };
 }
