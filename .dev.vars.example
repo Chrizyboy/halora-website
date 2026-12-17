@@ -3,7 +3,7 @@
 MS_TENANT_ID=
 MS_CLIENT_ID=
 MS_CLIENT_SECRET=
-MS_SENDER=info@halora.ch
+MS_SENDER=noreply@halora.ch
 LEAD_SECRET=mindestens-32-zufaellige-zeichen
 DASH_PASS=
 CRM_WEBHOOK_URL=

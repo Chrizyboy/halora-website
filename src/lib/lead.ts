@@ -31,12 +31,14 @@ export async function sendMail(o: { to: string; subject: string; html: string; r
     console.log('[outbox] An:', o.to, '| Betreff:', o.subject, '| Anhänge:', (o.att || []).length);
     return;
   }
+  // Kundenmails kommen von noreply@; Antworten sollen trotzdem bei info@ landen.
+  const replyTo = o.replyTo || env('LEAD_TO', 'info@halora.ch');
   const msg = {
     message: {
       subject: o.subject,
       body: { contentType: 'HTML', content: o.html },
       toRecipients: [{ emailAddress: { address: o.to } }],
-      ...(o.replyTo ? { replyTo: [{ emailAddress: { address: o.replyTo } }] } : {}),
+      replyTo: [{ emailAddress: { address: replyTo } }],
       attachments: (o.att || []).map((a) => ({ '@odata.type': '#microsoft.graph.fileAttachment', name: a.name, contentType: a.type, contentBytes: a.data.toString('base64') })),
     },
     saveToSentItems: true,

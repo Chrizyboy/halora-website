@@ -13,7 +13,7 @@ Jeder Push auf `main` wird automatisch gebaut und veröffentlicht.
 ## 2. Geheimnisse
 Workers > halora-website > Settings > Variables and Secrets, jeweils Typ «Secret»:
 - `DASH_PASS` (Passwort fürs Dashboard), `LEAD_SECRET` (32+ zufällige Zeichen)
-- `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `MS_SENDER` (Microsoft 365, App mit Mail.Send)
+- `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `MS_SENDER` = noreply@halora.ch (Microsoft 365, App mit Mail.Send; Antworten gehen per Reply-To an info@halora.ch)
 - optional `CRM_WEBHOOK_URL`, `CRM_WEBHOOK_TOKEN`
 Ohne Mail-Werte antworten die Formulare «nicht verfügbar» (nichts geht verloren, weil nichts angenommen wird).
 
