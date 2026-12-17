@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="de-CH"><head><meta charset="utf-8">
+<style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:'Inter',sans-serif;color:#1d1d1f;font-size:9.6pt;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-feature-settings:'tnum' 0,'cv11'}
+.pg{width:210mm;height:297mm;position:relative;overflow:hidden;page-break-after:always;padding:16mm 18mm 0}
+.pg:last-child{page-break-after:auto}
+.hd{display:flex;justify-content:space-between;align-items:center;height:9mm}
+.hd img{height:7.2mm}
+.hd span{font-size:7.8pt;color:#6e6e73;letter-spacing:.02em}
+.ft{position:absolute;left:18mm;right:18mm;bottom:10mm;border-top:.3mm solid #d9d9de;padding-top:3mm;display:flex;justify-content:space-between;font-size:7.4pt;color:#6e6e73}
+.ft b{color:#1d1d1f;font-weight:600}
+h1{font-family:'Inter Display','Inter',sans-serif;font-weight:600;font-size:30pt;line-height:1.04;letter-spacing:-.025em;margin:0}
+h2{font-family:'Inter Display','Inter',sans-serif;font-weight:600;font-size:14pt;letter-spacing:-.015em;margin:0 0 2mm}
+h3{font-size:10pt;font-weight:600;margin:0 0 1mm;letter-spacing:-.005em}
+p{margin:0}
+.lead{font-size:11.4pt;line-height:1.5;color:#3a3a3c;max-width:150mm}
+.muted{color:#6e6e73}
+.lbl{font-size:7.4pt;letter-spacing:.09em;text-transform:uppercase;color:#6e6e73;font-weight:600}
+.gold{color:#b57d06}
+
+/* Seite 1 */
+.hero{position:relative;margin:6mm -18mm 0;height:86mm;background:url(a/hero-1600.jpg) center 72%/cover}
+.hero::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(0,0,0,.55))}
+.hero .cap{position:absolute;left:18mm;bottom:9mm;right:18mm;color:#fff;z-index:2}
+.hero h1{color:#fff;font-size:33pt}
+.hero .cap p{font-size:11pt;margin-top:3mm;opacity:.92;max-width:130mm}
+.promise{display:grid;grid-template-columns:repeat(4,1fr);margin-top:9mm;border-top:.3mm solid #1d1d1f}
+.promise div{padding:4mm 4mm 0 0}
+.promise div+div{padding-left:4mm;border-left:.3mm solid #e3e3e6}
+.promise .n{font-family:'Inter Display';font-size:16.5pt;font-weight:600;letter-spacing:-.02em;line-height:1.1;margin-bottom:1.5mm}
+.promise .n i{font-style:normal;color:#E8A317}
+.promise p{font-size:8.4pt;color:#3a3a3c;line-height:1.45}
+.svc{display:grid;grid-template-columns:repeat(4,1fr);gap:4mm;margin-top:9mm}
+.svc figure{margin:0}
+.svc .ph{height:29mm;border-radius:2.2mm;background-size:cover;background-position:center}
+.svc figcaption{margin-top:2.2mm;font-size:8.4pt;line-height:1.4;color:#3a3a3c}
+.svc figcaption b{display:block;color:#1d1d1f;font-size:9.2pt;margin-bottom:.4mm}
+.team{display:grid;grid-template-columns:1.05fr 2fr;gap:8mm;margin-top:9mm;padding-top:6mm;border-top:.3mm solid #e3e3e6}
+.ppl{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm}
+.ppl div{font-size:7.8pt;line-height:1.35;color:#6e6e73}
+.ppl img{width:17mm;height:17mm;border-radius:50%;display:block;margin-bottom:2mm;filter:grayscale(.1)}
+.ppl b{display:block;color:#1d1d1f;font-size:8.6pt;font-weight:600}
+
+/* Seite 2 */
+.tl{margin-top:7mm;position:relative}
+.st{display:grid;grid-template-columns:13mm 1fr 34mm;gap:0 5mm;padding:2.6mm 0;border-top:.3mm solid #e3e3e6;align-items:start}
+.st:last-child{border-bottom:.3mm solid #e3e3e6}
+.st .no{font-family:'Inter Display';font-size:17pt;font-weight:600;line-height:1;letter-spacing:-.02em;color:#c7c7cc}
+.st.you .no{color:#E8A317}
+.st p{font-size:8.8pt;color:#3a3a3c;line-height:1.45}
+.st .who{font-size:7.6pt;text-align:right;line-height:1.35;color:#6e6e73}
+.st .who b{display:inline-block;font-size:7.2pt;letter-spacing:.06em;text-transform:uppercase;padding:.8mm 2.2mm;border-radius:5mm;background:#f2f2f4;color:#1d1d1f;font-weight:600;margin-bottom:1mm}
+.st.you .who b{background:#E8A317;color:#1d1d1f}
+.boxes{display:grid;grid-template-columns:1fr 1fr;gap:5mm;margin-top:5mm}
+.box{border-radius:3mm;padding:4.5mm 6mm;background:#f5f5f7}
+.box.dark{background:#1d1d1f;color:#fff}
+.box.dark p,.box.dark li{color:#d1d1d6}
+.box ul{margin:2mm 0 0;padding:0;list-style:none}
+.box li{position:relative;padding:1.3mm 0 1.3mm 5.5mm;font-size:8.8pt;line-height:1.4;color:#3a3a3c;border-top:.25mm solid #e3e3e6}
+.box.dark li{border-top-color:#3a3a3c}
+.box li:first-child{border-top:0}
+.box li::before{content:'';position:absolute;left:0;top:2.9mm;width:2.2mm;height:1.1mm;border-left:.45mm solid #E8A317;border-bottom:.45mm solid #E8A317;transform:rotate(-45deg)}
+
+/* Seite 3 */
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:8mm;margin-top:8mm}
+.law{border-top:.3mm solid #1d1d1f;padding-top:4mm}
+.law dl{margin:2mm 0 0;display:grid;grid-template-columns:auto 1fr;gap:2.2mm 5mm;font-size:8.8pt}
+.law dt{font-weight:600}
+.law dd{margin:0;color:#3a3a3c}
+table.pr{width:100%;border-collapse:collapse;margin-top:2mm;font-size:8.6pt}
+.pr th{text-align:left;font-size:7.2pt;letter-spacing:.08em;text-transform:uppercase;color:#6e6e73;font-weight:600;padding:3.4mm 0 1.4mm;border-bottom:.3mm solid #1d1d1f}
+.pr td{padding:1.9mm 0;border-bottom:.25mm solid #e3e3e6;vertical-align:top}
+.pr td small{display:block;color:#6e6e73;font-size:7.6pt}
+.pr td.p{text-align:right;white-space:nowrap;font-weight:600;font-feature-settings:'tnum'}
+.pr td.p small{font-weight:400}
+.more{display:grid;grid-template-columns:repeat(4,1fr);gap:4mm;margin-top:4mm}
+.more .ph{height:23mm;border-radius:2mm;background-size:cover;background-position:center}
+.more b{display:block;font-size:8.8pt;margin-top:2mm}
+.more span{font-size:7.8pt;color:#6e6e73;line-height:1.35;display:block}
+.close{position:absolute;left:18mm;right:18mm;bottom:21mm;background:#1d1d1f;color:#fff;border-radius:3mm;padding:6.5mm 7mm;display:grid;grid-template-columns:1fr auto;gap:6mm;align-items:center}
+.close h2{color:#fff;font-size:15pt;margin:0 0 1.2mm}
+.close p{color:#c7c7cc;font-size:9pt}
+.close .ct{text-align:right;font-size:9pt;line-height:1.6}
+.close .ct b{color:#E8A317;font-weight:600}
+.close .faces{display:flex;justify-content:flex-end;margin-bottom:2.5mm}
+.close .faces img{width:11mm;height:11mm;border-radius:50%;border:.6mm solid #1d1d1f;margin-left:-2mm}
+</style></head><body>
+
+<!-- ============ SEITE 1: Über Halora ============ -->
+<section class="pg">
+  <div class="hd"><img src="a/halora-logo.png" alt="Halora"><span>Ihre Offerte</span></div>
+  <div class="hero"><div class="cap">
+    <h1>Ihr Strom im Mittelpunkt.</h1>
+    <p>Solaranlage, Wärmepumpe, Klima und Dach aus einer Hand. Geplant und gebaut von einem Team aus Muri.</p>
+  </div></div>
+
+  <div class="promise">
+    <div><div class="n">Ein Kontakt</div><p>Ein Ansprechpartner für alles. Von der ersten Frage bis lange nach der Inbetriebnahme.</p></div>
+    <div><div class="n">Fixpreis</div><p>Der Preis in dieser Offerte gilt. Ohne versteckte Positionen und ohne Nachträge.</p></div>
+    <div><div class="n">Förderung</div><p>Die Gesuche bei Bund, Kanton und Gemeinde reichen wir für Sie ein.</p></div>
+    <div><div class="n">1 Arbeitstag</div><p>So schnell antworten wir auf jede Anfrage, an jedem Arbeitstag.</p></div>
+  </div>
+
+  <div class="svc">
+    <figure><div class="ph" style="background-image:url(a/pv-speicher-800.jpg)"></div><figcaption><b>Solaranlage</b>Mit Speicher, Ladestation und Energiemanagement.</figcaption></figure>
+    <figure><div class="ph" style="background-image:url(a/wp-luft-800.jpg)"></div><figcaption><b>Wärmepumpe</b>Luft/Wasser oder Erdsonde, inklusive Rückbau der alten Heizung.</figcaption></figure>
+    <figure><div class="ph" style="background-image:url(a/klima-800.jpg);background-position:center 30%"></div><figcaption><b>Klimaanlage</b>Split-Geräte für Wohnung, Haus und Gewerbe.</figcaption></figure>
+    <figure><div class="ph" style="background-image:url(a/dach-800.jpg);background-position:center 40%"></div><figcaption><b>Dach</b>Sanierung vor der Solaranlage, mit unserem festen Dachpartner.</figcaption></figure>
+  </div>
+
+  <div class="team">
+    <div>
+      <h2>Die Leute hinter Halora</h2>
+      <p class="muted" style="font-size:8.8pt">Sie haben es mit Menschen zu tun, nicht mit einem Callcenter. Wer Ihre Anlage plant, ist auch auf der Baustelle dabei.</p>
+    </div>
+    <div class="ppl">
+      <div><img src="a/andreas-meyer-rund.jpg" alt=""><b>Andreas Meyer</b>Geschäftsführer, Technischer Leiter</div>
+      <div><img src="a/chris-rosenberg-rund.jpg" alt=""><b>Chris Rosenberg</b>Geschäftsleitung, Kunden und Verkauf</div>
+      <div><img src="a/loris-pisciotta-rund.jpg" alt=""><b>Loris Pisciotta</b>Supply Chain Manager</div>
+      <div><img src="a/davis-valentino-rosenberg-rund.jpg" alt=""><b>Davis Valentino Rosenberg</b>Kaufmann EFZ in Ausbildung</div>
+    </div>
+  </div>
+
+  <div class="ft"><span><b>Halora Energie</b>&nbsp;&nbsp;Aarauerstrasse 7, 5630 Muri</span><span>info@halora.ch&nbsp;&nbsp;·&nbsp;&nbsp;halora.ch</span></div>
+</section>
+
+<!-- ============ SEITE 2: So geht es weiter ============ -->
+<section class="pg">
+  <div class="hd"><img src="a/halora-logo.png" alt="Halora"><span>So geht es weiter</span></div>
+  <h1 style="margin-top:7mm;font-size:26pt">Von der Unterschrift<br>bis zum ersten eigenen Strom.</h1>
+  <p class="lead" style="margin-top:4mm">Sie entscheiden. Um alles andere kümmern wir uns. So sieht der Weg zu Ihrer Anlage aus.</p>
+
+  <div class="tl">
+    <div class="st you"><div class="no">01</div><div><h3>Offerte besprechen</h3><p>Wir gehen die Offerte gemeinsam durch, beantworten Ihre Fragen und passen sie an, bis alles stimmt.</p></div><div class="who"><b>Sie und wir</b><br>ca. 1 Woche</div></div>
+    <div class="st you"><div class="no">02</div><div><h3>Auftrag erteilen</h3><p>Sie unterschreiben das Bestellformular, auf Papier oder elektronisch. Damit ist der Fixpreis verbindlich.</p></div><div class="who"><b>Sie</b><br>1 Unterschrift</div></div>
+    <div class="st"><div class="no">03</div><div><h3>Bewilligungen und Gesuche</h3><p>Meldung bei der Gemeinde, Anschlussgesuch beim Netzbetreiber und Anmeldung für die Förderung. Wir erledigen das komplett.</p></div><div class="who"><b>Halora</b><br>2 bis 6 Wochen</div></div>
+    <div class="st"><div class="no">04</div><div><h3>Material und Termin</h3><p>Wir bestellen alle Komponenten und legen den Montagetermin mit Ihnen fest. Sie wissen immer, wann wer kommt.</p></div><div class="who"><b>Halora</b><br>nach Verfügbarkeit</div></div>
+    <div class="st"><div class="no">05</div><div><h3>Montage</h3><p>Gerüst, Montage auf dem Dach, Elektroinstallation durch unseren Partner-Elektriker. Die Baustelle verlassen wir sauber.</p></div><div class="who"><b>Halora</b><br>typisch 2 bis 4 Tage</div></div>
+    <div class="st"><div class="no">06</div><div><h3>Inbetriebnahme und Übergabe</h3><p>Abnahme, Sicherheitsnachweis und Einführung vor Ort. Sie sehen Ihren Ertrag ab dem ersten Tag in der App.</p></div><div class="who"><b>Sie und wir</b><br>1 Termin</div></div>
+    <div class="st"><div class="no">07</div><div><h3>Förderung und Steuern</h3><p>Die Einmalvergütung wird Ihnen direkt ausbezahlt. Für die Steuererklärung erhalten Sie von uns alle Unterlagen.</p></div><div class="who"><b>Halora</b><br>nach Bearbeitung durch die Stellen</div></div>
+  </div>
+
+  <div class="boxes">
+    <div class="box">
+      <h2 style="font-size:11.5pt">Was Sie tun müssen</h2>
+      <ul>
+        <li>Offerte prüfen und Fragen stellen</li>
+        <li>Bestellformular unterschreiben</li>
+        <li>Am Montagetag Zugang zu Dach und Hausanschluss ermöglichen</li>
+      </ul>
+    </div>
+    <div class="box dark">
+      <h2 style="font-size:11.5pt;color:#fff">Was wir für Sie erledigen</h2>
+      <ul>
+        <li>Meldeverfahren oder Baugesuch bei der Gemeinde</li>
+        <li>Anschlussgesuch und Abnahme beim Netzbetreiber</li>
+        <li>Gesuche für Bund, Kanton und Gemeinde</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="ft"><span><b>Halora Energie</b>&nbsp;&nbsp;Aarauerstrasse 7, 5630 Muri</span><span>info@halora.ch&nbsp;&nbsp;·&nbsp;&nbsp;halora.ch</span></div>
+</section>
+
+<!-- ============ SEITE 3: Nach der Inbetriebnahme ============ -->
+<section class="pg">
+  <div class="hd"><img src="a/halora-logo.png" alt="Halora"><span>Gewährleistung und Service</span></div>
+  <h1 style="margin-top:12mm">Auch danach für Sie da.</h1>
+  <p class="lead" style="margin-top:4mm">Ihre Anlage soll jahrzehntelang laufen. Darum endet unsere Arbeit nicht mit der Übergabe.</p>
+
+  <div class="cols">
+    <div class="law">
+      <h2 style="font-size:11.5pt">Gewährleistung</h2>
+      <dl>
+        <dt>Halora</dt><dd>5 Jahre ab Abnahme nach Obligationenrecht. Mängel melden Sie innert 60 Tagen nach Entdeckung.</dd>
+        <dt>Hersteller</dt><dd>Garantien auf Module, Wechselrichter und Speicher gemäss Seite Komponenten. Abwicklung über uns.</dd>
+        <dt>Störung</dt><dd>Schreiben Sie uns. Wir melden uns innert eines Arbeitstags.</dd>
+      </dl>
+    </div>
+    <div class="law">
+      <h2 style="font-size:11.5pt">Service zum Festpreis</h2>
+      <table class="pr">
+        <tr><td>Monitoring-Abo<small>Wir melden uns, bevor Ihnen etwas auffällt</small></td><td class="p">CHF 130<small>pro Jahr</small></td></tr>
+        <tr><td>Solar-Check<small>Kontrolle, Messung, Bericht, bis 20 kWp</small></td><td class="p">CHF 420<small>einmalig</small></td></tr>
+        <tr><td>Modulreinigung<small>Mit reinem Wasser, ohne Chemie</small></td><td class="p">ab CHF 390<small>pro Einsatz</small></td></tr>
+        <tr><td>Wartungsabo Wärmepumpe<small>Jährlich, mit Effizienzkontrolle</small></td><td class="p">CHF 390<small>pro Jahr</small></td></tr>
+      </table>
+      <p class="muted" style="font-size:7.4pt;margin-top:1.8mm">Preise inkl. MWST. Übrige Arbeiten CHF 120 pro Stunde.</p>
+    </div>
+  </div>
+
+  <h2 style="margin-top:10mm;font-size:11.5pt">Ihr Haus kann mehr</h2>
+  <p class="muted" style="font-size:8.8pt">Alles lässt sich später ergänzen und spricht miteinander. Fragen Sie uns, was zu Ihrer Anlage passt.</p>
+  <div class="more">
+    <div><div class="ph" style="background-image:url(a/pv-speicher-800.jpg)"></div><b>Batteriespeicher</b><span>Solarstrom am Abend nutzen.</span></div>
+    <div><div class="ph" style="background-image:url(a/pv-laden-800.jpg);background-position:center 30%"></div><b>Ladestation</b><span>Das Auto mit Sonne laden.</span></div>
+    <div><div class="ph" style="background-image:url(a/wp-ww-800.jpg);background-position:center 40%"></div><b>Wärmepumpe</b><span>Heizen mit eigenem Strom.</span></div>
+    <div><div class="ph" style="background-image:url(a/pv-ems-800.jpg)"></div><b>Energiemanagement</b><span>Verbraucher laufen, wenn die Sonne scheint.</span></div>
+  </div>
+
+  <div class="close">
+    <div><h2>Haben Sie Fragen zur Offerte?</h2><p>Schreiben Sie uns. Gerne kommen wir nochmals bei Ihnen vorbei.</p></div>
+    <div class="ct">
+      <div class="faces"><img src="a/andreas-meyer-rund.jpg" alt=""><img src="a/chris-rosenberg-rund.jpg" alt=""></div>
+      <b>info@halora.ch</b><br>Aarauerstrasse 7, 5630 Muri<br><span style="color:#8e8e93">Mo bis Do 8 bis 12 und 13.30 bis 17 Uhr, Fr 8 bis 12 Uhr</span>
+    </div>
+  </div>
+
+  <div class="ft"><span><b>Halora Energie</b>&nbsp;&nbsp;Aarauerstrasse 7, 5630 Muri</span><span>info@halora.ch&nbsp;&nbsp;·&nbsp;&nbsp;halora.ch</span></div>
+</section>
+</body></html>
