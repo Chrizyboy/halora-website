@@ -22,7 +22,8 @@ p{margin:0}
 .gold{color:#b57d06}
 
 /* Seite 1 */
-.hero{position:relative;margin:6mm -18mm 0;height:86mm;background:url(a/hero-seite1.jpg) center/cover}
+.hero{position:relative;margin:6mm -18mm 0;height:86mm;overflow:hidden}
+.hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .hero .cap{position:absolute;left:18mm;bottom:9mm;right:18mm;color:#fff;z-index:2}
 .hero h1{color:#fff;font-size:33pt}
 .hero .cap p{font-size:11pt;margin-top:3mm;color:#ececec;max-width:130mm}
@@ -91,7 +92,7 @@ table.pr{width:100%;border-collapse:collapse;margin-top:2mm;font-size:8.6pt}
 <!-- ============ SEITE 1: Über Halora ============ -->
 <section class="pg">
   <div class="hd"><img src="a/halora-logo.png" alt="Halora"><span>Ihre Offerte</span></div>
-  <div class="hero"><div class="cap">
+  <div class="hero"><img src="a/hero-seite1.jpg" alt=""><div class="cap">
     <h1>Ihr Strom im Mittelpunkt.</h1>
     <p>Solaranlage, Wärmepumpe, Klima und Dach aus einer Hand. Geplant und gebaut von einem Team aus Muri.</p>
   </div></div>
