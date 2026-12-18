@@ -11,7 +11,7 @@ export default defineConfig(() => ({
     compatibilityDate: '2026-12-01',
     compatibilityFlags: ['nodejs_compat'],
     env: {
-      DB: bindings.d1({ name: 'halora-daten', jurisdiction: 'eu' }),
+      DB: bindings.d1({ id: '8ba290a1-3f70-47b1-b3f5-ea2ccd98b2db', name: 'halora-daten', jurisdiction: 'eu' }),
       LEAD_TO: bindings.text('info@halora.ch'),
     },
   },
