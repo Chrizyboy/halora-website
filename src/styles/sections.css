@@ -461,7 +461,7 @@
   .hero-card .hc-q{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}
   .hero-card .hc-q .hc-go,.hero-card .hc-q .hc-note{grid-column:2}
 }
-@media (max-width:560px){.ow-tiles.sm{gap:8px}.ow-tiles.sm .ow-tile span{flex-direction:row;align-items:center;padding:12px 40px 12px 14px}}
+@media (max-width:560px){.ow-tiles.sm{gap:8px}.ow-tiles.sm{grid-template-columns:repeat(2,minmax(0,1fr))}.ow-tiles.sm .ow-tile b{font-size:14px;overflow-wrap:normal;hyphens:manual}}
 @media (min-width:1001px){.hero-card .sc-map{height:340px}}
 /* Hero: Versprechen als ruhige Dreierreihe */
 .hero h1 .u{background-size:100% .06em;background-position:0 94%}
