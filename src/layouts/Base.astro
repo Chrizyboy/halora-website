@@ -11,7 +11,7 @@ import Footer from '../components/Footer.astro';
 import CookieConsent from '../components/CookieConsent.astro';
 import { firma, leistungen } from '../site';
 interface Props { title: string; description: string; noindex?: boolean }
-const { title, description, noindex = true } = Astro.props;
+const { title, description, noindex = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ld = {
   '@context': 'https://schema.org', '@type': 'HomeAndConstructionBusiness', '@id': new URL('/#firma', Astro.site).href, name: firma.name,
