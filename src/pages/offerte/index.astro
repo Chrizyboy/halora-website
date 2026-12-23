@@ -44,7 +44,7 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
     <div class="wrap ow-in">
       <div class="ow-main">
         <p class="kicker">Kostenlose Erstberatung</p>
-        <h1>Erzählen Sie uns<br />von Ihrem Projekt.</h1>
+        <h1>Erzählen Sie uns <br />von Ihrem Projekt.</h1>
         <div class="ow-prog" aria-hidden="true"><i></i></div>
         <p class="ow-step" aria-live="polite">Frage <b data-n>1</b> von <b data-t>8</b></p>
 
@@ -152,7 +152,7 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
   const msg = f.querySelector('.lf-msg') as HTMLElement, nEl = document.querySelector('[data-n]') as HTMLElement, bar = document.querySelector('.ow-prog i') as HTMLElement;
   const sum = document.querySelector('[data-sum]') as HTMLElement;
   const KEY = 'halora-offerte';
-  let step = 0; const files: File[] = [];
+  let step = 0; let zuletzt = ''; const files: File[] = [];
 
   // Vorbelegung aus URL, Dach-Check und gespeichertem Fortschritt
   const q = new URLSearchParams(location.search);
@@ -197,6 +197,7 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
     const labels = (name: string) => [...f.querySelectorAll<HTMLInputElement>(`[name=${name}]:checked`)].map((i) => i.closest('label')!.textContent!.trim());
     const s = [labels('leistung').join(', '), labels('kunde')[0], [(f.elements.namedItem('plz') as HTMLInputElement).value, (f.elements.namedItem('ort') as HTMLInputElement).value].filter(Boolean).join(' '), files.length ? files.length + ' Foto(s)' : ''].filter(Boolean);
     sum.hidden = !s.length; sum.innerHTML = '<b>Ihre Angaben</b>' + s.map((x) => `<span>${x.replace(/</g, '&lt;')}</span>`).join('');
+    if (k && k !== zuletzt) { zuletzt = k; (window as any).haloraZaehlen?.('offerte_schritt', k); }
     const h = p.querySelector('legend') as HTMLElement; h.tabIndex = -1; if (step > 0) h.focus({ preventScroll: true });
     const top = (document.querySelector('.ow') as HTMLElement).offsetTop - 20; if (scrollY > top) window.scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   };
@@ -238,7 +239,7 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
     try {
       const r = await fetch('/api/lead/', { method: 'POST', body: fd }); const j = await r.json().catch(() => null); if (!j) throw new Error('In dieser Vorschau ist das Senden ausgeschaltet. Auf der echten Website kommt die Anfrage an.');
       if (!r.ok || !j.ok) throw new Error(j.error || 'Senden fehlgeschlagen.');
-      localStorage.removeItem(KEY);
+      localStorage.removeItem(KEY); (window as any).haloraZaehlen?.('anfrage_gesendet');
       (document.querySelector('.ow-main') as HTMLElement).innerHTML = `<div class="lf-ok ow-ok"><svg viewBox="0 0 40 40" width="72" height="72" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="none" stroke="#111" stroke-width="5.5"/><circle cx="20" cy="20" r="6.5" fill="#E8A317"/></svg><h1>Danke, wir sind dran.</h1><p>Ihre Anfrage ist bei uns angekommen. Wir melden uns innert eines Arbeitstags, um einen Termin für die kostenlose Erstberatung zu vereinbaren. Eine Bestätigung ist unterwegs in Ihr Postfach.</p><a class="btn btn-line" href="/">Zur Startseite</a></div>`;
       window.scrollTo({ top: 0 });
     } catch (err) { msg.textContent = (err as Error).message + (/Vorschau/.test((err as Error).message) ? '' : ' Sie erreichen uns auch unter info@halora.ch.'); msg.className = 'lf-msg err'; send.disabled = false; send.textContent = 'Anfrage senden'; }

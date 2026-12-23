@@ -25,13 +25,16 @@ export const GET: APIRoute = async ({ url, cookies }) => {
   } else {
     const hs = (await lesen(t)).filter((h) => tagVon(h.t) >= von);
     if (art === 'aufrufe') {
-      body = csv(['Zeit', 'Ereignis', 'Seite', 'Herkunft', 'Kampagne', 'Gerät'], hs.map((h) => [zeit(h.t), h.e, h.p, h.r || '', h.s || '', h.d || '']));
+      const NAME: Record<string, string> = { view: 'Seitenaufruf', rechner_start: 'Rechner genutzt', rechner_pdf: 'PDF-Bericht', beratung_klick: 'Klick auf Beratung', offerte_schritt: 'Offertformular-Schritt', anfrage_gesendet: 'Anfrage gesendet' };
+      // Besucher-Nr.: gleiche Nummer = gleiche Person am selben Tag (wechselt täglich, keine Rückschlüsse auf Personen)
+      const nr = new Map<string, number>(); const besucher = (h: (typeof hs)[number]) => { const k = tagVon(h.t) + h.v; if (!nr.has(k)) nr.set(k, nr.size + 1); return nr.get(k); };
+      body = csv(['Zeit', 'Besucher-Nr.', 'Ereignis', 'Seite', 'Schritt', 'Herkunft', 'Kampagne', 'Gerät'], hs.map((h) => [zeit(h.t), besucher(h), NAME[h.e] || h.e, h.p.split('#')[0], h.p.split('#')[1] || '', h.r || '', h.s || '', h.d || '']));
     } else {
       const ls = await anfragen(Date.parse(von + 'T00:00:00+01:00'));
-      body = csv(['Tag', 'Besucher', 'Seitenaufrufe', 'Solarrechner', 'PDF-Berichte', 'Beratung geklickt', 'Anfragen'], tage.map((tag) => {
+      body = csv(['Tag', 'Besucher', 'Seitenaufrufe', 'Solarrechner', 'PDF-Berichte', 'Beratung geklickt', 'Offertformular geöffnet', 'Anfragen'], tage.map((tag) => {
         const h = hs.filter((x) => tagVon(x.t) === tag); const v = h.filter((x) => x.e === 'view');
         const uniq = (xs: typeof h) => new Set(xs.map((x) => x.v)).size;
-        return [tag, uniq(v), v.length, uniq(h.filter((x) => (x.e === 'view' && x.p.startsWith('/solarrechner')) || x.e === 'rechner_start')), uniq(h.filter((x) => x.e === 'rechner_pdf')), h.filter((x) => x.e === 'beratung_klick').length, ls.filter((l) => tagVon(Date.parse(l.zeit)) === tag).length];
+        return [tag, uniq(v), v.length, uniq(h.filter((x) => (x.e === 'view' && x.p.startsWith('/solarrechner')) || x.e === 'rechner_start')), uniq(h.filter((x) => x.e === 'rechner_pdf')), h.filter((x) => x.e === 'beratung_klick').length, uniq(h.filter((x) => x.e === 'offerte_schritt')), ls.filter((l) => tagVon(Date.parse(l.zeit)) === tag).length];
       }));
     }
   }

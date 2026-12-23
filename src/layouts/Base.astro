@@ -75,12 +75,19 @@ const ld = {
 </script>
 <script>
   // Eigene Besucherzählung ohne Cookies (siehe Datenschutz). Nur auf dem echten Server aktiv.
-  const sende = (e: string) => {
+  // Nicht gezählt: Geräte des Teams (Merker «halora-team», gesetzt beim Öffnen von /intern/) und automatisch gesteuerte Browser.
+  const team = (() => { try { return localStorage.getItem('halora-team') === '1'; } catch { return false; } })();
+  const q = new URLSearchParams(location.search);
+  const quelle = q.get('utm_source') || (q.has('gclid') || q.has('gbraid') || q.has('wbraid') ? 'google-ads' : '');
+  const sende = (e: string, teil = '') => {
+    if (team || (navigator as any).webdriver) return;
     if (location.pathname.startsWith('/intern') || location.protocol !== 'https:' && location.hostname !== '127.0.0.1') return;
-    try { navigator.sendBeacon('/api/hit/', JSON.stringify({ e, p: location.pathname, r: document.referrer, w: innerWidth, s: new URLSearchParams(location.search).get('utm_source') || '' })); } catch {}
+    try { navigator.sendBeacon('/api/hit/', JSON.stringify({ e, p: location.pathname + (teil ? '#' + teil : ''), r: document.referrer, w: innerWidth, s: quelle })); } catch {}
   };
   (window as any).haloraZaehlen = sende;
-  sende('view');
+  // Seiten, die nur im Hintergrund vorgeladen werden, erst zählen, wenn sie wirklich angezeigt werden
+  if (document.visibilityState === 'visible') sende('view');
+  else document.addEventListener('visibilitychange', function v() { if (document.visibilityState === 'visible') { document.removeEventListener('visibilitychange', v); sende('view'); } });
   document.addEventListener('click', (ev) => { const a = (ev.target as HTMLElement).closest('a'); if (a && new URL(a.href, location.href).pathname === '/offerte/') sende('beratung_klick'); });
 </script>
 <style is:global>
