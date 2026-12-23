@@ -9,16 +9,18 @@ import '../styles/mobile.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import CookieConsent from '../components/CookieConsent.astro';
-import { firma } from '../site';
+import { firma, leistungen } from '../site';
 interface Props { title: string; description: string; noindex?: boolean }
 const { title, description, noindex = true } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ld = {
-  '@context': 'https://schema.org', '@type': 'HomeAndConstructionBusiness', name: firma.name,
-  url: Astro.site?.href, email: firma.mail, ...(firma.telefon ? { telephone: firma.telefon } : {}),
+  '@context': 'https://schema.org', '@type': 'HomeAndConstructionBusiness', '@id': new URL('/#firma', Astro.site).href, name: firma.name,
+  url: Astro.site?.href, logo: new URL('/favicon-192.png', Astro.site).href, image: new URL('/og-halora.jpg', Astro.site).href,
+  description: 'Photovoltaik, Wärmepumpen, Klimaanlagen und Dachsanierung aus Muri AG.', email: firma.mail, ...(firma.telefon ? { telephone: firma.telefon } : {}),
   address: { '@type': 'PostalAddress', streetAddress: firma.strasse, postalCode: firma.plz, addressLocality: 'Muri', addressRegion: 'AG', addressCountry: 'CH' },
   areaServed: ['Muri AG', 'Freiamt', 'Kanton Aargau', 'Kanton Luzern', 'Kanton Zug', 'Kanton Zürich', 'Deutschschweiz'],
   parentOrganization: { '@type': 'Organization', name: firma.inhaber.name, taxID: firma.inhaber.uid },
+  hasOfferCatalog: { '@type': 'OfferCatalog', name: 'Leistungen', itemListElement: leistungen.map((l) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: l.name, description: l.kurz, url: new URL(`/${l.slug}/`, Astro.site).href } })) },
   knowsAbout: ['Solaranlage', 'Photovoltaik', 'Batteriespeicher', 'Wärmepumpe', 'Heizungsersatz', 'Klimaanlage', 'Dachsanierung'],
   openingHoursSpecification: [
     { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday','Tuesday','Wednesday','Thursday'], opens: '08:00', closes: '12:00' },

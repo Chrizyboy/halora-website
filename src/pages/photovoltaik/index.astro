@@ -1,4 +1,5 @@
 ---
+import { FAQ } from '../../faq';
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/sec/PageHero.astro';
 import HouseScene from '../../components/HouseScene.astro';
@@ -19,13 +20,7 @@ const module = [
   { img: 'pv-zev', t: 'ZEV', d: 'Ein Dach, Strom für alle Parteien, mit Abrechnung.' },
 ];
 
-const faq = [
-  { q: 'Wie gross sollte meine Solaranlage sein?', a: 'So gross wie Ihr Verbrauch, nicht so gross wie das Dach. Faustregel: rund 1,15 kWp pro 1’000 kWh Jahresverbrauch. Überschuss ins Netz bringt kaum noch etwas.' },
-  { q: 'Wie viel Strom produziert eine Anlage?', a: 'Im Mittelland rund 900 bis 1’100 kWh pro kWp und Jahr. Der Solarrechner zeigt den Wert für Ihr Dach.' },
-  { q: 'Braucht es eine Baubewilligung?', a: 'Meist genügt eine Meldung an die Gemeinde. Bei Schutzobjekten oder in Kernzonen braucht es eine Bewilligung. Beides übernehmen wir.' },
-  { q: 'Lohnt sich ein Batteriespeicher?', a: 'Mit einem Speicher nutzen Sie den Sonnenstrom auch am Abend. Wir rechnen beide Varianten offen gegeneinander.' },
-  { q: 'Wie lange dauert die Montage?', a: 'Beim Einfamilienhaus zwei bis drei Tage auf dem Dach. Vom Auftrag bis zum Betrieb vergehen einige Wochen.' },
-];
+const faq = FAQ.photovoltaik;
 ---
 <Base title="Solaranlage & Photovoltaik im Aargau | Halora Energie" description="Solaranlage mit Speicher, Ladestation und Energiemanagement, geplant und gebaut von Halora aus Muri AG. Dach-Check für Ihre Adresse, Richtpreise, Fixpreis-Offerte und Förderung inklusive.">
   <PageHero kicker="Solaranlage und Photovoltaik aus Muri AG" title='Strom vom<br /><span class="u">eigenen Dach.</span>' lead="Geplant nach Ihrem Verbrauch, damit der Strom im Haus bleibt.">
