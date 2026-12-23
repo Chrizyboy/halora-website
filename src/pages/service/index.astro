@@ -1,4 +1,5 @@
 ---
+import { FAQ } from '../../faq';
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/sec/PageHero.astro';
 import Icon from '../../components/Icon.astro';
@@ -25,11 +26,7 @@ const pakete = [
   ] },
 ];
 
-const faq = [
-  { q: 'Warten Sie auch Anlagen, die Sie nicht selbst gebaut haben?', a: 'Ja. Beim ersten Termin prüfen wir den Zustand.' },
-  { q: 'Was passiert bei einer Störung?', a: 'Schreiben Sie uns. Wir melden uns innert eines Arbeitstags.' },
-  { q: 'Kann ich ein Abo kündigen?', a: 'Ja, jeweils auf Ende Jahr.' },
-];
+const faq = FAQ.service;
 ---
 <Base title="Wartung Solaranlage & Wärmepumpe | Halora Energie" description="Wartung für Solaranlagen, Wärmepumpen und Klimaanlagen. Mit Preisen, die Sie vorher kennen. Auch für Anlagen anderer Installateure. Halora Energie, Muri AG.">
   <PageHero kicker="Service und Wartung für Solaranlage, Wärmepumpe und Klimaanlage" title='Damit es läuft.<br /><span class="u">Jahr für Jahr.</span>' lead="Feste Preise. Auch für Anlagen, die nicht wir gebaut haben." cta={{ href: '/offerte/?leistung=service', t: 'Service anfragen' }} trust={['Feste Preise', 'Auch für fremde Anlagen', 'Antwort innert eines Arbeitstags']}>

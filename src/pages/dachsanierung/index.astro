@@ -1,4 +1,5 @@
 ---
+import { FAQ } from '../../faq';
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/sec/PageHero.astro';
 import Module from '../../components/sec/Module.astro';
@@ -16,13 +17,7 @@ const module = [
   { img: 'da-pruef', t: 'Zustandsprüfung', d: 'Reparatur oder Sanierung? Wir sagen es ehrlich.' },
 ];
 
-const faq = [
-  { q: 'Wann muss ein Dach saniert werden?', a: 'Bei feuchten Stellen, porösen Ziegeln oder nach 30 bis 40 Jahren. Wir prüfen vor Ort, ob eine Reparatur genügt.' },
-  { q: 'Dach und Solaranlage zusammen?', a: 'Meistens ja. Gerüst und Bewilligung fallen nur einmal an.' },
-  { q: 'Wer führt die Arbeiten aus?', a: 'Unser fester Dachpartner. Planung und Verantwortung liegen bei Halora.' },
-  { q: 'Gibt es Förderung?', a: 'Für die Dämmung zahlt der Kanton pro Quadratmeter. Das Gesuch reichen wir vor Baubeginn ein.' },
-  { q: 'Wie lange dauert es?', a: 'Beim Einfamilienhaus zwei bis vier Wochen, immer witterungsgeschützt.' },
-];
+const faq = FAQ.dachsanierung;
 ---
 <Base title="Dachsanierung & Dämmung im Aargau | Halora Energie" description="Steildach, Flachdach, Wärmedämmung und Spenglerarbeiten, auf Wunsch direkt mit Solaranlage. Halora aus Muri AG plant und koordiniert Ihre Dachsanierung aus einer Hand, inklusive Fördergesuch.">
   <PageHero kicker="Dachsanierung und Dämmung aus Muri AG" title='Ein neues Dach.<br /><span class="u">Für Jahrzehnte.</span>' lead="Steil- und Flachdächer, richtig gedämmt. Auf Wunsch mit Solaranlage." cta={{ href: '/offerte/?leistung=dachsanierung', t: 'Kostenlose Beratung anfragen' }}>

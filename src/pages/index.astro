@@ -1,4 +1,5 @@
 ---
+import { FAQ } from '../faq';
 import Base from '../layouts/Base.astro';
 import Team from '../components/Team.astro';
 import Icon from '../components/Icon.astro';
@@ -35,13 +36,7 @@ const lst = [
   { slug: 'klimaanlagen', n: 'Klimaanlagen', d: 'Leise Kühlung für Wohnung und Büro.', tags: ['Split-Geräte', 'Wohnen', 'Gewerbe'], cta: 'Klimaanlage planen', icon: 'klima', img: 'klima', alt: 'Aussengeräte einer Klimaanlage an der Fassade' },
   { slug: 'dachsanierung', n: 'Dachsanierung', d: 'Dicht und gedämmt für die nächsten Jahrzehnte.', tags: ['Steildach', 'Flachdach', 'Dämmung'], cta: 'Dach planen', icon: 'dach', img: 'dach', alt: 'Dachdecker auf einem Ziegeldach' },
 ];
-const faq = [
-  { q: 'Was kostet die Erstberatung?', a: 'Nichts. Wir schauen das Gebäude an und besprechen, was sinnvoll ist. Danach erhalten Sie eine Offerte zum Fixpreis.' },
-  { q: 'Braucht es für eine Solaranlage eine Baubewilligung?', a: 'Meist genügt eine Meldung an die Gemeinde. Bei Schutzobjekten oder in Kernzonen braucht es eine Bewilligung. Beides übernehmen wir.' },
-  { q: 'Welche Förderbeiträge gibt es?', a: 'Für Solaranlagen die Einmalvergütung des Bundes, für Heizung und Dämmung Beiträge von Kanton und Gemeinde. Wir reichen die Gesuche ein.' },
-  { q: 'Welche Gewährleistung habe ich auf meine Anlage?', a: 'Nach Obligationenrecht fünf Jahre ab Abnahme. Mängel melden Sie innert 60 Tagen, nachdem Sie sie entdeckt haben. Herstellergarantien stehen in der Offerte.' },
-  { q: 'Wie schnell melden Sie sich?', a: 'Innert eines Arbeitstags. Wir vereinbaren dann einen Termin für die kostenlose Erstberatung bei Ihnen vor Ort.' },
-];
+const faq = FAQ.start;
 ---
 <Base title="Solaranlage & Wärmepumpe aus Muri AG | Halora Energie" description="Halora Energie aus Muri AG: Photovoltaik, Wärmepumpen, Klimaanlagen und Dachsanierung in der Deutschschweiz. Kostenlose Erstberatung vor Ort, Fixpreis-Offerte, Fördergesuche inklusive.">
 

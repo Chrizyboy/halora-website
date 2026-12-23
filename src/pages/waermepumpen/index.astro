@@ -1,4 +1,5 @@
 ---
+import { FAQ } from '../../faq';
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/sec/PageHero.astro';
 import Module from '../../components/sec/Module.astro';
@@ -16,13 +17,7 @@ const module = [
   { img: 'wp-planung', t: 'Planung und Gesuche', d: 'Heizlast, Lärmschutz, Bewilligung, Förderung.' },
 ];
 
-const faq = [
-  { q: 'Funktioniert eine Wärmepumpe im Altbau?', a: 'Meistens ja. Entscheidend sind Wärmebedarf und Vorlauftemperatur. Das prüfen wir bei der Erstberatung.' },
-  { q: 'Kann ich meine Radiatoren behalten?', a: 'Oft ja. Wo nötig, ersetzen wir einzelne Heizkörper.' },
-  { q: 'Ist eine Luft/Wasser-Wärmepumpe laut?', a: 'Moderne Geräte sind leise. Den Standort planen wir nach den Lärmvorschriften.' },
-  { q: 'Luft/Wasser oder Erdsonde?', a: 'Die Erdsonde ist effizienter, aber teurer und bewilligungspflichtig. Wir vergleichen beide für Ihr Haus.' },
-  { q: 'Wie lange dauert der Umbau?', a: 'Meist wenige Tage, wenn nötig mit Notheizung.' },
-];
+const faq = FAQ.waermepumpen;
 ---
 <Base title="Wärmepumpe & Heizungsersatz im Aargau | Halora Energie" description="Ölheizung oder Gasheizung ersetzen: Luft/Wasser- und Erdsonden-Wärmepumpen von Halora aus Muri AG. Kostenschätzung, Rückbau, Fördergesuche und Fixpreis-Offerte aus einer Hand.">
   <PageHero kicker="Wärmepumpe und Heizungsersatz aus Muri AG" title='Welche Wärmepumpe<br /><span class="u">passt zu Ihrem Haus?</span>' lead="Raus aus Öl und Gas. Rückbau und Gesuche inklusive." cta={{ href: '/offerte/?leistung=waermepumpe', t: 'Kostenlose Beratung anfragen' }}>
