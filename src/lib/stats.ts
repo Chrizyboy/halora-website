@@ -10,7 +10,7 @@ const SECRET = () => env('STATS_SECRET') || env('LEAD_SECRET') || env('DASH_PASS
 export type Hit = { t: number; e: string; p: string; r?: string; d?: string; v: string; s?: string };
 
 const BOT = /bot|crawl|spider|slurp|bing|preview|facebookexternalhit|headless|lighthouse|pingdom|uptime|monitor|curl|wget|python|axios|node-fetch/i;
-export const EVENTS = ['view', 'rechner_start', 'rechner_pdf', 'beratung_klick'] as const;
+export const EVENTS = ['view', 'rechner_start', 'rechner_pdf', 'beratung_klick', 'offerte_schritt', 'anfrage_gesendet'] as const;
 
 const day = (t = Date.now()) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Zurich' }); // JJJJ-MM-TT
 const geraet = (ua: string, w: number) => (/ipad|tablet/i.test(ua) || (w >= 600 && w < 1024 && /mobile|android/i.test(ua)) ? 'Tablet' : /mobi|iphone|android/i.test(ua) || (w && w < 600) ? 'Handy' : 'Computer');
@@ -19,7 +19,7 @@ const host = (u: string) => { try { const h = new URL(u).hostname.replace(/^www\
 export async function track(o: { e: string; p: string; ref: string; w: number; src: string; ip: string; ua: string; self: string }) {
   if (!o.ua || BOT.test(o.ua)) return false;
   if (!(EVENTS as readonly string[]).includes(o.e)) return false;
-  const p = (o.p || '/').split('?')[0].slice(0, 120);
+  const p = (o.p || '/').split('?')[0].replace(/[^\w/#.-]/g, '').slice(0, 120); // «#teil» = Schritt im Offertformular
   if (p.startsWith('/intern') || p.startsWith('/api')) return false;
   const key = createHmac('sha256', SECRET()).update(day()).digest();
   const v = createHash('sha256').update(key).update(o.ip).update(o.ua).digest('hex').slice(0, 16);

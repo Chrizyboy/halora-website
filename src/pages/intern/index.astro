@@ -87,8 +87,14 @@ if (drin) {
   const live = new Set(alle.filter((h) => Date.now() - h.t < 5 * 60e3).map((h) => h.v)).size;
   const delta = (a: number, b: number) => (b ? Math.round(((a - b) / b) * 100) : null);
 
+  // Offertformular: wie viele Besucher erreichen welchen Schritt (Schritt-Ereignisse seit 23.12.2026)
+  const SCHRITTE: [string, string[]][] = [['Formular geöffnet', ['leistung']], ['Gebäude', ['kunde']], ['Eigentum', ['eigentum']], ['Detailfragen', ['verbrauch', 'pv_extra', 'heizung', 'flaeche', 'dachtyp', 'anliegen', 'raeume', 'objekt', 'groesse', 'miete', 'anlage', 'service_art']], ['Adresse', ['adresse']], ['Fotos', ['fotos']], ['Kontaktangaben', ['kontakt']]];
+  const schritt = (h: Hit) => (h.e === 'offerte_schritt' ? h.p.split('#')[1] || '' : '');
+  const formular = SCHRITTE.map(([l, ks], i) => [l, new Set(jetzt.filter((h) => (i === 0 ? !!schritt(h) : ks.includes(schritt(h)))).map(kennung)).size] as [string, number]);
+  formular.push(['Anfrage gesendet', new Set(jetzt.filter((h) => h.e === 'anfrage_gesendet' && h.p.startsWith('/offerte')).map(kennung)).size]);
+
   const fotos = await dateienVon(leads.slice(0, 15).map((l) => l.id)).catch(() => new Map());
-  d = { k, kv, leads, leadsV, fotos, proTag, quellen, geraete, seiten, live, delta, max: Math.max(1, ...proTag.map((x) => x.bes)) };
+  d = { formular, k, kv, leads, leadsV, fotos, proTag, quellen, geraete, seiten, live, delta, max: Math.max(1, ...proTag.map((x) => x.bes)) };
 }
 const kurzTag = (s: string) => new Date(s + 'T12:00:00').toLocaleDateString('de-CH', { day: 'numeric', month: 'numeric' });
 const langTag = (s: string) => new Date(s + 'T12:00:00').toLocaleDateString('de-CH', { weekday: 'short', day: 'numeric', month: 'long' });
@@ -217,6 +223,16 @@ const vgl = t === 1 ? 'gestern' : `den ${t} Tagen davor`;
     </div>
 
     <section class="ix-box">
+      <div class="ix-bh"><h2>Offertformular: wie weit kommen Besucher?</h2><span>Besucher pro Schritt</span></div>
+      {d.formular[0][1] ? (
+        <table class="ix-t ix-funnel">
+          {d.formular.map(([l, n]: [string, number]) => <tr><td>{l}<i style={`width:${Math.max(1, (n / d.formular[0][1]) * 100)}%`}></i></td><td>{fmt(n)}</td><td>{pct(n, d.formular[0][1])} %</td></tr>)}
+        </table>
+      ) : <p class="ix-empty">Noch keine Daten. Die Schritte werden seit dem 23. Dezember 2026 gezählt.</p>}
+      <p class="ix-note">Wo die Zahl stark sinkt, brechen Besucher ab. Diese Frage lohnt sich zu vereinfachen.</p>
+    </section>
+
+    <section class="ix-box">
       <div class="ix-bh"><h2>Neueste Anfragen</h2><span>{d.leads.length} im Zeitraum</span></div>
       {d.leads.length ? (
         <div class="ix-scroll"><table class="ix-t ix-leads">
@@ -226,10 +242,21 @@ const vgl = t === 1 ? 'gestern' : `den ${t} Tagen davor`;
       ) : <p class="ix-empty">Im gewählten Zeitraum sind keine Anfragen eingegangen.</p>}
     </section>
 
-    <p class="ix-foot">Gezählt wird ohne Cookies und ohne fremde Dienste. Besuche mit «Do not track» und Suchmaschinen-Roboter werden nicht gezählt. Ein Besucher ist eine Person an einem Tag.</p>
+    <p class="ix-foot">Gezählt wird ohne Cookies und ohne fremde Dienste. Besuche mit «Do not track», Suchmaschinen-Roboter und automatisch gesteuerte Browser werden nicht gezählt. Ein Besucher ist eine Person an einem Tag.</p>
+    <p class="ix-foot ix-team" data-team>Dieses Gerät wird nicht mitgezählt, weil hier das Dashboard geöffnet wurde. <button type="button" data-team-aus>Doch mitzählen</button></p>
   </main>
   </>
 )}
+<script>
+  // Geräte des Teams nicht in der Statistik zählen: wer /intern/ öffnet, bekommt einen Merker im Browser (kein Cookie).
+  const el = document.querySelector('[data-team]') as HTMLElement | null;
+  const zeige = () => { if (!el) return; const an = localStorage.getItem('halora-team') === '1'; el.firstChild!.textContent = an ? 'Dieses Gerät wird nicht mitgezählt, weil hier das Dashboard geöffnet wurde. ' : 'Dieses Gerät wird wieder mitgezählt. '; (el.querySelector('button') as HTMLElement).textContent = an ? 'Doch mitzählen' : 'Nicht mehr mitzählen'; };
+  try {
+    if (localStorage.getItem('halora-team') !== '0') localStorage.setItem('halora-team', '1');
+    el?.querySelector('button')?.addEventListener('click', () => { localStorage.setItem('halora-team', localStorage.getItem('halora-team') === '1' ? '0' : '1'); zeige(); });
+    zeige();
+  } catch {}
+</script>
 <style is:global>
 body.ix{background:#f6f6f4;font-size:15px;line-height:1.5}
 .ix-w{max-width:1240px;margin:0 auto;padding:0 24px}
@@ -307,6 +334,7 @@ body.ix section.ix-box{padding:20px 22px}
 .ix-exp-m a:hover{background:#FFF5DC}
 .ix-exp-m small{display:block;font-weight:400;color:var(--mut);font-size:12px;margin-top:2px}
 .ix-foot{font-size:13px;color:var(--mut);margin:8px 0 0}
+.ix-team button{font:inherit;color:var(--ink);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
 @media (max-width:1000px){.ix-kpis{grid-template-columns:repeat(2,1fr)}.ix-kpi:last-child{grid-column:1/-1}.ix-two{grid-template-columns:1fr}.ix-live{display:none}}
 @media (max-width:560px){.ix-top-in{flex-wrap:wrap;height:auto;padding-top:12px;padding-bottom:12px;gap:12px}.ix-range{order:3;margin-left:0;width:100%;justify-content:space-between}.ix-out{margin-left:auto}.ix-chart{height:200px}.ix-bh span{display:none}.ix-bh{margin-bottom:10px}}
 </style>
