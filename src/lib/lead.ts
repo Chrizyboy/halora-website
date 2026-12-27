@@ -80,7 +80,7 @@ export const kundenZeilen = (d: Record<string, any>): [string, string][] => [
   ['Leistung', d.Leistung], ['Kundenart', d.Kunde], ['Erreichbar', d.Erreichbar],
 ];
 
-export function internMail(id: string, d: Record<string, any>, dateien: { name: string; angehaengt: boolean }[], pdf: boolean) {
+export function internMail(id: string, d: Record<string, any>, dateien: { name: string; angehaengt: boolean }[], pdfs: string[]) {
   const adr = adresseVon(d), tel = telLink(d.Telefon);
   const knoepfe = [tel && knopf(tel, 'Anrufen ' + d.Telefon, true), d['E-Mail'] && knopf(`mailto:${d['E-Mail']}?subject=${encodeURIComponent('Ihre Anfrage ' + id + ' bei Halora Energie')}`, 'Antworten'), adr && knopf(kartenLink(adr), 'Adresse auf der Karte')].filter(Boolean).join('');
   const rows: [string, string][] = [
@@ -93,18 +93,18 @@ ${knoepfe ? `<p style="margin:0 0 14px">${knoepfe}</p>` : ''}
 ${tabelle(rows)}
 ${d.Details ? zwischentitel('Vorhaben (Assistent und Rechner)') + tabelle(String(d.Details).split('\n').filter(Boolean).map((z) => { const i = z.indexOf(': '); return (i > 0 && i < 70 ? [z.slice(0, i), z.slice(i + 2)] : ['', z]) as [string, string]; })) : ''}
 ${d.Nachricht ? zwischentitel('Nachricht') + `<p style="margin:0;padding:12px 14px;background:#f6f6f7;border-radius:10px">${esc(d.Nachricht).replace(/\n/g, '<br>')}</p>` : ''}
-${zwischentitel('Anhänge')}<ul style="margin:0;padding-left:18px;font-size:14px">${pdf ? `<li>${esc(pdfName(id))} (dasselbe PDF, das die Kundin/der Kunde bekommt)</li>` : ''}${dateien.map((f) => `<li>${esc(f.name)}${f.angehaengt ? '' : ' <span style="color:#A87400">(zu gross fürs Mail, liegt im Dashboard)</span>'}</li>`).join('')}${!pdf && !dateien.length ? '<li style="color:#666">keine</li>' : ''}</ul>
+${zwischentitel('Anhänge')}<ul style="margin:0;padding-left:18px;font-size:14px">${pdfs.map((n) => `<li>${esc(n)} <span style="color:#666">(gleich wie beim Kunden)</span></li>`).join('')}${dateien.map((f) => `<li>${esc(f.name)}${f.angehaengt ? '' : ' <span style="color:#A87400">(zu gross fürs Mail, liegt im Dashboard)</span>'}</li>`).join('')}${!pdfs.length && !dateien.length ? '<li style="color:#666">keine</li>' : ''}</ul>
 ${fehlt.length ? `<p style="margin:8px 0 0;font-size:13.5px"><a href="https://www.halora.ch/intern/" style="color:#A87400">Dashboard öffnen</a></p>` : ''}
 ${zwischentitel('Woher kommt die Anfrage')}${tabelle([['Herkunft', d.Herkunft || 'direkt / unbekannt'], ['Formular', d.Quelle]])}`);
 }
 
-export function kundenMail(id: string, d: Record<string, any>, dateien: string[], pdf: boolean) {
+export function kundenMail(id: string, d: Record<string, any>, dateien: string[], pdfs: string[]) {
   const vorname = String(d.Name || '').split(' ')[0];
   const kurz: [string, string][] = [['Anfrage-Nr.', id], ['Leistung', d.Leistung], ['Adresse', adresseVon(d)], ['Telefon', d.Telefon], ['Dateien', dateien.length ? `${dateien.length} ${dateien.length === 1 ? 'Datei' : 'Dateien'} erhalten` : '']];
   return wrapMail(`<h1 style="margin:0 0 14px;font:500 26px Outfit,Arial,sans-serif">Danke${vorname ? ', ' + esc(vorname) : ''}!</h1>
 <p style="margin:0 0 16px">Wir haben Ihre Anfrage${d.Leistung ? ' zu <b>' + esc(d.Leistung) + '</b>' : ''} erhalten und melden uns <b>innert eines Arbeitstags</b> persönlich bei Ihnen.</p>
 ${tabelle(kurz)}
-${pdf ? `<p style="margin:14px 0 0;font-size:14px;color:#555">Alle Ihre Angaben finden Sie im PDF im Anhang. Fehlt etwas oder hat sich etwas geändert? Antworten Sie einfach auf dieses Mail.</p>` : ''}
+${pdfs.length ? `<p style="margin:14px 0 0;font-size:14px;color:#555">${pdfs.length > 1 ? 'Im Anhang finden Sie alle Ihre Angaben und Ihren Bericht aus dem Solarrechner als PDF.' : 'Alle Ihre Angaben finden Sie im PDF im Anhang.'} Fehlt etwas oder hat sich etwas geändert? Antworten Sie einfach auf dieses Mail.</p>` : ''}
 ${zwischentitel('So geht es weiter')}
 <ol style="margin:0 0 18px;padding-left:20px"><li>Wir rufen Sie an oder schreiben Ihnen und vereinbaren einen Termin.</li><li>Kostenlose Erstberatung bei Ihnen vor Ort.</li><li>Sie erhalten eine Offerte zum Fixpreis. Die Förderung beantragen wir für Sie.</li></ol>
 ${firma.telefon ? `<p style="margin:0 0 18px">Lieber gleich sprechen? Rufen Sie uns an: <a href="${telHref()}" style="color:#111;font-weight:600">${esc(firma.telefon)}</a><br><span style="color:#666;font-size:13.5px">${esc(oeffnungszeiten())}</span></p>` : ''}

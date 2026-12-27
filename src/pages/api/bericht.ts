@@ -1,7 +1,9 @@
 // «Ergebnis per E-Mail» aus dem Solarrechner: Bericht an die Kundin/den Kunden, Kopie an info@, Eintrag im CRM.
 import type { APIRoute } from 'astro';
 import { anCrm, crmDaten } from '../../lib/crm';
-import { esc, hasMail, saveLead, sendMail, wrapMail } from '../../lib/lead';
+import { esc, hasMail, saveDatei, saveLead, sendMail, wrapMail, type Att } from '../../lib/lead';
+// @ts-ignore (JS-Modul ohne Typen)
+import { reportPdf } from '../../lib/rechnerPdf.mjs';
 
 import { env, nachher } from '../../lib/db';
 import { herkunftAus, herkunftText } from '../../lib/herkunft';
@@ -42,21 +44,30 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   const id = await saveLead(d);
   await anCrm(crmDaten(id, d));
 
+  // Bericht als PDF (gleich wie «Bericht als PDF» im Rechner), geht an Kundin/Kunde und Team
+  let pdf: Att | undefined;
+  if (b.calcReport) {
+    try {
+      const rp = await reportPdf(b.calcReport, id);
+      if (rp) { pdf = { name: rp.filename, type: 'application/pdf', data: Buffer.from(rp.content) }; await saveDatei(id, pdf.name, pdf.type, pdf.data).catch(() => {}); }
+    } catch (e) { console.error('[bericht] PDF fehlgeschlagen', id, e); }
+  }
+
   const tabelle = `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;font-size:14.5px;border-collapse:collapse">${items.map(([l, v]) => `<tr><td style="padding:8px 12px 8px 0;color:#666;border-bottom:1px solid #eee;vertical-align:top">${esc(l)}</td><td style="padding:8px 0;border-bottom:1px solid #eee;text-align:right;font-weight:600">${esc(v)}</td></tr>`).join('')}</table>`;
   const kunde = wrapMail(`<h1 style="margin:0 0 10px;font:500 24px Outfit,Arial,sans-serif">${esc(titel)}</h1>
-<p style="margin:0 0 18px">Hier ist Ihr Ergebnis aus dem Solarrechner. Die Werte sind eine erste Einschätzung als Bandbreite; die verbindliche Offerte erstellen wir nach einer kostenlosen Besichtigung.</p>
+<p style="margin:0 0 18px">Hier ist Ihr Ergebnis aus dem Solarrechner${pdf ? ', den ausführlichen Bericht mit Luftbild finden Sie als PDF im Anhang' : ''}. Die Werte sind eine erste Einschätzung als Bandbreite; die verbindliche Offerte erstellen wir nach einer kostenlosen Besichtigung.</p>
 ${tabelle}
 ${ann.length ? `<p style="margin:22px 0 6px;font-weight:600">So wurde gerechnet</p><ul style="margin:0;padding-left:18px;color:#555;font-size:13px">${ann.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
 ${b.followup ? '<p style="margin:20px 0 0">Sie wünschen eine persönliche Einschätzung: Wir melden uns innert eines Arbeitstags bei Ihnen.</p>' : ''}
 <p style="margin:22px 0 0"><a href="https://www.halora.ch/offerte/" style="display:inline-block;background:#E8A317;color:#111;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:600">Kostenlose Beratung anfragen</a></p>
 <p style="margin:22px 0 0">Freundliche Grüsse<br>Ihr Halora-Team</p>`);
   try {
-    await sendMail({ to: mail, subject: titel, html: kunde });
+    await sendMail({ to: mail, subject: titel, html: kunde, att: pdf ? [pdf] : [] });
   } catch (e) {
     console.error('[bericht] Mail fehlgeschlagen', id, e);
     return json({ ok: false, error: 'Das Mail konnte nicht gesendet werden. Bitte speichern Sie den Bericht als PDF.' }, 502);
   }
-  nachher(sendMail({ to: env('LEAD_TO', 'info@halora.ch'), subject: `Solarrechner ${id}: Bericht an ${mail}${b.followup ? ', möchte Kontakt' : ''}`, html: wrapMail(`<p style="margin:0 0 6px;color:#A87400;font-weight:600">Solarrechner-Bericht ${esc(id)}</p><p>${esc(mail)}${b.followup ? ' <b>wünscht eine persönliche Einschätzung.</b>' : ' hat nur den Bericht angefordert.'}</p>${tabelle}`), replyTo: mail })
+  nachher(sendMail({ to: env('LEAD_TO', 'info@halora.ch'), subject: `Solarrechner ${id}: Bericht an ${mail}${b.followup ? ', möchte Kontakt' : ''}`, html: wrapMail(`<p style="margin:0 0 6px;color:#A87400;font-weight:600">Solarrechner-Bericht ${esc(id)}</p><p>${esc(mail)}${b.followup ? ' <b>wünscht eine persönliche Einschätzung.</b>' : ' hat nur den Bericht angefordert.'}</p>${tabelle}${d.Herkunft ? `<p style="margin:16px 0 0;font-size:13.5px;color:#666">Herkunft: ${esc(d.Herkunft)}</p>` : ''}`), replyTo: mail, att: pdf ? [pdf] : [] })
     .catch((e) => console.error('[bericht] internes Mail fehlgeschlagen', id, e)));
   return json({ ok: true, id });
 };

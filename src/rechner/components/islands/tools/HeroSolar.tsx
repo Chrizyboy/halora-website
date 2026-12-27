@@ -5,7 +5,9 @@ import { ASSUMPTIONS, type Household } from '../../../lib/energy';
 import { offerUrl, type Interest, type LeadParams } from '../../../lib/lead';
 import { analyseRoof, defaultSelection, type RoofResult } from '../../../lib/roof';
 import { summarizeRoof } from '../../../lib/roofLayout';
-import { chfSpan, numSpan, paybackText, solarRange, SOLAR } from '../../../lib/solarScenarios';
+import { chfSpan, numSpan, paybackText, solarAssumptions, solarNotices, solarRange, SOLAR } from '../../../lib/solarScenarios';
+import { buildSolarReport } from '../../report/solarReport';
+import { roofImageFromAnalysis } from '../../report/geo';
 import { track } from '../../../lib/track';
 import { useRoofScan } from '../../../lib/roofImage';
 import RoofMap from './RoofMap';
@@ -104,6 +106,22 @@ export default function HeroSolar() {
     kwp: r ? Math.round(r.mid.kwp * 10) / 10 : undefined, ertrag: r ? Math.round(r.mid.prod) : undefined,
     verbrauch: cons, speicher: battery || undefined, quelle: 'startseite',
   };
+  // Klick auf «Offerte anfragen»: Bericht merken, das Offertformular schickt ihn mit (PDF für Kunde und Team)
+  const merkeBericht = () => {
+    if (!r || !sum || !analysis) return;
+    try {
+      const yieldMid = clampY(sum.yieldPerKwp);
+      const data = buildSolarReport({
+        lang: L, tool: 'solarrechner', range: r, offerUrl: offerUrl(L, params), address: hit?.label, canton: hit?.canton,
+        assumptions: solarAssumptions({ lang: L, price: SOLAR.price, feedIn: SOLAR.feedIn, priceEdited: false, feedInEdited: false, yieldPerKwp: yieldMid, yieldSource: 'roof', roof: true, kwp: sum.kwp, battery, existingBuilding: true, hp: false, ev: false }),
+        notices: solarNotices(L, true),
+        roof: roofImageFromAnalysis(analysis.faces, selected, sum.moduleRects, sum.imageShift),
+        roofText: `≈ ${num(sum.modulesLow, L)}–${num(sum.modules, L)} Module · ${num(sum.kwpLow, L, 1)}–${num(sum.kwp, L, 1)} kWp · Luftbild mit gewählten Flächen und möglicher Belegung`,
+        consumption: cons, battery,
+      });
+      localStorage.setItem('ds-calc-report', JSON.stringify({ savedAt: Date.now(), data: { ...data, date: new Date().toISOString() } }));
+    } catch { /* ignorieren */ }
+  };
   const details = '/solarrechner/?' + new URLSearchParams({ adresse: hit?.label ?? '', verbrauch: String(cons), ...(battery ? { speicher: bat } : {}) }).toString();
 
   return (
@@ -127,7 +145,7 @@ export default function HeroSolar() {
                 <Seg name="hs-bat" label="Batteriespeicher" value={bat} options={BATT.map((b) => [b, b === '0' ? 'Ohne' : `${b} kWh`] as [typeof b, string])} onChange={setBat} />
               </div>
               <div class="hs-cta">
-                <a class="btn btn-gold" href={offerUrl(L, params)}>Offerte anfragen</a>
+                <a class="btn btn-gold" href={offerUrl(L, params)} onClick={merkeBericht}>Offerte anfragen</a>
                 <a class="hs-more" href={details}>Alle Details</a>
               </div>
             </>
