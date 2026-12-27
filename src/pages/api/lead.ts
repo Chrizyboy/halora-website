@@ -20,7 +20,8 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   if (h.length >= 5) return json({ ok: false, error: 'Zu viele Anfragen. Bitte versuchen Sie es später noch einmal.' }, 429);
   hits.set(ip, [...h, now]);
 
-  if (!hasMail() && env('LEAD_ALLOW_OUTBOX') !== 'true') return json({ ok: false, error: 'Das Formular ist im Moment nicht verfügbar. Bitte schreiben Sie uns an info@halora.ch.' }, 503);
+  // Ohne Mail-Zugang (MS_*) wird die Anfrage trotzdem gespeichert (Dashboard /intern/) und ans CRM gesendet.
+  const mailAn = hasMail() || env('LEAD_ALLOW_OUTBOX') === 'true';
 
   let fd: FormData;
   try { fd = await request.formData(); } catch { return json({ ok: false, error: 'Ungültige Anfrage.' }, 400); }
@@ -53,11 +54,13 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     }
   }
   await anCrm(crmDaten(id, d, names));
+  if (!mailAn) { console.error('[lead] Kein Mailversand eingerichtet (MS_* fehlt), Anfrage nur gespeichert', id); return json({ ok: true, id }); }
   try {
     await sendMail({ to: env('LEAD_TO', 'info@halora.ch'), subject: `Anfrage ${id}: ${d.Leistung || 'Kontakt'}, ${name}${d.Ort ? ', ' + d.Ort : ''}`, html: internMail(id, d, names.length > att.length ? names.map((n, i) => (i < att.length ? n : n + ' (nicht angehängt, im Dashboard)')) : names), replyTo: mail, att });
   } catch (e) {
-    console.error('[lead] internes Mail fehlgeschlagen', id, e);
-    return json({ ok: false, gespeichert: true, id, error: 'Ihre Anfrage ist gespeichert, aber das Mail konnte nicht gesendet werden. Bitte schreiben Sie uns zusätzlich an info@halora.ch.' }, 502);
+    // Anfrage ist gespeichert und im CRM: für die Kundin/den Kunden gilt sie als angekommen
+    console.error('[lead] internes Mail fehlgeschlagen, Anfrage gespeichert', id, e);
+    return json({ ok: true, id });
   }
   nachher(sendMail({ to: mail, subject: 'Ihre Anfrage bei Halora Energie', html: kundenMail(name, d.Leistung) }).catch((e) => console.error('[lead] Bestätigung fehlgeschlagen', id, e)));
   return json({ ok: true, id });
