@@ -166,6 +166,10 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
   const IM: Record<string, string> = { pv: 'photovoltaik', speicher: 'photovoltaik', ladestation: 'photovoltaik', wp: 'waermepumpe', klima: 'klimaanlage', dach: 'dachsanierung', service: 'service' };
   (q.get('interest') || '').split(',').forEach((i) => IM[i] && setVal('leistung', IM[i]));
   if (q.get('interest')) bekannt.add('leistung');
+  if (q.get('quelle') === 'energierechner' && q.getAll('leistung').length) bekannt.add('leistung');
+  // Werte aus dem Energierechner: Heizung und Wohnfläche
+  if (f.querySelector('[name=heizung]:checked')) bekannt.add('heizung');
+  const wf = Number(q.get('wohnflaeche')); if (wf > 0) { setVal('flaeche', wf <= 150 ? 'bis 150 m²' : wf <= 250 ? '150–250 m²' : 'über 250 m²'); bekannt.add('flaeche'); }
   const tsd = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '’');
   try {
     // Werte aus der Adresse (Solarrechner) haben Vorrang vor älteren Werten aus der Sitzung

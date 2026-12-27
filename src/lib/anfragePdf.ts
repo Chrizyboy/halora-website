@@ -1,6 +1,7 @@
 // PDF «Ihre Anfrage» (1–2 Seiten A4): geht an die Kundin/den Kunden UND an info@,
 // damit das Team genau dasselbe Dokument sieht wie die Kundschaft. Läuft auf dem Server (pdf-lib).
 import { firma } from '../site';
+import { LOGO_DUNKEL_PNG, LOGO_SEITENVERHAELTNIS } from './logoPng';
 
 // Helvetica (WinAnsi) kennt keine Zeichen wie ≈ oder Emojis: vorher ersetzen, sonst bricht pdf-lib ab.
 const sauber = (s: unknown) => String(s ?? '')
@@ -52,11 +53,9 @@ export async function anfragePdf(a: AnfragePdf): Promise<Uint8Array> {
     y -= n * 14 + 6;
   };
 
-  // Kopf: Wortmarke mit Sonnen-o, rechts Titel und Datum
-  const s = 26; let x = M;
-  txt('hal', x, y - s, { s }); x += F.widthOfTextAtSize('hal', s) + 1;
-  pg.drawCircle({ x: x + 8, y: y - s + 7, size: 6.6, borderColor: INK, borderWidth: 2.4 }); pg.drawCircle({ x: x + 8, y: y - s + 7, size: 2.6, color: GOLD });
-  txt('ra', x + 17, y - s, { s }); txt('ENERGIE', M + 1, y - s - 13, { s: 6.5, c: MUT });
+  // Kopf: Original-Logo (PNG aus der Vektor-Vorlage), rechts Titel und Datum
+  const logo = await doc.embedPng(Uint8Array.from(atob(LOGO_DUNKEL_PNG), (c) => c.charCodeAt(0)));
+  const lw = 104; pg.drawImage(logo, { x: M, y: y - lw / LOGO_SEITENVERHAELTNIS - 4, width: lw, height: lw / LOGO_SEITENVERHAELTNIS });
   const datum = new Date().toLocaleDateString('de-CH', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Zurich' });
   txt('Ihre Anfrage', W - M - B.widthOfTextAtSize('Ihre Anfrage', 16), y - 18, { f: B, s: 16 });
   const nr = `Nr. ${a.id} · ${datum}`;

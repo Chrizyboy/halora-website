@@ -12,13 +12,15 @@ export const PERIODE: Record<number, number> = { 8011: 1910, 8012: 1935, 8013: 1
 
 export interface Gebaeude { flaeche: number; baujahr: number; wohnungen: number }
 
-/** Gebäuderegister: Grundfläche × Geschosse × 0,8 ≈ beheizte Fläche, Bauperiode → Baujahr. */
+/** Gebäuderegister. Beheizte Fläche: Summe der Wohnungsflächen (warea), sonst Energiebezugsfläche (gebf),
+ *  sonst Grundfläche × Geschosse × 0,8. Bei Gebäuden mit Gewerbe/Büro wäre die ganze Grundfläche zu gross. */
 export async function ladeGebaeude(egid: string): Promise<Gebaeude | null> {
   if (!/^\d+$/.test(egid)) return null;
   const d = await (await fetch(`https://api3.geo.admin.ch/rest/services/ech/MapServer/ch.bfs.gebaeude_wohnungs_register/${egid}_0?returnGeometry=false`)).json();
   const a = d.feature?.attributes; if (!a) return null;
   const geschosse = Math.min(Number(a.gastw) || 2, 6);
-  const flaeche = a.gebf ? Number(a.gebf) : a.garea ? Number(a.garea) * geschosse * 0.8 : 0;
+  const wohnflaeche = (Array.isArray(a.warea) ? a.warea : [a.warea]).map(Number).filter((x: number) => x > 0).reduce((s: number, x: number) => s + x, 0);
+  const flaeche = wohnflaeche > 0 ? wohnflaeche : a.gebf ? Number(a.gebf) : a.garea ? Number(a.garea) * geschosse * 0.8 : 0;
   return { flaeche: Math.round(flaeche / 5) * 5, baujahr: Number(a.gbauj) || PERIODE[Number(a.gbaup)] || 0, wohnungen: Number(a.ganzwhg) || 1 };
 }
 

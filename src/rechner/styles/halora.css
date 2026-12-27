@@ -61,3 +61,7 @@
 .sc-rep .sc-rep__btn:hover,.sc-rep .sc-rep__btn[aria-expanded=true]{box-shadow:inset 0 0 0 1.5px #E8A317;color:#fff;background:rgba(255,255,255,.06)}
 .sc-rep__mail{margin-top:12px;padding:18px;border-radius:18px;background:#fff;color:#111}
 @media (max-width:520px){.sc-rep{flex-direction:column}}
+
+.ec-mail__tel{display:grid!important;grid-template-columns:1fr!important;gap:6px;margin-top:10px}
+.ec-mail__tel input{width:100%;min-height:48px;border:1px solid #d2d2d7;border-radius:14px;padding:0 14px;font:inherit;background:#fff;color:#111}
+.ec-mail__tel input:focus{outline:none;border-color:#E8A317}

@@ -272,7 +272,7 @@ function PageFrame({ d, i, n, children, body }: { d: ReportData; i: number; n: n
   return (
     <section class="rp-page" aria-label={t.page(i, n)}>
       <header class="rp-page__head">
-        <img src="/img/halora-logo.png" alt="Halora Energie" width="600" height="159" />
+        <img src="/img/halora-logo.png" alt="Halora Energie" width="600" height="166" />
         <p><b>{d.title}</b><br />{d.address ? d.address + ' · ' : ''}{fmtDate(d.date ?? new Date(), d.lang)}</p>
       </header>
       <div class="rp-page__body" ref={body}>{children}</div>
