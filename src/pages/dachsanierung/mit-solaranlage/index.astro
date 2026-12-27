@@ -1,0 +1,49 @@
+---
+// Zielseite «Dachsanierung mit Solaranlage» (Google-Ads-Kampagne «Dach», ab März 2027)
+import Base from '../../../layouts/Base.astro';
+import PageHero from '../../../components/sec/PageHero.astro';
+import Module from '../../../components/sec/Module.astro';
+import Steps from '../../../components/sec/Steps.astro';
+import Preis from '../../../components/sec/Preis.astro';
+import Cta from '../../../components/sec/Cta.astro';
+import Sticky from '../../../components/sec/Sticky.astro';
+
+const OFFERTE = '/offerte/?leistung=dachsanierung&leistung=photovoltaik';
+const module = [
+  { img: 'dach', t: 'Ein Gerüst', d: 'Das Gerüst steht einmal, für Dach und Solaranlage.' },
+  { img: 'da-pruef', t: 'Eine Bewilligung', d: 'Dach und Solaranlage in einem Gesuch. Wir reichen es ein, dazu die Fördergesuche.' },
+  { img: 'pv-indach', t: 'Aufdach oder Indach', d: 'Module auf den neuen Ziegeln oder gleich statt Ziegeln.', tag: 'Höhere Förderung' },
+];
+---
+<Base title="Dachsanierung mit Solaranlage im Aargau | Halora Energie" description="Dach sanieren und Solaranlage bauen in einem Zug: Gerüst und Bewilligung nur einmal, eine Fixpreis-Offerte für beides. Halora aus Muri AG koordiniert alles, inklusive Fördergesuche.">
+  <PageHero kicker="Dach und Solar aus Muri AG" title='Dachsanierung<br /><span class="u">mit Solaranlage.</span>' lead="Neues Dach und Solaranlage in einem Zug. So brauchen Sie Gerüst und Bewilligung nur einmal." cta={{ href: OFFERTE, t: 'Fixpreis-Offerte anfragen' }} cta2={{ href: '/solarrechner/', t: 'Solarrechner öffnen' }} tel trust={['Kostenlose Dachprüfung vor Ort', 'Eine Offerte für Dach und Solar', 'Fördergesuche inklusive']}>
+    <div slot="side" class="ph-foto"><img src="/img/stock/da-solar-800.webp" alt="Dach mit Solarmodulen" width="800" height="600" loading="eager" decoding="async" /></div>
+  </PageHero>
+
+  <Module title="Warum Dach und Solar<br />zusammen?" lead="" items={module} />
+
+  <Steps title="So läuft es ab." items={[
+    { t: 'Dachprüfung', d: 'Kostenlos vor Ort. Wir sagen ehrlich, ob Reparatur oder Sanierung.' },
+    { t: 'Eine Offerte', d: 'Dach und Solaranlage zum Fixpreis, mit voraussichtlicher Förderung.' },
+    { t: 'Gesuche', d: 'Bewilligung und Fördergesuche reichen wir ein.' },
+    { t: 'Bau in einem Zug', d: 'Erst das Dach mit unserem festen Dachpartner, dann die Solaranlage.' },
+  ]} />
+
+  <Preis
+    title="Womit Sie<br />rechnen können"
+    lead="Richtwerte für ein typisches Einfamilienhaus."
+    beispiel="Beispiel: Einfamilienhaus, Steildach rund 150 m², Solaranlage 10 kWp"
+    rows={[
+      { t: 'Dach neu eindecken mit Dämmung', s: 'inkl. Gerüst, Unterdach und MWST', v: 'ca. CHF 280–450 pro m²' },
+      { t: 'Solaranlage komplett montiert', s: 'inkl. Wechselrichter, Anschluss und MWST', v: 'CHF 19’000–25’000' },
+      { t: 'Voraussichtliche Einmalvergütung des Bundes', s: 'Pronovo, für die Solaranlage', v: '– ca. CHF 3’600–4’000' },
+      { t: 'Voraussichtlicher Förderbeitrag Dämmung', s: 'Gebäudeprogramm, je nach Kanton', v: '– ca. CHF 40 pro m²' },
+    ]}
+    inkl={['Dachprüfung und Planung', 'Gerüst nur einmal', 'Bewilligung und Fördergesuche', 'Entsorgung des alten Materials', 'Elektrischer Anschluss durch unsere Elektro-Partnerfirma']}
+    note="Richtwerte Stand Dezember 2026. Förderbeiträge hängen von Kanton, Gemeinde und Dämmwert ab. Verbindlich ist erst die Zusage der Förderstelle."
+    cta={{ href: OFFERTE, t: 'Fixpreis-Offerte anfragen' }}
+    cta2={{ href: '/dachsanierung/', t: 'Mehr zur Dachsanierung' }}
+  />
+  <Cta title="Steht bei Ihnen eine<br />Dachsanierung an?" lead="Wir prüfen das Dach vor Ort und rechnen Dach und Solar zusammen." href={OFFERTE} btn="Kostenlose Dachprüfung anfragen" />
+  <Sticky href={OFFERTE} label="Fixpreis-Offerte anfragen" />
+</Base>

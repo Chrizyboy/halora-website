@@ -20,8 +20,9 @@ export const GET: APIRoute = async ({ url, cookies }) => {
 
   if (art === 'anfragen') {
     const ls = (await anfragen(Date.parse(von + 'T00:00:00+01:00'))) as Record<string, any>[];
-    const felder = ['Name', 'E-Mail', 'Telefon', 'Adresse', 'PLZ', 'Ort', 'Leistung', 'Kunde', 'Erreichbar', 'Nachricht', 'Details', 'Quelle'];
-    body = csv(['Nummer', 'Eingang', ...felder], ls.map((l) => [l.id, zeit(l.zeit), ...felder.map((f) => l[f])]));
+    const felder = ['Name', 'E-Mail', 'Telefon', 'Adresse', 'PLZ', 'Ort', 'Leistung', 'Kunde', 'Erreichbar', 'Nachricht', 'Details', 'Quelle', 'Herkunft'];
+    const hk = ['gclid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'einstieg', 'referrer'];
+    body = csv(['Nummer', 'Eingang', ...felder, ...hk], ls.map((l) => [l.id, zeit(l.zeit), ...felder.map((f) => l[f]), ...hk.map((k) => l._herkunft?.[k])]));
   } else {
     const hs = (await lesen(t)).filter((h) => tagVon(h.t) >= von);
     if (art === 'aufrufe') {

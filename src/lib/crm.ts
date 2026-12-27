@@ -4,6 +4,7 @@
 // Ohne CRM_WEBHOOK_URL passiert nichts. Fehlgeschlagene Übertragungen landen in der Tabelle crm_offen
 // und werden beim nächsten Eingang erneut versucht.
 import { db, env } from './db';
+import type { Herkunft } from './herkunft';
 
 const url = () => env('CRM_WEBHOOK_URL');
 
@@ -25,6 +26,9 @@ export function crmDaten(id: string, d: Record<string, any>, dateien: string[] =
     leistungen: String(d.Leistung || '').split(',').map((s) => s.trim()).filter(Boolean),
     kundenart: d.Kunde || '', erreichbar: d.Erreichbar || '', nachricht: d.Nachricht || '', details: d.Details || '',
     seite: d.Quelle || '', dateien,
+    // Herkunft der Anfrage: gclid, gbraid, wbraid, fbclid, utm_source, utm_medium, utm_campaign, utm_term, utm_content,
+    // einstieg (erste Seite der Sitzung), referrer. Nur Felder mit Wert; ohne Herkunft ein leeres Objekt.
+    herkunft: (d._herkunft || {}) as Herkunft,
   };
 }
 

@@ -1,4 +1,5 @@
 // Halora: vereinfachter Browser-Client. Nur «Ergebnis per E-Mail» → /api/bericht/ (Server: src/pages/api/bericht.ts).
+import { herkunftLesen } from '../../lib/herkunft';
 export type LeadLang = 'de' | 'fr';
 export type LeadResult = { ok: true; id: string } | { ok: false; code: string; message: string; retryable: boolean };
 
@@ -31,7 +32,7 @@ export async function sendReportEmail(args: {
   try {
     const r = await fetch('/api/bericht/', {
       method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ email: args.email, tool: args.tool, report: args.report, consent: args.consent, consentText: args.consentText, followup: !!args.followup, website: args.honeypot ?? '', ms: Date.now() - args.startedAt }),
+      body: JSON.stringify({ email: args.email, tool: args.tool, report: args.report, consent: args.consent, consentText: args.consentText, followup: !!args.followup, website: args.honeypot ?? '', ms: Date.now() - args.startedAt, herkunft: herkunftLesen() }),
     });
     const b = await r.json().catch(() => null);
     if (r.ok && b?.ok) return { ok: true, id: String(b.id) };

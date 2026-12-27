@@ -1,7 +1,7 @@
 ---
 import Zeiten from './Zeiten.astro';
 import Logo from './Logo.astro';
-import { firma, leistungen } from '../site';
+import { firma, leistungen, telHref } from '../site';
 const jahr = new Date().getFullYear();
 ---
 <footer class="ft">
@@ -27,13 +27,13 @@ const jahr = new Date().getFullYear();
         <h4><a href="/kontakt/">Kontakt</a></h4>
         <p>{firma.name}<br />{firma.strasse}<br />{firma.plz} {firma.ort}</p>
         <a href={`mailto:${firma.mail}`}>{firma.mail}</a>
-        {firma.telefon && <a href={`tel:${firma.telefon.replace(/\s/g, '')}`}>{firma.telefon}</a>}
+        {firma.telefon && <a href={telHref()}>{firma.telefon}</a>}
         <div class="ft-zeit"><Zeiten /></div>
       </div>
     </div>
     <div class="ft-bot">
       <span>© {jahr} {firma.name}</span>
-      <span><a href="/impressum/">Impressum</a><a href="/datenschutz/">Datenschutz</a>{import.meta.env.PUBLIC_GA_ID && <button type="button" data-cookie-settings>Cookie-Einstellungen</button>}</span>
+      <span><a href="/impressum/">Impressum</a><a href="/datenschutz/">Datenschutz</a>{(import.meta.env.PUBLIC_GA_ID || import.meta.env.PUBLIC_GADS_ID || import.meta.env.PUBLIC_META_PIXEL_ID) && <button type="button" data-cookie-settings>Cookie-Einstellungen</button>}</span>
     </div>
   </div>
 </footer>

@@ -4,6 +4,7 @@ import { anCrm, crmDaten } from '../../lib/crm';
 import { esc, hasMail, saveLead, sendMail, wrapMail } from '../../lib/lead';
 
 import { env, nachher } from '../../lib/db';
+import { herkunftAus, herkunftText } from '../../lib/herkunft';
 
 export const prerender = false;
 
@@ -36,6 +37,8 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     Nachricht: b.followup ? 'Wünscht eine persönliche Einschätzung (Rückmeldung erbeten).' : 'Nur Bericht per E-Mail angefordert.',
     Details: items.map(([l, v]) => `${l}: ${v}`).join('\n'), Quelle: '/solarrechner/', Einwilligung: str(b.consentText, 600),
   };
+  const herkunft = herkunftAus(b.herkunft);
+  if (Object.keys(herkunft).length) { d.Herkunft = herkunftText(herkunft); d._herkunft = herkunft; }
   const id = await saveLead(d);
   await anCrm(crmDaten(id, d));
 

@@ -80,7 +80,9 @@ const T = {
     compare: 'Drei Szenarien im Vergleich',
     score: 'Unabhängigkeits-Score',
     scoreNote: 'Mit Wärmepumpe, Speicher und Solar-Ladestation steigt der Score weiter.',
-    cta: 'Unverbindliche Offerte anfragen',
+    cta: 'Fixpreis-Offerte anfragen',
+    ctaRoof: 'Fixpreis-Offerte für dieses Dach anfragen',
+    ctaNote: 'Kostenlos und unverbindlich. Ihre Werte aus dem Rechner sind schon eingetragen.',
     cta2: 'Persönliche Einschätzung erhalten',
     cta2Text: 'Lieber zuerst reden? Wir prüfen Ihr Ergebnis und melden uns, unverbindlich.',
     small: 'Sehr kleine Anlage: Fixkosten fallen stark ins Gewicht, die Preise offerieren wir individuell.',
@@ -144,6 +146,8 @@ const T = {
     score: 'Score d’indépendance',
     scoreNote: 'Avec pompe à chaleur, batterie et borne de recharge solaire, le score augmente encore.',
     cta: 'Demander un devis sans engagement',
+    ctaRoof: 'Demander un devis à prix fixe pour ce toit',
+    ctaNote: 'Gratuit et sans engagement. Les valeurs du calculateur sont déjà reprises.',
     cta2: 'Obtenir une évaluation personnelle',
     cta2Text: 'Vous préférez d’abord en parler ? Nous examinons votre résultat et vous recontactons – sans engagement.',
     small: 'Très petite installation : les coûts fixes pèsent lourd, les prix sont établis individuellement.',
@@ -388,6 +392,11 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
                 <Kpi big label={t.net} value={chfSpan(r.net, L)} sub={t.netSub} />
               </dl>
               <p class="sc-sum"><b>{t.payback}{L === 'fr' ? ' : ' : ': '}{pt.range}</b> · {pt.mid}</p>
+              <a class="btn tl-cta__main sc-offer tl-noprint" href={offerUrl(L, params)}>
+                {useRoof ? t.ctaRoof : t.cta}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" /></svg>
+              </a>
+              <p class="sc-offer__note tl-noprint">{t.ctaNote}</p>
             </div>
 
             {(r.flags.small || r.flags.large || r.flags.noConsumption || r.flags.neverPays) && (
@@ -433,7 +442,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
               <p>{t.scoreNote}</p>
             </div>
 
-            <OfferCta lang={L} label={t.cta} params={params}>
+            <OfferCta lang={L} label={useRoof ? t.ctaRoof : t.cta} params={params}>
               <div class="sc-cta2">
                 <p>{t.cta2Text}</p>
                 <a class="btn btn--ghost" href={offerUrl(L, { ...params, quelle: 'solarrechner-beratung' })}>{t.cta2}</a>

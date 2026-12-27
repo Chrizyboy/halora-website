@@ -1,5 +1,5 @@
 // Halora-Anpassung für den übernommenen Solarrechner: Firmendaten und Links der Halora-Website.
-import { firma } from '../../site';
+import { firma, telHref } from '../../site';
 
 export type Lang = 'de' | 'fr';
 
@@ -12,7 +12,7 @@ export const company = {
   ],
 };
 
-export const tel = (phone: string) => 'tel:' + phone.replace(/\s/g, '');
+export const tel = (phone: string) => telHref(phone);
 
 export const routes = {
   home: '', offerte: 'offerte', solarrechner: 'solarrechner', foerderung: 'foerderung',

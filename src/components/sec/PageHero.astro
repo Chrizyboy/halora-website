@@ -1,16 +1,28 @@
 ---
 // Heller Seitenkopf für Unterseiten: Text links, Werkzeug/Bild rechts (Slot «side»).
-interface Props { kicker: string; title: string; lead: string; trust?: string[]; cta?: { href: string; t: string }; cta2?: { href: string; t: string } }
-const { kicker, title, lead, trust = ['Erstberatung vor Ort kostenlos', 'Offerte zum Fixpreis', 'Fördergesuche inklusive'], cta, cta2 } = Astro.props;
+// tel: Telefonnummer zum Antippen unter den Knöpfen (für Anzeigen-Zielseiten).
+import Icon from '../Icon.astro';
+import { firma, telHref } from '../../site';
+interface Props { kicker: string; title: string; lead: string; trust?: string[]; cta?: { href: string; t: string }; cta2?: { href: string; t: string }; tel?: boolean }
+const { kicker, title, lead, trust = ['Erstberatung vor Ort kostenlos', 'Offerte zum Fixpreis', 'Fördergesuche inklusive'], cta, cta2, tel = false } = Astro.props;
 ---
 <section class="ph" data-hero>
   <div class="wrap ph-in">
     <div class="ph-txt">
       <h1><span class="kicker h1-k">{kicker}</span><span class="h1-t" set:html={title} /></h1>
-      <p class="lead">{lead}</p>
+      <p class="lead" set:html={lead} />
       {(cta || cta2) && <div class="ph-btns">{cta && <a class="btn btn-gold" href={cta.href}>{cta.t}</a>}{cta2 && <a class="btn btn-line" href={cta2.href}>{cta2.t}</a>}</div>}
+      {tel && firma.telefon && <p class="ph-tel"><a href={telHref()}><Icon name="tel" size={20} /><span>Lieber anrufen? <b>{firma.telefon}</b></span></a></p>}
       <ul class="trust">{trust.map((t) => <li><span class="ring"></span>{t}</li>)}</ul>
     </div>
     <div class="ph-side"><slot name="side" /></div>
   </div>
 </section>
+<style is:global>
+.ph-tel{margin:16px 0 0;font-size:15.5px;animation:fadeUp .8s var(--ease-o) .46s both}
+.ph-tel a{display:inline-flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;min-height:44px}
+.ph-tel a:hover b{text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:3px}
+.ph-tel .ic{color:var(--gold-d,#A87400);flex:none}
+.ph-tel b{font-weight:600;white-space:nowrap}
+@media (max-width:700px){.ph-tel{margin-top:10px;text-align:center}.ph-tel a{justify-content:center}}
+</style>

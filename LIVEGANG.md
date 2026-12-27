@@ -29,3 +29,13 @@ Danach Google Search Console mit Sitemap `https://www.halora.ch/sitemap-index.xm
 
 ## Lokal testen
 `cp .dev.vars.example .dev.vars`, Werte eintragen, `npm run build && npx astro preview`.
+
+## Google Ads / Meta einschalten (erst nach Chris' Ja)
+Solange keine ID eingetragen ist, gibt es keinen Cookie-Hinweis und nichts lädt von Google oder Meta.
+Cloudflare > Workers > halora-website > Settings > **Build** > Variables (nicht Secrets, die Werte sind öffentlich), dann neu bauen:
+- `PUBLIC_GADS_ID` = Google-Ads-Tag, z. B. `AW-123456789`
+- `PUBLIC_GADS_LABEL` = Conversion-Label der Aktion «Anfrage gesendet» (Teil nach dem `/` im Ereignis-Snippet)
+- optional `PUBLIC_GA_ID` (Google Analytics 4) und `PUBLIC_META_PIXEL_ID` (Meta-Pixel)
+
+In Google Ads als Tracking-Vorlage/Suffix: `utm_source=google&utm_medium=cpc&utm_campaign={campaignid}&utm_term={keyword}&utm_content={creative}`.
+Die Herkunft (gclid, UTM, Einstiegsseite, Referrer) geht immer mit jeder Anfrage ins CRM (Feld `herkunft`), auch ohne IDs.
