@@ -4,6 +4,8 @@
 // Anfragen und Fotos liegen in der Cloudflare-Datenbank (lib/db.ts).
 import { randomBytes } from 'node:crypto';
 import { db, env } from './db';
+import { firma, telHref } from '../site';
+import { oeffnungszeiten } from './anfragePdf';
 
 export type Att = { name: string; type: string; data: Buffer };
 
@@ -56,23 +58,56 @@ export const wrapMail = (inner: string) => `<!doctype html><html><body style="ma
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fff;border-radius:16px;overflow:hidden">
 <tr><td style="padding:26px 32px;border-bottom:3px solid #E8A317;font:400 28px Outfit,Arial,sans-serif;letter-spacing:-.5px">hal<span style="color:#E8A317">●</span>ra</td></tr>
 <tr><td style="padding:28px 32px;font-size:15px;line-height:1.6">${inner}</td></tr>
-<tr><td style="padding:18px 32px;background:#0b0b0b;color:#bbb;font-size:12.5px;line-height:1.6">Halora Energie · Aarauerstrasse 7 · 5630 Muri AG · info@halora.ch</td></tr>
+<tr><td style="padding:18px 32px;background:#0b0b0b;color:#bbb;font-size:12.5px;line-height:1.6">${esc(firma.name)} · ${esc(firma.strasse)} · ${esc(firma.plz)} ${esc(firma.ort)}<br>${firma.telefon ? `<a href="${telHref()}" style="color:#bbb;text-decoration:none">${esc(firma.telefon)}</a> · ` : ''}<a href="mailto:${esc(firma.mail)}" style="color:#bbb;text-decoration:none">${esc(firma.mail)}</a> · <a href="https://www.halora.ch/" style="color:#bbb;text-decoration:none">halora.ch</a></td></tr>
 </table></td></tr></table></body></html>`;
 
-export function internMail(id: string, d: Record<string, any>, files: string[]) {
-  const rows = Object.entries(d).filter(([k, v]) => v && !k.startsWith('_')).map(([k, v]) => `<tr><td style="padding:6px 12px 6px 0;color:#666;vertical-align:top;white-space:nowrap">${esc(k)}</td><td style="padding:6px 0">${esc(Array.isArray(v) ? v.join(', ') : v).replace(/\n/g, '<br>')}</td></tr>`).join('');
+// Bausteine für die Mails
+const knopf = (href: string, text: string, gold = false) => `<a href="${esc(href)}" style="display:inline-block;margin:0 8px 8px 0;background:${gold ? '#E8A317' : '#111'};color:${gold ? '#111' : '#fff'};text-decoration:none;padding:11px 18px;border-radius:999px;font-weight:600;font-size:14px">${esc(text)}</a>`;
+const tabelle = (rows: [string, string][]) => `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;font-size:14.5px;border-collapse:collapse">${rows.filter(([, v]) => v).map(([k, v]) => `<tr><td style="padding:7px 14px 7px 0;color:#666;vertical-align:top;white-space:nowrap;border-bottom:1px solid #eee">${esc(k)}</td><td style="padding:7px 0;border-bottom:1px solid #eee">${esc(v).replace(/\n/g, '<br>')}</td></tr>`).join('')}</table>`;
+const zwischentitel = (t: string) => `<p style="margin:24px 0 8px;font-weight:600">${esc(t)}</p>`;
+/** tel:-Link aus einer Schweizer Nummer (079 …, +41 …, 0041 …); leer, wenn es keine Nummer ist */
+export const telLink = (t: string) => { const n = String(t || '').replace(/[^\d+]/g, '').replace(/^00/, '+'); return n.length >= 9 ? 'tel:' + (n.startsWith('+') ? n : '+41' + n.replace(/^0/, '')) : ''; };
+/** Kartenlink zur Adresse (Google Maps, öffnet am Handy die Karten-App) */
+export const kartenLink = (adr: string) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(adr);
+/** Dach auf map.geo.admin.ch mit der Ebene «Eignung Dächer» (sonnendach) */
+export const dachLink = (adr: string) => 'https://map.geo.admin.ch/?lang=de&topic=energie&layers=ch.bfe.solarenergie-eignung-daecher&swisssearch=' + encodeURIComponent(adr);
+export const adresseVon = (d: Record<string, any>) => [d.Adresse, [d.PLZ, d.Ort].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+export const pdfName = (id: string) => `Halora-Anfrage-${id}.pdf`;
+
+/** Angaben der Kundin/des Kunden für Kundenmail und PDF (ohne Herkunft, Quelle und interne Felder) */
+export const kundenZeilen = (d: Record<string, any>): [string, string][] => [
+  ['Name', d.Name], ['E-Mail', d['E-Mail']], ['Telefon', d.Telefon], ['Adresse', adresseVon(d)],
+  ['Leistung', d.Leistung], ['Kundenart', d.Kunde], ['Erreichbar', d.Erreichbar],
+];
+
+export function internMail(id: string, d: Record<string, any>, dateien: { name: string; angehaengt: boolean }[], pdf: boolean) {
+  const adr = adresseVon(d), tel = telLink(d.Telefon);
+  const knoepfe = [tel && knopf(tel, 'Anrufen ' + d.Telefon, true), d['E-Mail'] && knopf(`mailto:${d['E-Mail']}?subject=${encodeURIComponent('Ihre Anfrage ' + id + ' bei Halora Energie')}`, 'Antworten'), adr && knopf(kartenLink(adr), 'Adresse auf der Karte')].filter(Boolean).join('');
+  const rows: [string, string][] = [
+    ['Name', d.Name], ['Telefon', d.Telefon], ['E-Mail', d['E-Mail']], ['Adresse', adr], ['Leistung', d.Leistung], ['Kundenart', d.Kunde], ['Erreichbar', d.Erreichbar],
+  ];
+  const fehlt = dateien.filter((f) => !f.angehaengt);
   return wrapMail(`<p style="margin:0 0 6px;color:#A87400;font-weight:600">Neue Anfrage ${esc(id)}</p>
-<h1 style="margin:0 0 18px;font:500 24px Outfit,Arial,sans-serif">${esc(d.Name || '')}${d.Leistung ? ', ' + esc(d.Leistung) : ''}</h1>
-<table role="presentation" cellpadding="0" cellspacing="0" style="font-size:14.5px">${rows}</table>
-${files.length ? `<p style="margin:18px 0 0;color:#666">Fotos: ${files.map(esc).join(', ')}</p>` : ''}
-<p style="margin:22px 0 0"><a href="mailto:${esc(d['E-Mail'])}" style="display:inline-block;background:#111;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:600">Antworten</a></p>`);
+<h1 style="margin:0 0 16px;font:500 24px Outfit,Arial,sans-serif">${esc(d.Name || '')}${d.Leistung ? ', ' + esc(d.Leistung) : ''}</h1>
+${knoepfe ? `<p style="margin:0 0 14px">${knoepfe}</p>` : ''}
+${tabelle(rows)}
+${d.Details ? zwischentitel('Vorhaben (Assistent und Rechner)') + tabelle(String(d.Details).split('\n').filter(Boolean).map((z) => { const i = z.indexOf(': '); return (i > 0 && i < 70 ? [z.slice(0, i), z.slice(i + 2)] : ['', z]) as [string, string]; })) : ''}
+${d.Nachricht ? zwischentitel('Nachricht') + `<p style="margin:0;padding:12px 14px;background:#f6f6f7;border-radius:10px">${esc(d.Nachricht).replace(/\n/g, '<br>')}</p>` : ''}
+${zwischentitel('Anhänge')}<ul style="margin:0;padding-left:18px;font-size:14px">${pdf ? `<li>${esc(pdfName(id))} (dasselbe PDF, das die Kundin/der Kunde bekommt)</li>` : ''}${dateien.map((f) => `<li>${esc(f.name)}${f.angehaengt ? '' : ' <span style="color:#A87400">(zu gross fürs Mail, liegt im Dashboard)</span>'}</li>`).join('')}${!pdf && !dateien.length ? '<li style="color:#666">keine</li>' : ''}</ul>
+${fehlt.length ? `<p style="margin:8px 0 0;font-size:13.5px"><a href="https://www.halora.ch/intern/" style="color:#A87400">Dashboard öffnen</a></p>` : ''}
+${zwischentitel('Woher kommt die Anfrage')}${tabelle([['Herkunft', d.Herkunft || 'direkt / unbekannt'], ['Formular', d.Quelle]])}`);
 }
 
-export function kundenMail(name: string, leistung: string) {
-  return wrapMail(`<h1 style="margin:0 0 14px;font:500 26px Outfit,Arial,sans-serif">Danke${name ? ', ' + esc(name.split(' ')[0]) : ''}!</h1>
-<p style="margin:0 0 14px">Wir haben Ihre Anfrage${leistung ? ' zu <b>' + esc(leistung) + '</b>' : ''} erhalten und melden uns <b>innert eines Arbeitstags</b> persönlich bei Ihnen.</p>
-<p style="margin:0 0 14px">So geht es weiter:</p>
-<ol style="margin:0 0 18px;padding-left:20px"><li>Wir rufen Sie an oder schreiben Ihnen und vereinbaren einen Termin.</li><li>Kostenlose Erstberatung bei Ihnen vor Ort.</li><li>Sie erhalten eine Offerte zum Fixpreis, inklusive Förderung.</li></ol>
+export function kundenMail(id: string, d: Record<string, any>, dateien: string[], pdf: boolean) {
+  const vorname = String(d.Name || '').split(' ')[0];
+  const kurz: [string, string][] = [['Anfrage-Nr.', id], ['Leistung', d.Leistung], ['Adresse', adresseVon(d)], ['Telefon', d.Telefon], ['Dateien', dateien.length ? `${dateien.length} ${dateien.length === 1 ? 'Datei' : 'Dateien'} erhalten` : '']];
+  return wrapMail(`<h1 style="margin:0 0 14px;font:500 26px Outfit,Arial,sans-serif">Danke${vorname ? ', ' + esc(vorname) : ''}!</h1>
+<p style="margin:0 0 16px">Wir haben Ihre Anfrage${d.Leistung ? ' zu <b>' + esc(d.Leistung) + '</b>' : ''} erhalten und melden uns <b>innert eines Arbeitstags</b> persönlich bei Ihnen.</p>
+${tabelle(kurz)}
+${pdf ? `<p style="margin:14px 0 0;font-size:14px;color:#555">Alle Ihre Angaben finden Sie im PDF im Anhang. Fehlt etwas oder hat sich etwas geändert? Antworten Sie einfach auf dieses Mail.</p>` : ''}
+${zwischentitel('So geht es weiter')}
+<ol style="margin:0 0 18px;padding-left:20px"><li>Wir rufen Sie an oder schreiben Ihnen und vereinbaren einen Termin.</li><li>Kostenlose Erstberatung bei Ihnen vor Ort.</li><li>Sie erhalten eine Offerte zum Fixpreis. Die Förderung beantragen wir für Sie.</li></ol>
+${firma.telefon ? `<p style="margin:0 0 18px">Lieber gleich sprechen? Rufen Sie uns an: <a href="${telHref()}" style="color:#111;font-weight:600">${esc(firma.telefon)}</a><br><span style="color:#666;font-size:13.5px">${esc(oeffnungszeiten())}</span></p>` : ''}
 <p style="margin:0">Freundliche Grüsse<br>Ihr Halora-Team</p>`);
 }
 

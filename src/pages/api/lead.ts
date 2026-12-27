@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { anCrm, crmDaten } from '../../lib/crm';
-import { saveLead, sendMail, internMail, kundenMail, hasMail, saveDatei, type Att } from '../../lib/lead';
+import { saveLead, sendMail, internMail, kundenMail, hasMail, saveDatei, kundenZeilen, pdfName, type Att } from '../../lib/lead';
+import { anfragePdf } from '../../lib/anfragePdf';
 
 import { env, nachher } from '../../lib/db';
 import { herkunftAus, herkunftText } from '../../lib/herkunft';
@@ -43,25 +44,36 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
 
   const id = await saveLead(d);
   const files = fd.getAll('fotos').filter((f): f is File => f instanceof File && f.size > 0).slice(0, MAX_FILES);
-  const att: Att[] = []; const names: string[] = []; let total = 0;
+  const att: Att[] = []; const names: string[] = []; const liste: { name: string; angehaengt: boolean }[] = []; let total = 0;
   if (files.length) {
     for (const f of files) {
       if (f.size > MAX_FILE || !OK_TYPES.test(f.type)) continue;
       const buf = Buffer.from(await f.arrayBuffer());
       await saveDatei(id, f.name, f.type, buf).catch((e) => console.error('[lead] Datei speichern', id, e));
       names.push(f.name);
-      if (total + buf.length <= MAX_ATT) { att.push({ name: f.name, type: f.type, data: buf }); total += buf.length; }
+      const passt = total + buf.length <= MAX_ATT;
+      if (passt) { att.push({ name: f.name, type: f.type, data: buf }); total += buf.length; }
+      liste.push({ name: f.name, angehaengt: passt });
     }
   }
   await anCrm(crmDaten(id, d, names));
   if (!mailAn) { console.error('[lead] Kein Mailversand eingerichtet (MS_* fehlt), Anfrage nur gespeichert', id); return json({ ok: true, id }); }
+
+  // PDF «Ihre Anfrage»: dasselbe Dokument für Kundin/Kunde und Team. Schlägt es fehl, gehen die Mails ohne PDF.
+  let pdf: Att | undefined;
   try {
-    await sendMail({ to: env('LEAD_TO', 'info@halora.ch'), subject: `Anfrage ${id}: ${d.Leistung || 'Kontakt'}, ${name}${d.Ort ? ', ' + d.Ort : ''}`, html: internMail(id, d, names.length > att.length ? names.map((n, i) => (i < att.length ? n : n + ' (nicht angehängt, im Dashboard)')) : names), replyTo: mail, att });
+    const bytes = await anfragePdf({ id, zeilen: kundenZeilen(d), details: d.Details, nachricht: d.Nachricht, dateien: names });
+    pdf = { name: pdfName(id), type: 'application/pdf', data: Buffer.from(bytes) };
+    await saveDatei(id, pdf.name, pdf.type, pdf.data).catch((e) => console.error('[lead] PDF speichern', id, e));
+  } catch (e) { console.error('[lead] PDF fehlgeschlagen', id, e); }
+
+  try {
+    await sendMail({ to: env('LEAD_TO', 'info@halora.ch'), subject: `Anfrage ${id}: ${d.Leistung || 'Kontakt'}, ${name}${d.Ort ? ', ' + d.Ort : ''}`, html: internMail(id, d, liste, !!pdf), replyTo: mail, att: pdf ? [pdf, ...att] : att });
   } catch (e) {
     // Anfrage ist gespeichert und im CRM: für die Kundin/den Kunden gilt sie als angekommen
     console.error('[lead] internes Mail fehlgeschlagen, Anfrage gespeichert', id, e);
     return json({ ok: true, id });
   }
-  nachher(sendMail({ to: mail, subject: 'Ihre Anfrage bei Halora Energie', html: kundenMail(name, d.Leistung) }).catch((e) => console.error('[lead] Bestätigung fehlgeschlagen', id, e)));
+  nachher(sendMail({ to: mail, subject: `Ihre Anfrage ${id} bei Halora Energie`, html: kundenMail(id, d, names, !!pdf), att: pdf ? [pdf] : [] }).catch((e) => console.error('[lead] Bestätigung fehlgeschlagen', id, e)));
   return json({ ok: true, id });
 };
