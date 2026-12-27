@@ -474,13 +474,13 @@ export function reportPayloadFromData(d: ReportData): ReportPayload {
 
 const MT = {
   de: {
-    title: 'Ergebnis per E-Mail erhalten', label: 'Ihre E-Mail-Adresse', btn: 'Senden', ok: 'Danke! Wir senden Ihnen das Ergebnis an diese Adresse.',
+    title: 'Ergebnis per E-Mail erhalten', label: 'Ihre E-Mail-Adresse', btn: 'Senden', ok: 'Danke! Ihr Bericht ist als PDF unterwegs an diese Adresse.',
     bad: 'Bitte eine gültige E-Mail-Adresse eingeben.', noConsent: 'Bitte bestätigen Sie die Einwilligung.',
     consent: 'Ich bin einverstanden, dass Halora Energie meine E-Mail-Adresse und das Ergebnis speichert, um mir den Bericht zu senden.',
     followup: 'Bitte kontaktieren Sie mich für eine persönliche Einschätzung (freiwillig).', privacy: 'Datenschutzerklärung',
   },
   fr: {
-    title: 'Recevoir le résultat par e-mail', label: 'Votre adresse e-mail', btn: 'Envoyer', ok: 'Merci ! Nous vous envoyons le résultat à cette adresse.',
+    title: 'Recevoir le résultat par e-mail', label: 'Votre adresse e-mail', btn: 'Envoyer', ok: 'Merci ! Votre rapport en PDF est en route vers cette adresse.',
     bad: 'Veuillez saisir une adresse e-mail valide.', noConsent: 'Veuillez confirmer votre consentement.',
     consent: 'J’accepte que Halora Energie enregistre mon adresse e-mail et le résultat afin de m’envoyer le rapport.',
     followup: 'Veuillez me contacter pour une évaluation personnelle (facultatif).', privacy: 'Déclaration de protection des données',

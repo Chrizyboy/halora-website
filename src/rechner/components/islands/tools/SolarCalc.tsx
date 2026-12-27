@@ -81,8 +81,9 @@ const T = {
     score: 'Unabhängigkeits-Score',
     scoreNote: 'Mit Wärmepumpe, Speicher und Solar-Ladestation steigt der Score weiter.',
     cta: 'Fixpreis-Offerte anfragen',
-    ctaRoof: 'Fixpreis-Offerte für dieses Dach anfragen',
-    ctaNote: 'Kostenlos und unverbindlich. Ihre Werte aus dem Rechner sind schon eingetragen.',
+    ctaRoof: 'Offerte für diese Anlage anfragen',
+    ctaNote: 'Kostenlos und unverbindlich. Wir prüfen Ihr Dach vor Ort, dann erhalten Sie einen Fixpreis. Ihr Bericht geht automatisch mit.',
+    repMail: 'Bericht per E-Mail', repPdf: 'Bericht als PDF',
     cta2: 'Persönliche Einschätzung erhalten',
     cta2Text: 'Lieber zuerst reden? Wir prüfen Ihr Ergebnis und melden uns, unverbindlich.',
     small: 'Sehr kleine Anlage: Fixkosten fallen stark ins Gewicht, die Preise offerieren wir individuell.',
@@ -146,8 +147,9 @@ const T = {
     score: 'Score d’indépendance',
     scoreNote: 'Avec pompe à chaleur, batterie et borne de recharge solaire, le score augmente encore.',
     cta: 'Demander un devis sans engagement',
-    ctaRoof: 'Demander un devis à prix fixe pour ce toit',
-    ctaNote: 'Gratuit et sans engagement. Les valeurs du calculateur sont déjà reprises.',
+    ctaRoof: 'Demander un devis pour cette installation',
+    ctaNote: 'Gratuit et sans engagement. Nous contrôlons votre toit sur place, puis vous recevez un prix fixe. Votre rapport est joint automatiquement.',
+    repMail: 'Rapport par e-mail', repPdf: 'Rapport en PDF',
     cta2: 'Obtenir une évaluation personnelle',
     cta2Text: 'Vous préférez d’abord en parler ? Nous examinons votre résultat et vous recontactons – sans engagement.',
     small: 'Très petite installation : les coûts fixes pèsent lourd, les prix sont établis individuellement.',
@@ -166,6 +168,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
   const L = lang;
   const u = lang === 'de' ? 'kWp' : 'kWc';
   const [phase, setPhase] = useState<'addr' | 'calc'>('addr');
+  const [mailOpen, setMailOpen] = useState(false);
   const [hit, setHit] = useState<Hit | null>(null);
   const [analysis, setAnalysis] = useState<RoofResult | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -397,6 +400,15 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" /></svg>
               </a>
               <p class="sc-offer__note tl-noprint">{t.ctaNote}</p>
+              {/* Bericht ohne Offerte: per E-Mail (PDF im Anhang) oder direkt als PDF */}
+              <div class="sc-rep tl-noprint">
+                <button type="button" class="sc-rep__btn" aria-expanded={mailOpen} onClick={() => setMailOpen((o) => !o)}>
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></svg>
+                  {t.repMail}
+                </button>
+                <ReportButton lang={L} build={buildReport} label={t.repPdf} className="sc-rep__btn" />
+              </div>
+              {mailOpen && <div class="sc-rep__mail tl-noprint"><MailForm lang={L} id="sc-mail-top" build={buildReport} /></div>}
             </div>
 
             {(r.flags.small || r.flags.large || r.flags.noConsumption || r.flags.neverPays) && (
