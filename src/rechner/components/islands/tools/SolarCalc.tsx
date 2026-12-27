@@ -178,7 +178,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
   const [kwpIn, setKwpIn] = useState(10);
   const [area, setArea] = useState(50);
   const [yieldIn, setYieldIn] = useState(ASSUMPTIONS.yieldDefault);
-  const [sizing, setSizing] = useState<Sizing>('roof');
+  const [sizing, setSizing] = useState<Sizing>('need');
   const [cons, setCons] = useState(4500);
   const [hp, setHp] = useState(false);
   const [ev, setEv] = useState(false);
