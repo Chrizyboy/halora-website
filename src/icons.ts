@@ -13,6 +13,7 @@ export const icons: Record<string, string> = {
   gemeinde: '<path d="M16 3v6M12 6h8"/><path d="M6 28V15l10-6 10 6v13"/><path d="M13 28v-6h6v6"/>',
   ort: '<path d="M16 29s9-8.5 9-15a9 9 0 0 0-18 0c0 6.5 9 15 9 15z"/><circle cx="16" cy="14" r="3"/>',
   mail: '<rect x="3" y="7" width="26" height="18" rx="2"/><path d="M3 9l13 9 13-9"/>',
+  tel: '<path d="M11.5 4.5H7.5a2 2 0 0 0-2 2.2C6.6 18 14 25.4 25.3 26.5a2 2 0 0 0 2.2-2v-4l-5.5-2.2-2.8 2.8a14 14 0 0 1-6.3-6.3l2.8-2.8z"/>',
   uhr: '<circle cx="16" cy="16" r="12"/><path d="M16 9v7l5 3"/>',
   menu: '<path d="M5 10h22M5 16h22M5 22h22"/>',
   x: '<path d="M8 8l16 16M24 8L8 24"/>',

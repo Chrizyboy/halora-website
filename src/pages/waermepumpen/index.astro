@@ -7,6 +7,7 @@ import Preis from '../../components/sec/Preis.astro';
 import Faq from '../../components/sec/Faq.astro';
 import Cta from '../../components/sec/Cta.astro';
 import Sticky from '../../components/sec/Sticky.astro';
+import Steps from '../../components/sec/Steps.astro';
 
 const module = [
   { img: 'wp-luft', t: 'Luft/Wasser', d: 'Die häufigste Lösung beim Heizungsersatz.' },
@@ -20,9 +21,15 @@ const module = [
 const faq = FAQ.waermepumpen;
 ---
 <Base title="Wärmepumpe & Heizungsersatz im Aargau | Halora Energie" description="Ölheizung oder Gasheizung ersetzen: Luft/Wasser- und Erdsonden-Wärmepumpen von Halora aus Muri AG. Kostenschätzung, Rückbau, Fördergesuche und Fixpreis-Offerte aus einer Hand.">
-  <PageHero kicker="Wärmepumpe und Heizungsersatz aus Muri AG" title='Welche Wärmepumpe<br /><span class="u">passt zu Ihrem Haus?</span>' lead="Raus aus Öl und Gas. Rückbau und Gesuche inklusive." cta={{ href: '/offerte/?leistung=waermepumpe', t: 'Kostenlose Beratung anfragen' }}>
+  <PageHero kicker="Wärmepumpe aus Muri AG" title='Ölheizung oder Gasheizung<br /><span class="u">ersetzen.</span>' lead="Wir ersetzen Ihre Öl- oder Gasheizung durch eine Wärmepumpe und bauen die alte Heizung zurück." cta={{ href: '/offerte/?leistung=waermepumpe', t: 'Fixpreis-Offerte anfragen' }} tel trust={['Kostenlose Beratung vor Ort', 'Offerte zum Fixpreis', 'Fördergesuche inklusive', 'Rückbau der alten Heizung']}>
     <div slot="side" class="ph-foto"><img src="/img/stock/wp-luft-800.webp" alt="Luft/Wasser-Wärmepumpe neben einem Wohnhaus" width="800" height="600" loading="eager" decoding="async" /></div>
   </PageHero>
+
+  <Steps title="So läuft der<br />Heizungsersatz." items={[
+    { t: 'Beratung vor Ort', d: 'Kostenlos. Wir schauen Heizung, Haus und den Platz für das Aussengerät an.' },
+    { t: 'Fixpreis-Offerte', d: 'Schriftlich, mit dem voraussichtlichen Förderbeitrag. Die Gesuche stellen wir.' },
+    { t: 'Einbau und Rückbau', d: 'Wärmepumpe rein, alte Heizung und Tank raus. Ein Ansprechpartner für alles.' },
+  ]} />
 
   <Module title="Die richtige Heizung<br />für Ihr Gebäude." lead="" items={module} />
 
@@ -50,7 +57,7 @@ const faq = FAQ.waermepumpen;
       { t: 'Luft/Wasser-Wärmepumpe komplett', s: 'inkl. Montage, Anschluss und MWST', v: 'CHF 35’000–48’000' },
       { t: 'Erdsonden-Wärmepumpe komplett', s: 'inkl. Bohrung', v: 'CHF 55’000–75’000' },
       { t: 'Rückbau Ölheizung und Tank', s: 'je nach Tankgrösse', v: '+ CHF 3’000–6’000' },
-      { t: 'Förderbeitrag Kanton und Gemeinde', s: 'je nach Ort und Leistung', v: '– oft mehrere tausend CHF' },
+      { t: 'Voraussichtlicher Förderbeitrag', s: 'Kanton und Gemeinde, je nach Ort und Leistung', v: '– oft mehrere tausend CHF' },
     ]}
     inkl={['Heizlastberechnung und Planung', 'Lärmschutznachweis und Bewilligung', 'Fördergesuch bei Kanton und Gemeinde', 'Elektrischer Anschluss durch unsere Elektro-Partnerfirma', 'Inbetriebnahme, Einführung und Dokumentation']}
     note="Richtwerte Stand Dezember 2026. Energetische Investitionen in bestehende Gebäude sind meist vom steuerbaren Einkommen abziehbar."

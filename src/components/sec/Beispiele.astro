@@ -1,0 +1,45 @@
+---
+// Zwei bis drei typische Beispiele mit Foto, Kurzbeschreibung, was dazugehört, und Richtwert.
+interface Item { img: string; t: string; d: string; punkte: string[]; preis?: string; preisSub?: string; href: string; btn: string }
+interface Props { title: string; lead?: string; items: Item[] }
+const { title, lead, items } = Astro.props;
+---
+<section class="bsp">
+  <div class="wrap">
+    <div class="sec-h reveal">
+      <h2 set:html={title} />
+      {lead && <p class="lead">{lead}</p>}
+    </div>
+    <ul class="bsp-l">
+      {items.map((b) => (
+        <li class="bsp-c reveal">
+          <img src={`/img/stock/${b.img}-800.webp`} srcset={`/img/stock/${b.img}-420.webp 420w, /img/stock/${b.img}-800.webp 800w`} sizes="(max-width:700px) 92vw, 600px" alt="" width="800" height="600" loading="lazy" decoding="async" />
+          <div class="bsp-b">
+            <h3>{b.t}</h3>
+            <p>{b.d}</p>
+            <ul>{b.punkte.map((p) => <li>{p}</li>)}</ul>
+            {b.preis && <p class="bsp-p"><b>{b.preis}</b>{b.preisSub && <span>{b.preisSub}</span>}</p>}
+            <a class="btn btn-gold" href={b.href}>{b.btn}</a>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+<style is:global>
+.bsp{padding:clamp(56px,7vw,104px) 0;background:var(--soft)}
+.bsp-l{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px}
+.bsp-c{background:#fff;border-radius:28px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 0 rgba(0,0,0,.04)}
+.bsp-c > img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;display:block}
+.bsp-b{padding:26px 28px 28px;display:flex;flex-direction:column;gap:12px;flex:1}
+.bsp-b h3{font:600 23px/1.2 var(--f-h);letter-spacing:-.01em;margin:0}
+.bsp-b > p{color:var(--mut);margin:0}
+.bsp-b ul{margin:0;padding:0;list-style:none;display:grid;gap:7px;font-size:15px}
+.bsp-b ul li{padding-left:22px;position:relative}
+.bsp-b ul li::before{content:'';position:absolute;left:2px;top:.5em;width:9px;height:9px;border-radius:50%;background:var(--gold)}
+.bsp-p{margin:6px 0 0;display:flex;flex-direction:column;gap:2px}
+.bsp-p b{font:600 21px var(--f-h)}
+.bsp-p span{font-size:13.5px;color:var(--mut)}
+.bsp-b .btn{margin-top:auto;align-self:flex-start}
+@media (max-width:700px){.bsp-b{padding:20px 20px 22px}.bsp-b .btn{width:100%;align-self:stretch}.bsp-b h3{font-size:20px}}
+</style>

@@ -5,6 +5,7 @@ import { anCrm, crmDaten } from '../../lib/crm';
 import { esc, hasMail, saveLead, sendMail, wrapMail } from '../../lib/lead';
 
 import { db, env, nachher } from '../../lib/db';
+import { herkunftAus, herkunftText } from '../../lib/herkunft';
 
 export const prerender = false;
 
@@ -35,6 +36,8 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     Nachricht: 'Hat den Rechner benutzt und das Ergebnis angesehen. Keine Kontaktangaben.',
     Details: items.map(([l, v]) => `${l}: ${v}`).join('\n'), Quelle: RECHNER[tool], EGID: str(b.egid, 20),
   };
+  const herkunft = herkunftAus(b.herkunft);
+  if (Object.keys(herkunft).length) { d.Herkunft = herkunftText(herkunft); d._herkunft = herkunft; }
   const id = await saveLead(d);
   // Berechnungen ohne Kontaktangaben nach einem Jahr löschen (siehe Datenschutz Ziffer 4)
   nachher((await db()).prepare("DELETE FROM anfragen WHERE zeit < ? AND json_extract(daten, '$.Art') = 'Berechnung'").bind(new Date(now - 365 * 864e5).toISOString()).run());

@@ -7,7 +7,7 @@ export const firma = {
   plz: '5630',
   ort: 'Muri AG',
   mail: 'info@halora.ch',
-  telefon: '', // folgt – solange leer, wird kein Telefon angezeigt
+  telefon: '056 675 87 45', // Hauptnummer (Teams-Zentrale, seit 23.12.2026); leer = kein Telefon auf der Website
   // Öffnungszeiten: Tage (0 = So … 6 = Sa), Blöcke [von, bis] in Minuten ab Mitternacht
   zeiten: [
     { tage: 'Mo–Do', d: [1, 2, 3, 4], bloecke: [[480, 720], [810, 1020]] },
@@ -16,6 +16,9 @@ export const firma = {
   ] as { tage: string; d: number[]; bloecke: [number, number][] }[],
   gebiet: 'ganze Deutschschweiz',
 };
+
+// Telefonlink international (tel:+4156…), damit er auch auf Handys mit ausländischer SIM funktioniert
+export const telHref = (t: string = firma.telefon) => 'tel:+41' + t.replace(/\s/g, '').replace(/^0/, '');
 
 export const leistungen = [
   { slug: 'photovoltaik', name: 'Photovoltaik', kurz: 'Solaranlagen mit Speicher, Ladestation und Energiemanagement. Auf, im oder an Ihrem Gebäude.', icon: 'pv' },

@@ -5,6 +5,9 @@ import { firma } from '../../site';
 const i = firma.inhaber;
 // Google Analytics nur erwähnen, wenn es eingebaut ist (Mess-ID gesetzt)
 const GA = !!import.meta.env.PUBLIC_GA_ID;
+const ADS = !!import.meta.env.PUBLIC_GADS_ID;
+const META = !!import.meta.env.PUBLIC_META_PIXEL_ID;
+const COOKIES = GA || ADS || META;
 ---
 <Base title="Datenschutz | Halora Energie" description="Wie Halora Energie Personendaten auf dieser Website und bei Anfragen bearbeitet, nach dem Schweizer Datenschutzgesetz (DSG).">
   <Legal title="Datenschutz" stand="Stand: Dezember 2026">
@@ -19,14 +22,18 @@ const GA = !!import.meta.env.PUBLIC_GA_ID;
 
     <h2>3. Anfragen</h2>
     <p>Wenn Sie uns über ein Formular oder per E-Mail schreiben, bearbeiten wir Ihre Angaben (zum Beispiel Name, Kontaktdaten, Adresse, Angaben zum Gebäude, Fotos), um Ihre Anfrage zu beantworten und eine Offerte zu erstellen. Anfragen speichern wir in unserer Datenbank bei Cloudflare (Speicherort EU) und senden sie per E-Mail an unser Postfach. Für E-Mails nutzen wir Microsoft 365. Dabei können Daten auch in der EU oder den USA bearbeitet werden. Microsoft ist unter dem Swiss-U.S. Data Privacy Framework zertifiziert und hat sich vertraglich zu angemessenem Datenschutz verpflichtet.</p>
+    <p>Mit der Anfrage senden wir mit, wie Sie auf unsere Website gekommen sind: die erste Seite Ihres Besuchs, die Website, von der Sie kamen, und, falls Sie über eine Anzeige oder einen Kampagnenlink kamen, die Kennung des Anzeigenklicks (zum Beispiel «gclid» von Google) und die Kampagnenangaben aus dem Link («utm»). Diese Angaben merkt sich Ihr Browser nur für den aktuellen Besuch (ohne Cookie), und wir speichern sie zusammen mit Ihrer Anfrage. So sehen wir, welche Werbung zu Anfragen führt.</p>
     <p>Kommt kein Auftrag zustande, löschen wir Ihre Anfrage nach spätestens zwei Jahren. Bei einem Auftrag gelten die gesetzlichen Aufbewahrungsfristen (in der Regel zehn Jahre).</p>
 
     <h2>4. Rechner und Karten</h2>
     <p>Geben Sie im Rechner eine Adresse ein, lädt Ihr Browser Adresse, Luftbild, Gebäude- und Dachdaten direkt von den Geodiensten des Bundes (geo.admin.ch, swisstopo). Dabei erhält dieser Dienst Ihre Eingabe und Ihre IP-Adresse. Sobald der Rechner ein Ergebnis zeigt, speichern wir die Adresse des Gebäudes, Ihre Auswahl und das Ergebnis, ohne Name und Kontaktdaten, und erhalten diese Angaben per E-Mail. So sehen wir, welche Anlagen gefragt sind, und haben Ihre Berechnung bereit, wenn Sie uns später kontaktieren. Diese Angaben löschen wir nach spätestens einem Jahr. Den PDF-Bericht erstellt Ihr Browser; er wird nicht an uns gesendet. Fordern Sie das Ergebnis per E-Mail an, gilt Ziffer 3.</p>
 
-    <h2>5. Speicher im Browser{GA && ' und Statistik'}</h2>
-    <p>Im Speicher Ihres Browsers legen wir nur ab, was für die Funktion nötig ist: das Ergebnis des Rechners und den Fortschritt im Offert-Assistenten{GA && ', ausserdem Ihre Wahl im Cookie-Hinweis'}.{!GA && ' Wir verwenden keine Cookies für Werbung oder Statistik.'}</p>
-    {GA && <p>Nur wenn Sie zustimmen, nutzen wir Google Analytics (Google Ireland Ltd.), um zu sehen, wie die Website genutzt wird. Google setzt dafür Cookies und bearbeitet Nutzungsdaten, auch in den USA (zertifiziert unter dem Swiss-U.S. Data Privacy Framework). Ihre Zustimmung können Sie jederzeit unter «Cookie-Einstellungen» am Ende jeder Seite widerrufen.</p>}
+    <h2 id="cookies">5. Speicher im Browser{COOKIES && ' und Cookies'}</h2>
+    <p>Im Speicher Ihres Browsers legen wir nur ab, was für die Funktion nötig ist: das Ergebnis des Rechners, den Fortschritt im Offert-Assistenten und die Herkunft Ihres Besuchs (siehe Ziffer 3){COOKIES && ', ausserdem Ihre Wahl im Cookie-Hinweis'}.{!COOKIES && ' Wir verwenden keine Cookies für Werbung oder Statistik.'}</p>
+    {ADS && <p>Nur wenn Sie im Cookie-Hinweis «Zustimmen» wählen, laden wir das Google-Ads-Tag (Google Ireland Ltd., Dublin). Damit messen wir, ob ein Klick auf unsere Anzeige zu einer Anfrage geführt hat (Conversion-Messung). Google setzt dafür Cookies mit der Kennung des Anzeigenklicks. Nach dem Absenden einer Anfrage melden wir Google, dass eine Anfrage eingegangen ist, mit einer zufälligen Anfragenummer, aber ohne Name, Kontaktdaten oder Inhalt der Anfrage. Personalisierte Werbung und Google Signals sind ausgeschaltet. Google bearbeitet die Daten auch in den USA (zertifiziert unter dem Swiss-U.S. Data Privacy Framework). Wir nutzen den Einwilligungsmodus von Google (Consent Mode): Ohne Ihre Zustimmung lädt die Website nichts von Google.</p>}
+    {GA && <p>Nur wenn Sie zustimmen, nutzen wir Google Analytics (Google Ireland Ltd.), um zu sehen, wie die Website genutzt wird. Google setzt dafür Cookies und bearbeitet Nutzungsdaten, auch in den USA (zertifiziert unter dem Swiss-U.S. Data Privacy Framework).</p>}
+    {META && <p>Nur wenn Sie zustimmen, laden wir das Meta-Pixel (Meta Platforms Ireland Ltd., Dublin). Damit messen wir, ob ein Klick auf unsere Anzeige bei Facebook oder Instagram zu einer Anfrage geführt hat. Meta setzt dafür Cookies. Nach dem Absenden einer Anfrage melden wir Meta nur, dass eine Anfrage eingegangen ist, mit einer zufälligen Anfragenummer, ohne Name, Kontaktdaten oder Inhalt. Meta bearbeitet die Daten auch in den USA (zertifiziert unter dem Swiss-U.S. Data Privacy Framework).</p>}
+    {COOKIES && <p>Sie können Ihre Wahl jederzeit unter «Cookie-Einstellungen» am Ende jeder Seite ändern. Wenn Sie die Zustimmung zurückziehen, löschen wir diese Cookies in Ihrem Browser.</p>}
 
     <h2>6. Weitergabe</h2>
     <p>Wir geben Daten nur weiter, wenn es für Ihr Projekt nötig ist: an Partnerfirmen für Elektro- und Dacharbeiten, an Gemeinde und Netzbetreiber für Bewilligungen und Meldungen und an Förderstellen für Gesuche. Wir verkaufen keine Daten.</p>

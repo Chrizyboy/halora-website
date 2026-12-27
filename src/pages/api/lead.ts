@@ -3,6 +3,7 @@ import { anCrm, crmDaten } from '../../lib/crm';
 import { saveLead, sendMail, internMail, kundenMail, hasMail, saveDatei, type Att } from '../../lib/lead';
 
 import { env, nachher } from '../../lib/db';
+import { herkunftAus, herkunftText } from '../../lib/herkunft';
 
 export const prerender = false;
 
@@ -35,6 +36,9 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     Leistung: leistungen.map((l) => LABEL[l] || l).join(', '), Kunde: g('kunde'), Nachricht: g('nachricht'),
     Erreichbar: g('erreichbar'), Details: g('details'), Quelle: g('quelle') || request.headers.get('referer') || '',
   };
+  // Herkunft (gclid, UTM, Einstiegsseite, Referrer): leere Werte fallen weg
+  const herkunft = herkunftAus(fd.get('herkunft'));
+  if (Object.keys(herkunft).length) { d.Herkunft = herkunftText(herkunft); d._herkunft = herkunft; }
 
   const id = await saveLead(d);
   const files = fd.getAll('fotos').filter((f): f is File => f instanceof File && f.size > 0).slice(0, MAX_FILES);
@@ -53,7 +57,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     await sendMail({ to: env('LEAD_TO', 'info@halora.ch'), subject: `Anfrage ${id}: ${d.Leistung || 'Kontakt'}, ${name}${d.Ort ? ', ' + d.Ort : ''}`, html: internMail(id, d, names.length > att.length ? names.map((n, i) => (i < att.length ? n : n + ' (nicht angehängt, im Dashboard)')) : names), replyTo: mail, att });
   } catch (e) {
     console.error('[lead] internes Mail fehlgeschlagen', id, e);
-    return json({ ok: false, error: 'Ihre Anfrage ist gespeichert, aber das Mail konnte nicht gesendet werden. Bitte schreiben Sie uns zusätzlich an info@halora.ch.' }, 502);
+    return json({ ok: false, gespeichert: true, id, error: 'Ihre Anfrage ist gespeichert, aber das Mail konnte nicht gesendet werden. Bitte schreiben Sie uns zusätzlich an info@halora.ch.' }, 502);
   }
   nachher(sendMail({ to: mail, subject: 'Ihre Anfrage bei Halora Energie', html: kundenMail(name, d.Leistung) }).catch((e) => console.error('[lead] Bestätigung fehlgeschlagen', id, e)));
   return json({ ok: true, id });

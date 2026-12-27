@@ -13,14 +13,14 @@ const module = [
   { img: 'da-flach', t: 'Flachdach', d: 'Abdichtung und Dämmung, auf Wunsch begrünt.' },
   { img: 'da-daemm', t: 'Wärmedämmung', d: 'Weniger Verlust, oft Voraussetzung für die Wärmepumpe.', tag: 'Förderbar' },
   { img: 'da-spengler', t: 'Spenglerarbeiten', d: 'Rinnen, Fallrohre, Anschlüsse.' },
-  { img: 'da-solar', t: 'Mit Solaranlage', d: 'Neues Dach und Solarstrom in einem Zug.', tag: 'Ein Gerüst' },
+  { img: 'da-solar', t: 'Mit Solaranlage', d: 'Neues Dach und Solarstrom in einem Zug.', tag: 'Ein Gerüst', href: '/dachsanierung/mit-solaranlage/' },
   { img: 'da-pruef', t: 'Zustandsprüfung', d: 'Reparatur oder Sanierung? Wir sagen es ehrlich.' },
 ];
 
 const faq = FAQ.dachsanierung;
 ---
 <Base title="Dachsanierung & Dämmung im Aargau | Halora Energie" description="Steildach, Flachdach, Wärmedämmung und Spenglerarbeiten, auf Wunsch direkt mit Solaranlage. Halora aus Muri AG plant und koordiniert Ihre Dachsanierung aus einer Hand, inklusive Fördergesuch.">
-  <PageHero kicker="Dachsanierung und Dämmung aus Muri AG" title='Ein neues Dach.<br /><span class="u">Für Jahrzehnte.</span>' lead="Steil- und Flachdächer, richtig gedämmt. Auf Wunsch mit Solaranlage." cta={{ href: '/offerte/?leistung=dachsanierung', t: 'Kostenlose Beratung anfragen' }}>
+  <PageHero kicker="Dachsanierung und Dämmung aus Muri AG" title='Ein neues Dach.<br /><span class="u">Für Jahrzehnte.</span>' lead="Steil- und Flachdächer, richtig gedämmt. Auf Wunsch mit Solaranlage." cta={{ href: '/offerte/?leistung=dachsanierung', t: 'Kostenlose Beratung anfragen' }} cta2={{ href: '/dachsanierung/mit-solaranlage/', t: 'Dach mit Solaranlage' }} tel>
     <div slot="side" class="ph-foto"><img src="/img/stock/dach-800.webp" alt="Dach eines Wohnhauses" width="800" height="1000" loading="eager" decoding="async" /></div>
   </PageHero>
 
@@ -33,13 +33,13 @@ const faq = FAQ.dachsanierung;
     rows={[
       { t: 'Neu eindecken mit Dämmung', s: 'inkl. Gerüst, Unterdach und MWST', v: 'ca. CHF 280–450 pro m²' },
       { t: 'Spenglerarbeiten', s: 'Rinnen, Fallrohre, Anschlüsse', v: 'je nach Umfang' },
-      { t: 'Förderbeitrag Dämmung', s: 'Gebäudeprogramm, je nach Kanton', v: '– ca. CHF 40 pro m²' },
-      { t: 'Solaranlage im gleichen Zug', s: 'Gerüst nur einmal', v: 'siehe Photovoltaik' },
+      { t: 'Voraussichtlicher Förderbeitrag Dämmung', s: 'Gebäudeprogramm, je nach Kanton', v: '– ca. CHF 40 pro m²' },
+      { t: 'Solaranlage im gleichen Zug', s: 'Gerüst und Bewilligung nur einmal', v: 'siehe Dach mit Solar' },
     ]}
     inkl={['Zustandsprüfung und Planung', 'Gerüst und Witterungsschutz', 'Fördergesuch vor Baubeginn', 'Entsorgung des alten Materials', 'Abnahme und Dokumentation']}
     note="Richtwerte Stand Dezember 2026. Der Förderbeitrag hängt von Kanton und erreichtem Dämmwert ab."
     cta={{ href: '/offerte/?leistung=dachsanierung', t: 'Fixpreis-Offerte anfragen' }}
-    cta2={{ href: '/photovoltaik/', t: 'Mit Solaranlage kombinieren' }}
+    cta2={{ href: '/dachsanierung/mit-solaranlage/', t: 'Mit Solaranlage kombinieren' }}
   />
   <Faq items={faq} title="Fragen zur<br />Dachsanierung." />
   <Cta title="Ist Ihr Dach fit für<br />die nächsten Jahrzehnte?" lead="Wir prüfen vor Ort, was nötig ist und was nicht." href="/offerte/?leistung=dachsanierung" btn="Kostenlose Dachprüfung anfragen" />

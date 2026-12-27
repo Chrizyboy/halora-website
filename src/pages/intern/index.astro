@@ -236,8 +236,8 @@ const vgl = t === 1 ? 'gestern' : `den ${t} Tagen davor`;
       <div class="ix-bh"><h2>Neueste Anfragen</h2><span>{d.leads.length} im Zeitraum</span></div>
       {d.leads.length ? (
         <div class="ix-scroll"><table class="ix-t ix-leads">
-          <thead><tr><th>Eingang</th><th>Nummer</th><th>Name</th><th>Ort</th><th>Interesse</th><th>Gesendet von</th><th>Fotos</th></tr></thead>
-          <tbody>{d.leads.slice(0, 15).map((l: any) => <tr><td>{zeit(l.zeit)}</td><td>{l.id}</td><td>{l.Name}</td><td>{[l.PLZ, l.Ort].filter(Boolean).join(' ') || l.Adresse}</td><td>{l.Leistung || 'Kontakt'}</td><td>{pfad(l.Quelle)}</td><td>{(d.fotos.get(l.id) || []).map((f: any, i: number) => <a href={`/intern/datei/?id=${f.id}`} title={f.name} target="_blank" rel="noopener">{i ? ' · ' : ''}{i + 1}</a>)}</td></tr>)}</tbody>
+          <thead><tr><th>Eingang</th><th>Nummer</th><th>Name</th><th>Ort</th><th>Interesse</th><th>Gesendet von</th><th>Herkunft</th><th>Fotos</th></tr></thead>
+          <tbody>{d.leads.slice(0, 15).map((l: any) => <tr><td>{zeit(l.zeit)}</td><td>{l.id}</td><td>{l.Name}</td><td>{[l.PLZ, l.Ort].filter(Boolean).join(' ') || l.Adresse}</td><td>{l.Leistung || 'Kontakt'}</td><td>{pfad(l.Quelle)}</td><td>{l._herkunft?.gclid || l._herkunft?.gbraid || l._herkunft?.wbraid ? 'Google Ads' : l._herkunft?.fbclid ? 'Meta Ads' : l._herkunft?.utm_source || (l._herkunft?.referrer ? l._herkunft.referrer.replace(/^https?:\/\/(www\.)?/, '').split('/')[0] : '')}</td><td>{(d.fotos.get(l.id) || []).map((f: any, i: number) => <a href={`/intern/datei/?id=${f.id}`} title={f.name} target="_blank" rel="noopener">{i ? ' · ' : ''}{i + 1}</a>)}</td></tr>)}</tbody>
         </table></div>
       ) : <p class="ix-empty">Im gewählten Zeitraum sind keine Anfragen eingegangen.</p>}
     </section>
