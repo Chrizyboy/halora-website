@@ -120,7 +120,7 @@ export function kundenMail(id: string, d: Record<string, any>, dateien: string[]
   return wrapMail(`<h1 style="margin:0 0 14px;font:500 26px Outfit,Arial,sans-serif">Danke${vorname ? ', ' + esc(vorname) : ''}!</h1>
 <p style="margin:0 0 16px">Wir haben Ihre Anfrage${d.Leistung ? ' zu <b>' + esc(d.Leistung) + '</b>' : ''} erhalten und melden uns <b>innert eines Arbeitstags</b> persönlich bei Ihnen.</p>
 ${tabelle(kurz)}
-${pdfs.length ? `<p class="d-m" style="margin:14px 0 0;font-size:14px;color:#555">${pdfs.length > 1 ? 'Im Anhang finden Sie alle Ihre Angaben und Ihren Bericht aus dem Solarrechner als PDF.' : 'Alle Ihre Angaben finden Sie im PDF im Anhang.'} Fehlt etwas oder hat sich etwas geändert? Antworten Sie einfach auf dieses Mail.</p>` : ''}
+${pdfs.length ? `<p class="d-m" style="margin:14px 0 0;font-size:14px;color:#555">${pdfs.length > 1 ? 'Im Anhang finden Sie alle Ihre Angaben und Ihren Bericht aus dem Rechner als PDF.' : 'Alle Ihre Angaben finden Sie im PDF im Anhang.'} Fehlt etwas oder hat sich etwas geändert? Antworten Sie einfach auf dieses Mail.</p>` : ''}
 ${zwischentitel('So geht es weiter')}
 <ol style="margin:0 0 18px;padding-left:20px"><li>Wir rufen Sie an oder schreiben Ihnen und vereinbaren einen Termin.</li><li>Kostenlose Erstberatung bei Ihnen vor Ort.</li><li>Sie erhalten eine Offerte zum Fixpreis. Die Förderung beantragen wir für Sie.</li></ol>
 ${firma.telefon ? `<p style="margin:0 0 18px">Lieber gleich sprechen? Rufen Sie uns an: <a href="${telHref()}" class="d-link" style="color:#111;font-weight:600">${esc(firma.telefon)}</a><br><span class="d-m" style="color:#666;font-size:13.5px">${esc(oeffnungszeiten())}</span></p>` : ''}
