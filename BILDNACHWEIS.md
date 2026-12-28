@@ -43,6 +43,6 @@ Alle Fotos von Pexels (https://www.pexels.com/de-de/lizenz/): kostenlose gewerbl
 - service: Pexels 5463582 (https://www.pexels.com/de-de/foto/5463582/)- vernetzt: Pexels 16888144 (wie pv-ems, grössere Fassung)
 
 ## Rechner-Bericht (public/img/bericht, src/lib/berichtFotos.mjs)
-- waermepumpe: Pexels 38067323 (https://www.pexels.com/de-de/foto/38067323/), Herstellerlogo entfernt
-- ladestation: Pexels 34800677 (https://www.pexels.com/de-de/foto/34800677/)
+- waermepumpe: Pexels 38067300 (https://www.pexels.com/de-de/foto/38067300/), Herstellerlogo entfernt
+- ladestation: Pexels 27355829 (https://www.pexels.com/de-de/foto/27355829/), Automarke und Nummernschild entfernt
 - solaranlage: Pexels 16427010 (https://www.pexels.com/de-de/foto/16427010/)

@@ -561,7 +561,7 @@ function chart(doc, c, draw) {
 }
 
 // Foto über die ganze Breite, abgerundete Ecken, Bildunterschrift klein darunter
-const FOCUS = { solaranlage: 0.8, waermepumpe: 0.45, ladestation: 0.55 };
+const FOCUS = { solaranlage: 0.8, waermepumpe: 0.5, ladestation: 0.42 };
 const ctaUrl = (rep) => {
   const u = rep.cta?.url || "/offerte/";
   return u.startsWith("http") ? u : "https://www.halora.ch" + u;
