@@ -299,6 +299,7 @@ export interface RoofSummary {
   kwh: number; kwhLow: number;
   yieldPerKwp: number;
   moduleRects: Rect[]; // alle Module für die Karte
+  moduleGroups: number[]; // Anzahl Module je Fläche, in der Reihenfolge von moduleRects (ertragreichste zuerst)
   layout: FlatLayout | null;
   masked: boolean; // Hindernisse aus dem Luftbild berücksichtigt
   imageShift: [number, number]; // m – Lage des Dachs im Luftbild relativ zum Polygon (nur zum Zeichnen)
@@ -334,7 +335,8 @@ export function summarizeRoof(faces: RoofFace[], selected: Set<string>, opts: La
     pBlocked += g.blockedArea * slope;
     groups.push({ kwh: g.count * KWP_PER_MODULE * specific, rects: g.modules });
   }
-  const rects: Rect[] = groups.sort((a, b) => b.kwh - a.kwh).flatMap((g) => g.rects);
+  groups.sort((a, b) => b.kwh - a.kwh);
+  const rects: Rect[] = groups.flatMap((g) => g.rects);
   const pKwp = pModules * KWP_PER_MODULE;
   const R = opts.blocked ? LAYOUT.obstacleReserveMasked : LAYOUT.obstacleReserve;
 
@@ -351,6 +353,7 @@ export function summarizeRoof(faces: RoofFace[], selected: Set<string>, opts: La
     kwh, kwhLow: (layout?.kwpLow ?? 0) * flatSpecific + pKwh * R,
     yieldPerKwp: kwp ? kwh / kwp : 0,
     moduleRects: rects,
+    moduleGroups: groups.map((g) => g.rects.length),
     layout,
     masked: !!opts.blocked,
     imageShift: opts.imageShift ?? [0, 0],
