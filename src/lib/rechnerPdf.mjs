@@ -2,20 +2,26 @@
 // Daten: ReportData aus dem Rechner (Feld calcReport), ungeprüft → cleanReport lässt nur bekannte Bausteine durch.
 // Luftbild: swisstopo WMS (wms.geo.admin.ch); ohne Bild wird ein Platzhalter gezeichnet.
 import { firma } from '../site';
-import { FOTOS } from './berichtFotos.mjs';
+import { FOTOS, COVERS, TEAM } from './berichtFotos.mjs';
+
+// Schlüssel des Titelbilds: gewählte Leistungen in fester Reihenfolge, mit + verbunden
+const COVER_ORDER = ["solaranlage", "waermepumpe", "ladestation"];
+const coverKeyOf = (keys = []) => COVER_ORDER.filter((k) => keys.includes(k)).join("+") || "solaranlage";
 
 // Original-Logo (weiss, aus der Vektor-Vorlage Halora-Logo.html gerendert), RGB + Alpha je zlib-komprimiert
 const LOGO = { w: 480, h: 132, rgb: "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", alpha: "eNrtnQmYFTW2gJOqe7vZt26QfREEBEFQQKBFVAQHVBhcEBkUVFDUhyA6I8soAi4gi4igCDoCisKo7KAiMCIMy/gYcFiUZpO1aWSn6a2WvKQu3TeVSt1K6l6ap1P1ffLZ3ZVUcv6ck5OTDQAlbH9U8Bt7QvbyhyAInuD5L3kU0GHxwsXRZ8Hix8FvSoMhGE9XYNHiz6uDQIMLHxU8gezPdBD+bfHdyVTgOtxog6eQbx8tT4s+OdrE3xrff2q50fLna+cbBnxpvn2RQTV+Db31W+O7CenR8pso+9qAb8A34BvwDfgGfAO+Ad+Ab8A34BvwDfgGfAO+Ad+Ab8A34BvwDfgGfAO+Ad+Ab8A34BvwDfgGfAO+Ad+Ab8A34BvwDfgGfAO+Ad+Ab8A34BvwDfgGfAO+Ad+Ab8A34BvwDfgGfAO+Ad+A7++cL1RU5lFgwPf3wRcqIe55FCEVBnx/83yVEPm3XOPb+70xd+FX323esGrZFzOHPdCqjgX3d3AUz38zX0hUtNiNQ+bt0pkjPNDp79/pUZPwV/4r+EJFudRF4f+BiWrVkM7Wb66++UJilpu/st1KptsfSyLZC/qkYAElsCuOq77+pOXN19lBwXD8fRN2aVjrFwr5EaVfvrhOyj1fZ+MkhmaYrP6auk5+lzG+ESlqYtiG7PlAierixCHgS1pefFWLbfiqhm06P/T0oL7dbm1aq1SkdHEghmqkquVrNbjprkcGP9mjU8v6KdavFLVo+OLPlHvsX6S+BnJ9iBqfm90avx1/c7bqVaLKte0f7PvswEd7pF1dwYKkCKWNfD6ldsPWd/cd3P+Bji3qVaDg+Odr5Ry+eczH649G37iwbeHkh1NJUp/t2mJYqlW/t5bvyYpme2DNh8NaJUdrczn5EmkP+AlrrlNxWTXG/yxvDeIcUZMaJ7Ue+vmWzMKcc9MXjWitCgjReqF82wHvfL0vuzC1sXfVB39uFiY5Q998rTbXbvROSwamUfBYr52c0zPVX7smdS129/QTkXxMW656+qTbAZWtAu5d8uXC6PPF0gGOs+l88MWdV4vVpM9F3o+J7XTe62WEXGll7GKqtAsWzoucpEfkWHnITt1RX33LC7U9hEj8u5LdZ53iSUvbMfZmWloqeHTpF5S0vlzyKNFwN77YvIcf2qyRcmg61c5NQ9PIj0fHVpVv14Ru03G7rTao6bT6GPgrJPe1D5UGBSckqmAkI+7Zji/K81WBMjwHGQYSfLAItt4EPD0aCNQfmZSNSUlwwsqjjllipOqLpUhK/evY2jGESOi2enu/u7S0ld2LF0orDKYx35+KR/FufHGiHj9YHZTJbdY40cHnkuVUmLTkxn/Lxck1k5urSZrTjj+XuOTTqGConke5tbn6e/HzVUDVRQjpSPzBpcp6xrMtY77/1POjhdX086QkuMr9f3Hp5w1c3ePPQ5cDP4kMWs43CEy+tEhytPXZZBDxtMJgApZQ9MnTx7vyxSkaLScehnsHZWARbWono8L4zYbTc2LnapJst90TyVYFw2wgNPR+vHxhCHTchzQTST1YQvMqepy7ijFtpEVpoovXEntV43Pk/j3Swa9uyM0ZV6L5HF1AWpvuiEgrDCYRWxN1D9FEN74KUAadtQjGrLWO9NdKCR83GwLF37iIP+slW/LZT6vj1zl8p8fJF+tEf5OvvGbB46LC/64NQtJ8k0DzPUg3Yrtwxzo4ZYjbYbmpuSLSMpA56ypSNHG+IZCyWMiE4VfW1ohdbUqy169HYpqDW+yB27ANSbj+4kI8jxs9R8iaTrHkGVMN7Wsasynz+EJwyymbzPn9e87DbM64075pK/JMWgBhVwtcZ2G+xUCTHYImzMxH+24U0WAs8n5nxO2ihrKfIW04sXwx3teQw9yZl/Qr+9zpEyfPXsi/FNByijEjLVZNOXyvA81OCqiJgYy+9jLjH567ICwtbFzO9AFqkiBfCG49Ju5/6CizgzdgBZSeK+XU4DK9h93HhPLF9mCMw+BZnVD2+rcH3tW4ekq4xFV1buo54uM9l0ZGTE1PxGrKTr45dVP3CNXZMPKfpAutgAqLETLEpYU/MlFUf6eCjtkyJHSU3d4LsALKf+vdlbCNcjqEwxPJVwVDWJ0g/s3ZRb2qMSH3sk1G/4Ac7VFHB6+JYfsdfLPqLRCzsPitN6mMVVBxvaQLiFvpeADfEuE7psZpqdEDfvlwXa8hyVUb5PKMFOWdhOovqaq9jRG6e4c2iIRzVRK0hxAqatjyRtvPPc8S1tHOau7G38E3c46gDmpoEohGk1VQa5tgu7DlMRZM9uaro3nfy6LQ0eaysYLdCqj5H/kCk3wHPc00vjj4qqALM5bHWe/tT6IpKhu8gNa8cJMZiOmtcU1Lu9WU5UveNgXRTKXCJwqon+5DWritPjjSm29ERvZxg2GN1nX3aC2Ru7uFVmDZra4FNknMTbcyd07iGLlrme/4Hx8poFaGvabYb30zxTUCDEnwvv06RhoamuFWUydfFm9hVW2CNK1WS+Gt9JOrgl2SlsGTlmFkbrR90Y2vyYZY6J8MF2+oi7vdUtWFLniZ7EzN8GrovvUXqqFVdrFhY5sWe4kG9u9CL+bbUmEYvd3CTU6+7pWjhmMa+oDCC2HSGjFpGV7SctVf+/RJ/rF1741/+cUJc1fvPIkQ3wk2UHqK4urVvMktcCR6kndi3+YVsz9aumH38ZyCOTm6vSZKf1Uw2g5KR/NTPGcNMMk7j9rSGea5xvwJ4Zh8rWj36fSNKz55b97qH49oUTlqaJZC4Q2BGTGklZuZvnH5rFnLN+7NzPWUlhdfQldfO/zm0oVVqNpr6i7EjcxraLJLs1bBYzzP2SrvllF/al2x4MVyLXqMWG+iWNEe//qrgpa5mm2SBI/zBcbtWN4Nd9oA62g15HbBMfiSymbM6luz4NVi7V5YZka6dg19Qi/GUMHzPM/Zktaml3q2qlDwYspND438F4opLQ+++PMnpzVVI8tKrDUhJN+Sf1jFU2HTuNgE8qOojS7wlkcgdHBci+TChSeXqhi6fkx6jJicf76Kutb2lo5eElxbFQI1NjGAH+E2DHe++Jc7nipXuMYmUtd2y8gfNDRfocyBAtpoOldae15tFmalldRi7MEYQYXYfHGy6bWYdaLQWm/QZYMzBoRf/4jbA6vKN84S4A8e+WtlZpHJpTUoKc8fdB3a++argj7MQOsV4ZkvFaRuoRMb5i+pvMlCV746OvJUWbJUE1LOAP6351mUixaEqbygEt7EldaBISl8aVV++airtGLy1dHue8j6Ecd0Ov5N8tvOPE0zqwbnXjhrzMkp8LtVeZlHxiUVJ7kV2S9fBZb/hY4669g4i68vUkGNPciW+lWeArvx1dGaGpxZfGw9mu9GS4rTQlPBc4gTF0XjU9ylVW2Gm7Ri8dXQ+qouIwdihvucdyTS0VDnRAMEV2U4wvkaOtDVfdkCyb6LywDQL98QeJZ+R0dLgMxSPhU0O09ZLMP8tSrHxXLhq6MZxbmNCXftdSeWsocl6552WGcN7eoUW1r3Hebb6Bh8dbSilPu0EM407SSbykDbSzgUWAUfOr6toU21YhpHnH0VfozFJ18IS+wydaqkuyvKrYkMgUdpp0BHIzgKzOdL5mvcho6KlYr+eQFHbdZUiiktRQXXbOVKy52vgTaVjBlxDIM7HNPOJrqRTaOAG3VngZeX85pRDIFSy3hF9slXBY9Qr5hGLn8eCPeKVpSSq2rTEN1ADpd39kVcvgZaE3Y3Ffa1hCro6HBsNLSgpLe0UlbzpOXK1zCO1fYYO4TAYDaZjoaziVTwCfthDS0t7r3kQwHFlnKK7Fd/wTpKfXX0GkdiSrQz4qxJVGCpfVR9DdSH1xc5+RroQBXh3RQKWOqU1vywd3oVlP0HR1rufHnFd+T5qSP4/i1TFAU2PM80SAP9u6xIhRVQbruzyP74KuD6nGhQzkB7yji9RtIwq93avf8jXVomA8BzwB+imohmLoJC+mtoHYSXt6ighXNG8vviIj2JCqr/4rTCbnwNtNDb/VDg1efYaH1GdXaWegrDyECZjcTaswKanjLNhPBVwUuUu2agxxwix+9X7vfVcSubnD3vdgLO+itwQ1RO+CO1OAt1HXx19I24I+fUGAOlVwWCg/S2Fx1jVhe+ppndCIgsjJ/IFse092sKqH3aETLrLNqeQ6AXxzXzwReCpB+jVTTQz8VZ3VNB8gu/XFqEapV3zR3A2Yd3o+SkoxccFo47v3AvFFffxtkmM3uZlya29olI6xmOa8blq6M5QhYUVs00mbmVB23FUcEIZpijo9miBSYDvq+c3ZEvvo1tRXiKbWHYC9xMAn2WApDZMiyPCcnMh6BSjPqOZi7nFITla6D/iG/FVMEkR4f3lrC0sG+4wbkcgcfXNHNaCjU6FbzGTsiMpEUHgbLJPvY1zIwq4gMTBTS76Jhf8ME3BAbQ6nuUHRupoP85JoyLf1pTz2Hln6SzOVSJNdBOvvl2gXgQStrNSmtfBfFRugLaaaYIXx1tFAvMKrCVycw3zrWP1uvnI2Z2/DkgsX9MBdOZJulr/kgFs6NmREfzHNweRTxPbk9lO0AF1DxHe2ltHUseWb6mYXaV8K7S8k3Gn+ktIy0FzHPoP5/vy2LZQlDsoC2pgVbSIgmBQay5OlJOZterCm/IZ2fX5fUXgpLbaMXrbjdOCkjL5s3B5KNVyXbtUZSldDv5iydfA53khWzd+DKdmYF+SpaT1m0Gu9iEa5/RjYLNBoI5tiIZaD1dHQUusZeY2G+psBEEX9ubpB++Cqh7gWolWTWZ3jl5Oz+6p7EEw+Cv0TeJHfDiiy0hEAcE17O93bPivorlICRtZnPg8DXRCdEReQj0Z/huo+qjgGonbdpnolO1JcOC8D4zbr4qaBWtoI7WhoE9ZjTQZYLNMDLtUWYFtKcd6H85oygOvpOE2zMEdfJs0jLQsYpyW/xV0E+AL250yYKtTgV325YM4OEaoGeqb2aXOy0Fcru3FVA5I+71dSroSfm9ZEudLXHqEdN1em28rbwQlD5TiMBA+0oxYuLwHSzR/d7P+iqfSG7OVECdC97rrzT0uWi+KrjFtkLQQPttc11P2JXPQAOlDI5V5K/jXh+r0mbVQEOYIVxv9yU15qHyTLxma+HLJjrTkB1BOfk+IrE36yVW+R6ActoAYXgtsxCBy3eW6Pk5Cmh6IRbfqYzly68PJPeDq3BwAvhSUwMm+qNN5Cr43HRdq2igzkyD/KIwJxPlsw40h29nCf392NbX4W6ypuzm6jB4XYTvu+J8a2bSae18FWCPeRvo30nSfEHLBNjn2RQVral9CFfpoPvqQg0baHsHPK6QAW7Wt3vzbSvKF4LwBobNd1CRllZX7/ERWUofFi1UyiFXvhCUSmcy/lR+tz+ofZa2EP74LqD45tSwr5egZx6cs6TLGV9sWFTHDHQ3o9zO/Qv69aJ8FVA1k+k7P5TtzHABGmh0JjH2/8bPVwHXnrGVWEOjpQ9Ow43kR/oL/viuovhmVbTzvQWZMfhusvElc6L5VP/oyfei8ElrCmjCLDvHjoIqLa2SmUXGlyxIZYZHf5JvkQpYQsPzx3cjxfdCKXsIpkuMnSBkPMAGOvOjRXk4oXzbslGIjj74Kt/b14ldVr7tbNFLbK1ukT9lKAw+oAH44/sdxfdiql1/28fU3y0M32dpvr0SyFcFd7J+QF15aUH7DONl5tuJiZvktpAvcQi8HT/fZXT/a5u3VUCzGP2vjlbE6n//mFC+D7CzeNXlpaXYteGy8g2BbozDn9XID9/X47fP8+lRzXX0HyGoeiQGX3Mak9MbUf/ZRHd6+M9yfB9ltOF8FXlpqWBKEfJ9KGrMrBKfrQ2gPN8Rdr7TffD9iP77H5jx70ozxvr/Hkyway7VUtCtCeU7iOF7PFVeWnQDvPx8H2b092wtP3z/Er//PIGOXz3FxK+GuMev0Cl2LuKfVPwq+waP+JUc3xfsu99Qhi++o4uQ732sfW7sxz6PjN8+D6Djz+NstVNAvSy3Xc06+pKZaEzOoOLPhyt5xJ/l+D7J6O8FX/b5zSLk25kpcV4rP3zHxs/3NprvIshM/k9zGyHpeTcx8wvXaRTf/0CYSL49GTti1PDjX71TZHzJ0MM+PjJulR7R4ZK8H6//rICG+RSWo3a7B2HNU/wJJI3dMBcCT9ETjcu85n/l+HZh+4n6fsZHc4pwfNQyj4lv3CvPl+zYiJMvBBX20Ctb0yCzhvdB7n5UHe1KZVV9Fr1+4/VE8lVAGhvfSJO/BQbAVUUW31DAdeeY+OSLPuKT6vfx2md7G9HNiQwXlcwacLa7XrjB/iJuJ9RYSkddEsu3KbuWqZ+P+FXSz0UYf658mMn4Ax8lrvhLvP4ztqtDTWr9VXpJu18EldBHiBkkkQPh7nW0gwdoM3Cqltf6DTm+dS4y8wuTfcwvVMoqMr64Z/uBmfH6XpWfH2xmxn0+ErF99Kx9d3bcCvEgm5xYHN1UglB6K8cqaXo5to7WOs9UioMvBKW2MxiWS2uDAjqIzA8miK8KPmPm97Oqy/P9U/znm2HZHaIdo3WOhcsQdF5vTehbp0Dh/7s4sxqrPSpsk2dQ5vlNz/0LMnwBmUixr2U7VEm2Aw7hQbRRhHztZwuSCSTJFSc4j78l4Pw6+7DBMBwzM6RYXT/OKHhjyxsNnDvMFPB322daeO5fkOLLnh2JM/qDrAKTImpFyPduZmG1OUeyxBCUTE/A+XUquIM6AB2bVkVx7kMHIPWu4ZPnz359YPPinO1lKmhLq6+5WfXcXybFN8QEOCw4stKqmCGyvi5BfPG4kxmxo71l5Ay0CtvZT6b3ez5D+Gfb5l2ea0qfReG8tQYqKrV9EJdjqPf+X0n7nMZGR3dIrs9RYRdnE7mM/hXZN8AsoLxfrkkqYDK7vn26v/37dJTTMDNrcM9HUcj+ff4G/pAtTo3J1XOSi4svltYRZoSkdZTrzrDDY+pFxxfLZAq7f2Gd1HV+EKaejH9/itVOqv9q0mvTV4ZDkkvH03Js52/MBN7nq0jxxS9+yEpriZSDpcB6Z4tSf63jJJiNxWYHuf1lLzr2l/mzz7Y5JJLNq1KDSwVUoA28aeQ0EThfRY4vmU9l9nHqN8jtLxsnsr8scXyxyTnMrslfJ3FbI4Qpx5jQsP/zr2rbDhvQcRccltCM5FX2uO5n3BNM4+ILQdVf2RDWUolTnHAVz4icP5k4vrhufzM1xml4WmJ/t6NBxnN+3Su2lwytm3BBFAg/syc+dy1MOF/85gqTPZ7hQXEFVsFMof3dCeQbciwqMozMauJTKm1znacF+eQLYendtqKa5zoLAlaA+j4TiHtF6PxJSb7WOazM+qADZaGwtDqZQuczJJAvAMV2Oc5+WKKInfsIlaQtyEAJ4msdn2HfTZHbW8j6qSB5HpPyp5IQJp6vAlMPmOyIco7gKZkKLL8bFTlfFTzutBmTxU5+VMGMRJ2PdCm/TxlMxvPeBwTjEUrNVcy50UYnIHT+syRfchkfi0hDI4SsDC7mPN7BlZeZL1TK7mFnZnT0vECbhCHeSZtxnd+uVLTHwrAzMu+q2GcEk/HnnfvZIfgYwfPbZfliBT5uOm53eVxAHSB7eHlR2WcVDGa/a5LDG716FWjtVTYTyRf/rrW9P8fGMP2+GBfwErqpE0122+a3iotZj5cvsG5ncuxhfMbznGroHEgWEV+swHvZbh//PA7GNoy4Qk9wL/OI6/5Bsn2IPa4JzWsI+Ldok9s1wr32srdRoGO1XG/PipcvhFUyOdIa7tGNYGs4FBnmleCLC3avo2XhIq9sFOPiaWyb4Rv8bSNx3Y+Dm/lkBrBhoKyZza0WpaqXTkUnFyBZOl2s9zr2ukQDnUuTuP9Ikm/EX2FPbTXRgjoxrq3Hf0mexsVbFHxx/b7kdfynBgD+mcbWkdUNVvALHOf9VrhX+JhdLIlTat8+Xb/w4wWqHLrjzXTHTROGkXeXuy7FzxcqcJVTHXR0tDdpgW7SarrG5UKDIuELr/6Vd5g/WnuPZQTtCaxbpSoOP+N2p0Cc99MpMLyMBWz5f2c2je/avFpS5K0y9dr2+yy94E92VXokhjsbP19yWcVFrrS+7ugmrWqvXnCTVlHwxc39Kc4CY9LNrO1WNmI2yaSNNXFDfrx61F73KyPivT9UAWW/cZQmcg020g9vWfvt4mVr1u88HfmW6djPgP5H8v5QWb7Wogi+tFZ2Ks2RVsNxh93voSwSvrjVzeXxIqYv/f1eV9sEcM0zS2NeaRz3/c4KKDGPs1qSrMyhy6brPC3K7iF9/68sX6gmreCttyci2TH1/lq27BoP+VqLJa2i4Qth6c384+NJwS7s/fyVp3vdfUfXnk+MfH9LFnJc2ZRYvuQv0/gtPnILn6brbl3/6U4+7u+WP5EidQf/vhNSqvO7P3356V53dezW88nRM7dle0iraPiSQzQOu9wL5LSBTGs0E2ufI07WsHzpu0yxhdzR0iPalRC+ZEvyGVNQWnrsahQRXyyWDjmud6Rhy6hpBu4D8zWn5hjoVIL111otefveWNd+cSWFPkn1ihQmhi+W1h+R6SktjSct8/QV4YuL3D0r9k24potYV41iChc/XzK+rrEMSdw2bejo4kDgiSpBfMmZa/l+pKWhOZNEzr9KPF9yvMRp+fuddXSw2qBE3t8dLQ585jASvCGbXP33TQuBy+wSxZeow0VkyEvr5zJvFOH6WCY22Oao7J3FOjrUiD5bMHF8ySrOqlPOIwErTd74ubfITZSJ40vU4bystDSUXs9+WElR8sWAr0uXu1JeR0eaAjjssvC15g6avnvR6dA5vb3tA0oBoVn2xPHF0ko7Kiut/fUAnHTF+OI2WXMJErfRpoa2NwFJ4DLxteK2oMGk/SRTnXt1uHUNA1rzeDIQnGNPIF8srYarkbiNxtLadA0oBq4gX2LhBmeJejUY2IJyZA7nsvG1ZqlA6r0LIx665Y9izPg/7KTmR2q1a8INChC+ZzSRfLG01JdyRVUYV//DYkANX1G+ZGDSYrNIn0diW/oYhdTxcvK9FMC9pu/0racdRcg79u3IziWBON0E8yUJ2/8o5OVjaeUNIwmuMF/S6RUfuM+LsEkc1n+0t5ygy8yXFMlynGp2eXbKyvTDJ87n55zOOLht/pi+baxoryqzRSSxfMkwrsywI57SIjGOr9pYS8nc+Jq6GX3yTZnzYw/SaXVzn/d19mX/cshyXPjtkmSC0E/9lcjaNxUMNTVb4Xjj3430O4YpKVXlEkRYsky5ChVTy5ctnVyAXm7/D+a7gRaHYWbFw9eSVurI4zF8wMjMyI8F7n0YTMQSij6aOYHwfYxJNUWCb4Y96WHo3ShBlVf2oIhb43BXrda3qU/5gvEIuVTE/nzA4buF6Y3kz8mDash2Uk4opEB5hQPq/zJjlkZx8bWkVWPsfsuB0k2+tL57sHRB6CWMx0f2ZzLh2/PE8RPR59iJMeJ8y2+l0x4/8QMUKnPpu6YdLPRSI0F9PVJ+Y++UTlSnp4JBJzJshZvA4fsV/U7miYP1fUkVRh+fNIC6ghaH75Iw0irfbcZRegYkKi3tp4m3UtIKg9FYQtEn48QoElNVwvZHZtNayJ40JGYQ8T8lur61Yj9jbXYvGHVLmHFpRArHFgKCK/VchpJY0ip9/5RvDjJWatffX2qjMlcIq3GgTOADI5PT5ep1H/zXce9+vOjLOTOnjr6vbpnC+gSPTYete77LN3jguZfGvTt38d/nzJg66p46pf9fSwv3eG41CZ7fh7SshYpkRzU2ZJF91TAgKSCtkJS0/g/NT37K" };
+const LOGO_DARK_RGB = "eNrt3b1u21YYBmDdQWFHIimgY26p16Mr6JCxSyOK+olly+3UVffRLW70byuJ49gpOqiHpOykGdJKopMOz4MDgTEiG9Dw4sXHc6ijIwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgIptNrXNsDZu1TbjYg1r+U9qNZ8MwLeJ5VYRxa3al3NbUAN85cL88M/L9vEsi+dZNE+jRacxTeurLNk8q336/31oAF+hNpcXi+eN1y+iWRqtuvG8E79+Ef/5S/N2lKx68SLLf77sRous8dm7AHiUcC5q8+/Pnq66jctBfHfevB4mV4NkESI6i2edfIWLZTfEdfL+LHlzksw70av0WEoDPGI4F2OKl+36sh+FnnzVT6bpNpDL13LNyqC+j+t3p6FRJ6FIh1QX0QCP1JwnabTsxdenRTJnHzP5CytE9CKL8zwfRBedhogGqDycX7UbxXg5+bQtz/9zSt+OmqtefDNsHLljCFBJOBd1d/G8se7HIWBn2c7h/LDen4Vsb2x+e5rvzbPvDuDAfN7UQqJO0+jtcJ/m/I8WncV3o2RSTjmG8hng0MlGyNWb00PDuVxXg2TVi1b9JyH2WwbRAPs25/B63WsWuVpBOIc1TfMKPe9F4TcPVWiAA8rzNItCeZ52qsnnUMXXL0IVj172vjuylwPgkOFGJ3p3Vs1wY7s7OssPGy7b9fDLx/IZYEflcDiP5U70OjTerJp8LtfdeTLPoiMb7QB2Vw6H151G6M/LblxVfy73Ql8P83Pf8hlg7+HGsp1c9pPyvHZl+ZzFb0/u+7Nd0AA7KifD015yO0rmlQ43ivlzfovQhwywd3+epvWrQZXDjY/9WT4D7JfPxWR40a1+/jwv5s8z82eAA/J51X8yz6L1oOL7g+/Ptv25JZ8Bdjes+nD3x3weJTP7nwH2rtAP5wfPqjw/WGwIiSZp8SfkM8DuyiMqF53Gqpc/lr+SCr0dbmSxcAY4aMTxw/aI9+2omiOEy2687sezfnzk+UgAh4w4NvmD9Cdpc5FF+Ua7g8vzh/NkmtaVZ4AKIrp8EEfxldyffRXsbk8W7eTbnhfdaPJTM499+QxweESX3z+YRn/92twvokM4rwdJWJOf6yYbAFVOOVq1zbg2z4pBdGeHiJ4Vef7mJHl7Ev+R+mYrgKojulYrT6zM0/p6UB4AjL8c1LP7G4IfzpurbjxruycI8IhFOrxO2/XLfv5NgnfnzXBRPt2uDOptaBfJHDrz3Xm+1TmE80X7OH/7WDgDPFqLvi/A8yy67OVRHHI41Ombs+RulD/s7uY0uc7vA8aLbjTvRK+yJ9v3uiEI8Mg+nVFMes11vx6yetZphDQOF2Et0niZ1i9+/P4hmT0HCeDrdenhv++RG7dqLbUZ4Juk9CbvxiGrx8UGj7DyiyK6dWYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/of+BoDvK0s="; // gleiche Form, Wortmarke und Ring #111 (für hellen Kopf)
 let logoCache;
-const pdfLogo = () => (logoCache ??= { w: LOGO.w, h: LOGO.h, rgb: Buffer.from(LOGO.rgb, "base64"), alpha: Buffer.from(LOGO.alpha, "base64") });
+const pdfLogo = () => (logoCache ??= { w: LOGO.w, h: LOGO.h, rgb: Buffer.from(LOGO_DARK_RGB, "base64"), alpha: Buffer.from(LOGO.alpha, "base64") });
 
 // Helvetica-Breiten (AFM, 1/1000 em) für ASCII 32–126
 const HW = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584];
+const HX = { "’": 222, "‘": 222, "“": 333, "”": 333, "•": 350, "…": 1000, "—": 1000, "°": 400, "²": 333, "³": 333, "·": 278, "−": 584, "×": 584 };
 const width = (s, size, bold) => {
   let w = 0;
   for (const ch of s) {
     const c = ch.codePointAt(0);
-    w += c >= 32 && c <= 126 ? HW[c - 32] : 556;
+    w += c >= 32 && c <= 126 ? HW[c - 32] : HX[ch] ?? 556;
   }
   return w * size / 1000 * (bold ? 1.06 : 1);
 };
@@ -74,7 +80,21 @@ const T = {
     footer: "Erste unverbindliche Einschätzung · kein verbindliches Angebot",
     roofLegend: ["Gewählte Dachfläche", "Mögliche Modulbelegung", "Weitere Dachfläche des Gebäudes"],
     imgCredit: "Luftbild © swisstopo (SWISSIMAGE) · Dachdaten BFE (sonnendach.ch)",
-    noImg: "Luftbild nicht verfügbar"
+    noImg: "Luftbild nicht verfügbar",
+    pageTitle: "Ihre persönliche Einschätzung",
+    askUs: "Ihr Kontakt für Rückfragen",
+    facts: "Eckdaten",
+    nonBinding: "Erste unverbindliche Einschätzung",
+    tel: "Tel.",
+    visitEyebrow: "Kostenlos und unverbindlich",
+    visitShort: "Kostenlose Besichtigung vor Ort",
+    visitShortText: "Erst vor Ort sehen wir Dach, Zähler und Heizung. Danach erhalten Sie eine Offerte zum Fixpreis.",
+    visitTitle: "Laden Sie uns zu sich ein.",
+    visitText: "Bei einem Termin vor Ort prüfen wir Ihr Dach, den Zähler und die Heizung und beantworten Ihre Fragen. Danach erhalten Sie eine Offerte zum Fixpreis. Die Fördergesuche übernehmen wir.",
+    visitBtn: "Termin vereinbaren",
+    visitCall: "oder anrufen:",
+    stepsTitle: "So geht es weiter",
+    steps: [["Termin vereinbaren", "Online oder per Telefon. Wir melden uns innert eines Arbeitstags."], ["Besichtigung vor Ort", "Kostenlos. Wir schauen uns alles an und klären Ihre Fragen direkt bei Ihnen."], ["Offerte zum Fixpreis", "Mit Förderung und klarem Ablauf. Die Gesuche übernehmen wir für Sie."]]
   },
   fr: {
     page: (i, n) => `Page ${i} sur ${n}`,
@@ -89,7 +109,21 @@ const T = {
     footer: "Première estimation sans engagement · pas une offre ferme",
     roofLegend: ["Pan de toit choisi", "Disposition possible des modules", "Autre pan du bâtiment"],
     imgCredit: "Photo aérienne © swisstopo (SWISSIMAGE) · données de toiture OFEN (toitsolaire.ch)",
-    noImg: "Photo aérienne non disponible"
+    noImg: "Photo aérienne non disponible",
+    pageTitle: "Votre estimation personnelle",
+    askUs: "Votre contact pour vos questions",
+    facts: "Données clés",
+    nonBinding: "Première estimation sans engagement",
+    tel: "Tél.",
+    visitEyebrow: "Gratuit et sans engagement",
+    visitShort: "Visite gratuite sur place",
+    visitShortText: "Sur place, nous voyons le toit, le compteur et le chauffage. Ensuite, vous recevez une offre à prix fixe.",
+    visitTitle: "Invitez-nous chez vous.",
+    visitText: "Lors d'une visite, nous contrôlons votre toit, le compteur et le chauffage et répondons à vos questions. Ensuite, vous recevez une offre à prix fixe. Nous nous occupons des demandes de subventions.",
+    visitBtn: "Fixer un rendez-vous",
+    visitCall: "ou appelez :",
+    stepsTitle: "La suite",
+    steps: [["Fixer un rendez-vous", "En ligne ou par téléphone. Nous répondons en un jour ouvrable."], ["Visite sur place", "Gratuite. Nous examinons tout et répondons à vos questions chez vous."], ["Offre à prix fixe", "Avec subventions et déroulement clair. Nous faisons les demandes pour vous."]]
   }
 };
 
@@ -175,7 +209,8 @@ function arrange(rep) {
     out.push({ type: "heading", text: t.assumptions, sub: t.assumptionsSub });
     out.push({ type: "assume", items: rep.assumptions });
   }
-  out.push({ type: "contact" });
+  out.push({ type: "steps" });
+  out.push({ type: "visit" });
   return out;
 }
 
@@ -224,9 +259,15 @@ async function fetchAerial(bbox, w, h) {
 
 // ---------- Seitenaufbau ----------
 const PW = 595.28, PH = 841.89, M = 46, CW = PW - 2 * M;
-const TOP = PH - 92, BOTTOM = 62;
+const TOP = PH - 100, BOTTOM = 52;
 const NAVY = "0.067 0.067 0.067", ORANGE = "0.91 0.639 0.09", GREY = "0.42 0.42 0.44", LIGHT = "0.88 0.88 0.89", TINT = "0.992 0.965 0.898", WARN = "1 0.957 0.898";
 const num = (x) => (Math.round(x * 100) / 100).toString();
+const PILL = "0.945 0.945 0.95", PILL_GOLD = "0.996 0.945 0.84", BORDER = "0.9 0.9 0.91";
+// abgerundetes Rechteck als Pfad (x, y = unten links)
+const rrPath = (x, y, w, h, r) => {
+  const k = r * 0.5523, x1 = x + w, y1 = y + h;
+  return `${num(x + r)} ${num(y)} m ${num(x1 - r)} ${num(y)} l ${num(x1 - r + k)} ${num(y)} ${num(x1)} ${num(y + r - k)} ${num(x1)} ${num(y + r)} c ${num(x1)} ${num(y1 - r)} l ${num(x1)} ${num(y1 - r + k)} ${num(x1 - r + k)} ${num(y1)} ${num(x1 - r)} ${num(y1)} c ${num(x + r)} ${num(y1)} l ${num(x + r - k)} ${num(y1)} ${num(x)} ${num(y1 - r + k)} ${num(x)} ${num(y1 - r)} c ${num(x)} ${num(y + r)} l ${num(x)} ${num(y + r - k)} ${num(x + r - k)} ${num(y)} ${num(x + r)} ${num(y)} c h`;
+};
 
 class Doc {
   constructor(rep) {
@@ -234,6 +275,7 @@ class Doc {
     this.pages = [];
     this.images = [];
     this.gs = new Map();
+    this.links = [];
     this.newPage();
   }
   newPage() {
@@ -262,6 +304,26 @@ class Doc {
   line(x0, y0, x1, y1, color, w = 0.6, dash = "") {
     this.ops.push(`${color} RG ${w} w ${dash ? `[${dash}] 0 d ` : ""}${num(x0)} ${num(y0)} m ${num(x1)} ${num(y1)} l S${dash ? " [] 0 d" : ""}`);
   }
+  // Karte wie in der Offerte: weiss, feiner Rand, weicher Schatten (yTop = Oberkante)
+  card(x, yTop, w, h, fill = "1 1 1") {
+    const y = yTop - h;
+    this.ops.push(`q /${this.alpha(0.05)} gs 0 0 0 rg ${rrPath(x - 0.5, y - 2.2, w + 1, h + 1.2, 4)} f Q`);
+    this.ops.push(`q /${this.alpha(0.04)} gs 0 0 0 rg ${rrPath(x - 1.2, y - 3.6, w + 2.4, h + 2.4, 5)} f Q`);
+    this.ops.push(`${fill} rg ${BORDER} RG 0.6 w ${rrPath(x, y, w, h, 3)} B`);
+  }
+  // Wert in kleiner hinterlegter Fläche (Pill); gibt die Höhe zurück
+  pill(x, yTop, s, size, tone = PILL, draw = true) {
+    const h = size + 10;
+    if (draw) {
+      const w = tw(s, size) + 14;
+      this.ops.push(`${tone} rg ${rrPath(x, yTop - h, w, h, 3)} f`);
+      this.text(x + 7, yTop - h + 5.6 + size * 0.06, s, size, false, NAVY);
+    }
+    return h;
+  }
+  link(x, y, w, h, uri) {
+    this.links.push({ page: this.pages.length - 1, rect: [x, y, x + w, y + h], uri });
+  }
   // Platz sichern; bei Bedarf neue Seite
   need(h) {
     if (this.y - h < BOTTOM && this.y < TOP - 1) this.newPage();
@@ -274,43 +336,40 @@ function block(doc, b, draw) {
   const y = doc.y;
   const P = (x, yy, s, size, w, o = {}) => doc.para(x, yy, s, size, w, { ...o, draw });
   switch (b.type) {
-    case "cover": {
-      let h = 0;
-      h += P(M, y - h, b.eyebrow.toUpperCase(), 8.5, CW, { bold: true, color: ORANGE }) + 4;
-      h += P(M, y - h, b.title, 21, CW, { bold: true, lh: 1.15 }) + 6;
-      h += P(M, y - h, b.meta.join("  ·  "), 9, CW, { color: GREY });
-      return h + 4;
-    }
+    case "cover":
+      return cover(doc, b, draw);
     case "heading": {
       let h = 4;
-      h += P(M, y - h, b.text, 14, CW, { bold: true, lh: 1.2 });
+      h += P(M, y - h, b.text, 15, CW, { lh: 1.2 });
       if (b.sub) h += 2 + P(M, y - h - 2, b.sub, 9, CW, { color: GREY });
       return h + 2;
     }
     case "text":
       return P(M, y, b.text, b.small ? 8.5 : 10, CW, { color: b.small ? GREY : NAVY, lh: 1.4 });
     case "highlight": {
-      const pad = 14, leftW = b.aside.length ? CW * 0.52 : CW - 2 * pad, asideX = M + pad + leftW + 14, asideW = CW - leftW - 2 * pad - 14;
+      // Karte wie «Gesamtinvestition» in der Offerte: Titel, Wert als Pill, Erklärung grau
+      const pad = 16, leftW = b.aside.length ? CW * 0.5 : CW - 2 * pad, asideX = M + pad + leftW + 18, asideW = CW - leftW - 2 * pad - 18;
       const left = (dr) => {
         let h = pad;
-        h += doc.para(M + pad, y - h, b.label, 9.5, leftW, { color: GREY, draw: dr }) + 2;
-        const vs = tw(b.value, 24, true) <= leftW ? 24 : 16;
-        h += doc.para(M + pad, y - h, b.value, vs, leftW, { bold: true, lh: 1.15, draw: dr }) + 2;
-        h += doc.para(M + pad, y - h, b.sub, 9, leftW, { color: GREY, draw: dr });
+        h += doc.para(M + pad, y - h, b.label, 11, leftW, { draw: dr }) + 8;
+        const vs = tw(b.value, 15) + 14 <= leftW ? 15 : 11;
+        h += doc.pill(M + pad, y - h, b.value, vs, PILL_GOLD, dr) + 8;
+        h += doc.para(M + pad, y - h, b.sub, 8, leftW, { color: GREY, draw: dr });
         return h + pad;
       };
       const right = (dr) => {
-        let h = pad;
-        for (const a of b.aside) {
-          h += doc.para(asideX, y - h, a.label, 8.5, asideW, { color: GREY, draw: dr });
-          h += doc.para(asideX, y - h, a.value, 12, asideW, { bold: true, draw: dr }) + 6;
-        }
-        return h + pad - 6;
+        let h = pad + 2;
+        b.aside.forEach((a, i) => {
+          if (i && dr) doc.line(asideX, y - h + 5, asideX + asideW, y - h + 5, BORDER, 0.6);
+          const lh = doc.para(asideX, y - h, a.label, 8, asideW * 0.55, { color: GREY, draw: dr });
+          if (dr) doc.text(asideX + asideW - tw(a.value, 9.5), y - h - 9, a.value, 9.5, false, NAVY);
+          h += Math.max(lh, 12) + 10;
+        });
+        return h + pad - 10;
       };
       const h = Math.max(left(false), b.aside.length ? right(false) : 0);
       if (draw) {
-        doc.rect(M, y - h, CW, h, TINT);
-        doc.rect(M, y - h, 4, h, ORANGE);
+        doc.card(M, y, CW, h);
         left(true);
         if (b.aside.length) right(true);
       }
@@ -322,16 +381,17 @@ function block(doc, b, draw) {
       for (let i = 0; i < b.items.length; i += cols) {
         const row = b.items.slice(i, i + cols);
         const cell = (a, x, dr) => {
-          let h = 8;
-          h += doc.para(x + 8, y - total - h, a.label, 8.5, cw - 16, { color: GREY, draw: dr });
-          h += doc.para(x + 8, y - total - h, a.value, 13, cw - 16, { bold: true, draw: dr });
-          h += doc.para(x + 8, y - total - h, a.sub, 7.5, cw - 16, { color: GREY, draw: dr });
-          return h + 8;
+          let h = 12;
+          h += doc.para(x + 12, y - total - h, a.label, 9.5, cw - 24, { draw: dr }) + 7;
+          const vs = tw(a.value, 10.5) + 14 <= cw - 24 ? 10.5 : 9;
+          h += doc.pill(x + 12, y - total - h, a.value, vs, PILL, dr) + 6;
+          h += doc.para(x + 12, y - total - h, a.sub, 7.5, cw - 24, { color: GREY, draw: dr });
+          return h + 12;
         };
         const rh = Math.max(...row.map((a) => cell(a, 0, false)));
         if (draw) row.forEach((a, j) => {
           const x = M + j * (cw + gap);
-          doc.rect(x, y - total - rh, cw, rh, "0.965 0.969 0.976");
+          doc.card(x, y - total, cw, rh);
           cell(a, x, true);
         });
         total += rh + gap;
@@ -346,15 +406,17 @@ function block(doc, b, draw) {
       let h = 0;
       if (b.caption) h += P(M, y, b.caption, 9.5, CW, { bold: true }) + 4;
       const row = (cells, bold, size, color, hi) => {
-        const rh = Math.max(...cells.map((c, i) => doc.para(0, 0, c, size, colW(i), { bold: bold || i === 0, draw: false }))) + 8;
+        const rh = Math.max(...cells.map((c, i) => doc.para(0, 0, c, size, colW(i), { bold: bold || hi, draw: false }))) + (bold ? 10 : 9);
         if (draw) {
-          if (hi) doc.rect(M, y - h - rh, CW, rh, TINT);
-          cells.forEach((c, i) => doc.para(colX(i) + 4, y - h - 4, c, size, colW(i), { bold: bold || i === 0 || hi, color, draw: true }));
-          doc.line(M, y - h - rh, M + CW, y - h - rh, bold ? NAVY : LIGHT, bold ? 0.9 : 0.6);
+          // Kopfzeile schwarz mit weisser Schrift wie die Kostentabellen der Offerte
+          if (bold) doc.rect(M, y - h - rh, CW, rh, NAVY);
+          else if (hi) doc.rect(M, y - h - rh, CW, rh, TINT);
+          cells.forEach((c, i) => doc.para(colX(i) + 6, y - h - 4, c, size, colW(i), { bold: bold || hi, color: bold ? "1 1 1" : color, draw: true }));
+          if (!bold) doc.line(M, y - h - rh, M + CW, y - h - rh, BORDER, 0.6);
         }
         h += rh;
       };
-      if (b.head.length) row(b.head, true, 8.5, GREY, false);
+      if (b.head.length) row(b.head, true, 8, GREY, false);
       for (const r of b.rows) row(r.cells, false, 9.5, NAVY, r.highlight);
       if (b.note) h += 4 + P(M, y - h - 4, b.note, 8, CW, { color: GREY });
       return h;
@@ -386,7 +448,8 @@ function block(doc, b, draw) {
       };
       const h = inner(false);
       if (draw) {
-        doc.rect(M, y - h, CW, h, b.tone === "warn" ? WARN : "0.965 0.969 0.976");
+        if (b.tone === "warn") doc.rect(M, y - h, CW, h, WARN);
+        else doc.card(M, y, CW, h);
         inner(true);
       }
       return h;
@@ -403,6 +466,12 @@ function block(doc, b, draw) {
       }
       return rh;
     }
+    case "visit-short":
+      return visitShort(doc, draw);
+    case "steps":
+      return steps(doc, draw);
+    case "visit":
+      return visit(doc, draw);
     case "contact": {
       const lang = doc.rep.lang;
       const half = (CW - 16) / 2;
@@ -410,8 +479,8 @@ function block(doc, b, draw) {
         if (!doc.rep.cta) return 0;
         let h = 12;
         h += doc.para(M + 12, y - h, t.next.toUpperCase(), 8, half - 24, { bold: true, color: ORANGE, draw: dr }) + 2;
-        h += doc.para(M + 12, y - h, doc.rep.cta.label, 12, half - 24, { bold: true, draw: dr }) + 2;
-        h += doc.para(M + 12, y - h, doc.rep.cta.text, 8.5, half - 24, { color: GREY, draw: dr });
+        h += doc.para(M + 12, y - h, doc.rep.cta.label, 13, half - 24, { color: "1 1 1", draw: dr }) + 3;
+        h += doc.para(M + 12, y - h, doc.rep.cta.text, 8.5, half - 24, { color: "0.78 0.78 0.8", draw: dr });
         return h + 12;
       };
       const rx = M + half + 16;
@@ -426,7 +495,7 @@ function block(doc, b, draw) {
       };
       const h = Math.max(left(false), right(false));
       if (draw) {
-        if (doc.rep.cta) doc.rect(M, y - h, half, h, TINT);
+        if (doc.rep.cta) doc.ops.push(`${NAVY} rg ${rrPath(M, y - h, half, h, 5)} f`);
         left(true);
         right(true);
       }
@@ -496,6 +565,156 @@ function chart(doc, c, draw) {
 }
 
 // Foto über die ganze Breite, abgerundete Ecken, Bildunterschrift klein darunter
+const ctaUrl = (rep) => {
+  const u = rep.cta?.url || "/offerte/";
+  return u.startsWith("http") ? u : "https://www.halora.ch" + u;
+};
+const telUri = (t) => "tel:+41" + String(t).replace(/\D/g, "").replace(/^0/, "");
+// goldener Knopf mit Link; gibt die Breite zurück
+function button(doc, x, yTop, label, uri, size = 10) {
+  const w = tw(label, size, true) + 30, h = size + 16;
+  doc.ops.push(`${ORANGE} rg ${rrPath(x, yTop - h, w, h, 4)} f`);
+  doc.text(x + 15, yTop - h + 8 + size * 0.1, label, size, true, NAVY);
+  doc.link(x, yTop - h, w, h, uri);
+  return w;
+}
+
+// Seite 1: Band mit Aufruf zum Termin vor Ort
+function visitShort(doc, draw) {
+  const t = T[doc.rep.lang], y = doc.y, pad = 16;
+  const bw = tw(t.visitBtn, 10, true) + 30, textW = CW - 2 * pad - bw - 24;
+  const inner = (dr) => {
+    let h = pad;
+    h += doc.para(M + pad, y - h, t.visitShort, 13, textW, { color: "1 1 1", draw: dr }) + 4;
+    h += doc.para(M + pad, y - h, t.visitShortText, 8.5, textW, { color: "0.78 0.78 0.8", draw: dr });
+    return Math.max(h + pad, 64);
+  };
+  const h = inner(false);
+  if (!draw) return h;
+  doc.ops.push(`${NAVY} rg ${rrPath(M, y - h, CW, h, 5)} f`);
+  inner(true);
+  const bx = M + CW - pad - bw, by = y - h / 2 + 13;
+  button(doc, bx, by, t.visitBtn, ctaUrl(doc.rep));
+  if (firma.telefon) {
+    const s = `${t.visitCall} ${firma.telefon}`;
+    doc.text(bx + (bw - tw(s, 7.5)) / 2, by - 26 - 11, s, 7.5, false, "0.78 0.78 0.8");
+    doc.link(bx, by - 40, bw, 12, telUri(firma.telefon));
+  }
+  return h;
+}
+
+// Schluss: drei Schritte wie «So geht es weiter» in der Offerte
+function steps(doc, draw) {
+  const t = T[doc.rep.lang], y = doc.y, gap = 10, cw = (CW - 2 * gap) / 3;
+  let h = 0;
+  h += doc.para(M, y, t.stepsTitle, 15, CW, { draw }) + 10;
+  const cell = (i, dr) => {
+    const x = M + i * (cw + gap);
+    let ch = 14;
+    if (dr) doc.text(x + 14, y - h - ch - 11, String(i + 1).padStart(2, "0"), 11, true, ORANGE);
+    ch += 20;
+    ch += doc.para(x + 14, y - h - ch, t.steps[i][0], 10.5, cw - 28, { draw: dr }) + 4;
+    ch += doc.para(x + 14, y - h - ch, t.steps[i][1], 8, cw - 28, { color: GREY, draw: dr });
+    return ch + 14;
+  };
+  const ch = Math.max(...[0, 1, 2].map((i) => cell(i, false)));
+  if (draw) [0, 1, 2].forEach((i) => { doc.card(M + i * (cw + gap), y - h, cw, ch); cell(i, true); });
+  return h + ch;
+}
+
+// Schluss: dunkle Box wie «Haben Sie Fragen zur Offerte?» mit Gesichtern und Knopf
+function visit(doc, draw) {
+  const t = T[doc.rep.lang], y = doc.y, pad = 20, rightW = 170, leftW = CW - 2 * pad - rightW - 20;
+  const left = (dr) => {
+    let h = pad;
+    h += doc.para(M + pad, y - h, t.visitEyebrow.toUpperCase(), 7.5, leftW, { bold: true, color: ORANGE, draw: dr }) + 4;
+    h += doc.para(M + pad, y - h, t.visitTitle, 18, leftW, { color: "1 1 1", lh: 1.15, draw: dr }) + 6;
+    h += doc.para(M + pad, y - h, t.visitText, 8.5, leftW, { color: "0.78 0.78 0.8", lh: 1.4, draw: dr }) + 8;
+    h += doc.para(M + pad, y - h, `${firma.name} · ${firma.strasse}, ${firma.plz} ${firma.ort} · ${firma.mail}`, 7.5, leftW, { color: "0.62 0.62 0.65", draw: dr });
+    return h + pad;
+  };
+  const h = Math.max(left(false), 150);
+  if (!draw) return h;
+  doc.ops.push(`${NAVY} rg ${rrPath(M, y - h, CW, h, 6)} f`);
+  left(true);
+  const rx = M + CW - pad - rightW;
+  // Gesichter
+  const faces = (doc.teamImgs ?? []).slice(0, 2), d = 46;
+  faces.forEach((im, i) => {
+    const cx = rx + i * (d - 8) + d / 2, cy = y - pad - d / 2, r = d / 2, k = r * 0.5523;
+    const circ = `${num(cx + r)} ${num(cy)} m ${num(cx + r)} ${num(cy + k)} ${num(cx + k)} ${num(cy + r)} ${num(cx)} ${num(cy + r)} c ${num(cx - k)} ${num(cy + r)} ${num(cx - r)} ${num(cy + k)} ${num(cx - r)} ${num(cy)} c ${num(cx - r)} ${num(cy - k)} ${num(cx - k)} ${num(cy - r)} ${num(cx)} ${num(cy - r)} c ${num(cx + k)} ${num(cy - r)} ${num(cx + r)} ${num(cy - k)} ${num(cx + r)} ${num(cy)} c h`;
+    doc.ops.push(`q ${circ} W n ${d} 0 0 ${d} ${num(cx - r)} ${num(cy - r)} cm /${im.name} Do Q`);
+    doc.ops.push(`${NAVY} RG 2.5 w ${circ} S`);
+  });
+  const by = y - pad - d - 14;
+  button(doc, rx, by, t.visitBtn, ctaUrl(doc.rep), 10.5);
+  if (firma.telefon) {
+    doc.text(rx, by - 27 - 12, t.visitCall, 8, false, "0.78 0.78 0.8");
+    doc.text(rx, by - 27 - 26, firma.telefon, 13, true, "1 1 1");
+    doc.link(rx, by - 27 - 30, tw(firma.telefon, 13, true), 16, telUri(firma.telefon));
+  }
+  return h;
+}
+
+// Titelseite wie Seite 1 der Offerte: grosses Foto mit Adresskarte, darunter Kontakt und Eckdaten
+function cover(doc, b, draw) {
+  const t = T[doc.rep.lang];
+  const y = doc.y, W = CW, H = Math.round(W * 0.6);
+  const parts = String(doc.rep.address || "").split(/,\s*/);
+  const street = parts[0] || b.title, place = parts.slice(1).join(", ");
+  // Adresskarte im Foto
+  const cw = 196, cpad = 14;
+  const cardLines = (dr, x, yy) => {
+    let h = cpad;
+    h += doc.para(x + cpad, yy - h, street, 12.5, cw - 2 * cpad, { lh: 1.15, draw: dr }) + 4;
+    if (place) h += doc.para(x + cpad, yy - h, place, 8.5, cw - 2 * cpad, { color: GREY, draw: dr });
+    h += doc.para(x + cpad, yy - h - 2, t.nonBinding, 7.5, cw - 2 * cpad, { color: GREY, draw: dr }) + 2;
+    return h + cpad;
+  };
+  // Kontakt links, Eckdaten rechts
+  const gap = 22, lw = CW * 0.44, rx = M + lw + gap, rw = CW - lw - gap, below = y - H - 18;
+  const contact = (dr) => {
+    let h = 16;
+    h += doc.para(M + 16, below - h, t.askUs, 11, lw - 32, { draw: dr }) + 8;
+    const lines = [firma.name, firma.strasse, `${firma.plz} ${firma.ort}`, firma.telefon ? `${t.tel} ${firma.telefon}` : "", firma.mail].filter(Boolean);
+    for (const l of lines) h += doc.para(M + 16, below - h, l, 8.5, lw - 32, { color: GREY, lh: 1.25, draw: dr }) + 3.5;
+    return h + 12;
+  };
+  const facts = b.facts ?? [];
+  const eck = (dr) => {
+    let h = 16;
+    h += doc.para(rx, below - h, t.facts, 11, rw, { draw: dr }) + 8;
+    facts.forEach((f, i) => {
+      const lh = doc.para(rx, below - h, f.label, 8.5, rw * 0.56, { color: GREY, draw: dr });
+      const vs = f.main ? 10 : 8.5;
+      if (dr) doc.text(rx + rw - tw(f.value, vs, !!f.main), below - h - vs + (f.main ? 1 : 0), f.value, vs, !!f.main, NAVY);
+      h += Math.max(lh, 11) + 7;
+      if (dr && i < facts.length - 1) doc.line(rx, below - h + 3.5, rx + rw, below - h + 3.5, BORDER, 0.6);
+    });
+    if (b.factsNote) h += doc.para(rx, below - h - 2, b.factsNote, 7.5, rw, { color: GREY, draw: dr }) + 2;
+    if (!facts.length) for (const m of b.meta) h += doc.para(rx, below - h, m, 8.5, rw, { color: GREY, draw: dr }) + 4;
+    return h;
+  };
+  const lowH = Math.max(contact(false), eck(false));
+  const total = H + 18 + lowH;
+  if (!draw) return total;
+  const bottom = y - H;
+  const imgs = b.images ?? [];
+  if (imgs.length) {
+    // ein Titelbild für die ganze Auswahl, füllt das Feld ohne Verzerrung (zentriert zugeschnitten)
+    const im = imgs[0], r = im.w / im.h, iw = Math.max(W, H * r), ih = iw / r;
+    doc.ops.push(`q ${rrPath(M, bottom, W, H, 6)} W n ${num(iw)} 0 0 ${num(ih)} ${num(M + (W - iw) / 2)} ${num(bottom + (H - ih) / 2)} cm /${im.name} Do Q`);
+  }
+  else doc.ops.push(`0.93 0.93 0.94 rg ${rrPath(M, bottom, W, H, 6)} f`);
+  const ch = cardLines(false, 0, 0), cx = M + W - cw - 16, cy = bottom + 16 + ch;
+  doc.ops.push(`1 1 1 rg ${rrPath(cx, cy - ch, cw, ch, 3)} f`);
+  cardLines(true, cx, cy);
+  doc.card(M, below, lw, contact(false));
+  contact(true);
+  eck(true);
+  return total;
+}
+
 function photo(doc, b, draw) {
   const W = CW, H = W / 2.4, R = 8;
   const capH = b.caption ? 6 + doc.para(M, 0, b.caption, 8.5, CW, { draw: false }) : 0;
@@ -580,19 +799,20 @@ function assemble(doc) {
   const dateStr = rep.date.toLocaleDateString(rep.lang === "de" ? "de-CH" : "fr-CH", { day: "2-digit", month: "2-digit", year: "numeric" });
   doc.pages.forEach((ops, i) => {
     doc.ops = ops;
-    ops.unshift(`${NAVY} rg 0 ${PH - 62} ${PW} 62 re f`, `${ORANGE} rg 0 ${PH - 65} ${PW} 3 re f`);
-    // Logo (110 pt breit, vertikal im Kopf zentriert)
-    const lh = 110 * logo.h / logo.w;
-    ops.push(`q 110 0 0 ${lh.toFixed(2)} ${M} ${(PH - 31 - lh / 2).toFixed(2)} cm /Logo Do Q`);
-    const right = [rep.title, (rep.address ? rep.address + " · " : "") + dateStr];
-    doc.text(PW - M - tw(right[0], 9.5, true), PH - 30, right[0], 9.5, true, "1 1 1");
-    const r2 = right[1].length > 70 ? right[1].slice(0, 69) + "…" : right[1];
-    doc.text(PW - M - tw(r2, 8), PH - 43, r2, 8, false, "0.75 0.75 0.75");
-    doc.line(M, 44, PW - M, 44, LIGHT, 0.6);
-    doc.text(M, 32, `${firma.name} · ${firma.strasse} · ${firma.plz} ${firma.ort} · ${firma.telefon ? firma.telefon + " · " : ""}${firma.mail} · halora.ch`, 7.5, false, GREY);
-    doc.text(M, 22, t.footer, 7, false, GREY);
+    // Kopf wie in der Offerte: kleine graue Kategorie, grosser Seitentitel, Logo rechts
+    const cat = doc.category || rep.title;
+    doc.text(M, PH - 44, cat, 8.5, false, GREY);
+    const big = i === 0 ? t.pageTitle : rep.title;
+    doc.text(M, PH - 68, big.length > 44 ? big.slice(0, 43) + "…" : big, 18, false, NAVY);
+    const lw = 118, lh = lw * logo.h / logo.w;
+    ops.push(`q ${lw} 0 0 ${lh.toFixed(2)} ${PW - M - lw} ${(PH - 72).toFixed(2)} cm /Logo Do Q`);
+    // Fuss: Datum · Nummer, Firma, Seite
+    const left = doc.leadId ? `${dateStr}   ${doc.leadId}` : dateStr;
+    doc.text(M, 26, left, 7.5, false, GREY);
+    const mid = `${firma.name} · ${firma.telefon ? firma.telefon + " · " : ""}halora.ch`;
+    doc.text((PW - tw(mid, 7.5)) / 2, 26, mid, 7.5, false, GREY);
     const pg = t.page(i + 1, doc.pages.length);
-    doc.text(PW - M - tw(pg, 7.5), 32, pg, 7.5, false, GREY);
+    doc.text(PW - M - tw(pg, 7.5), 26, pg, 7.5, false, GREY);
   });
   const objs = [];
   const add = (s) => (objs.push(s), objs.length);
@@ -605,10 +825,11 @@ function assemble(doc) {
   const logoId = add({ head: `<< /Type /XObject /Subtype /Image /Width ${logo.w} /Height ${logo.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /SMask ${smask} 0 R /Length ${logo.rgb.length} >>`, data: logo.rgb });
   const xo = [...doc.images.map((im, i) => `/${im.name} ${imgIds[i]} 0 R`), `/Logo ${logoId} 0 R`].join(" ");
   const res = `<< /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >>${gsDict ? ` /ExtGState << ${gsDict} >>` : ""}${xo ? ` /XObject << ${xo} >>` : ""} >>`;
-  const kids = doc.pages.map((ops) => {
+  const kids = doc.pages.map((ops, pi) => {
     const content = Buffer.from(ops.join("\n"), "latin1");
     const cid = add({ head: `<< /Length ${content.length} >>`, data: content });
-    return add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources ${res} /Contents ${cid} 0 R >>`);
+    const annots = doc.links.filter((l) => l.page === pi).map((l) => add(`<< /Type /Annot /Subtype /Link /Rect [${l.rect.map(num).join(" ")}] /Border [0 0 0] /A << /S /URI /URI ${pdfStr(l.uri)} >> >>`));
+    return add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources ${res} /Contents ${cid} 0 R${annots.length ? ` /Annots [${annots.map((a) => `${a} 0 R`).join(" ")}]` : ""} >>`);
   });
   objs[cat - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
   objs[pagesId - 1] = `<< /Type /Pages /Kids [${kids.map((k) => `${k} 0 R`).join(" ")}] /Count ${kids.length} >>`;
@@ -647,16 +868,69 @@ async function reportPdf(raw, leadId) {
       b.image = img;
     }
   }
+  doc.leadId = leadId;
+  // Titelseite: Foto passend zur Auswahl, Hauptkennzahl als Eckdaten; das gleiche Foto später nur als Titel
+  const ci = blocks.findIndex((x) => x.type === "cover");
+  let coverKey = null;
+  if (ci >= 0) {
+    const cv = blocks[ci];
+    const sel = String(cv.eyebrow || "").split("·").slice(1).join("·").trim();
+    if (sel) doc.category = sel;
+    // Titelbild je nach Bereich: ein Bild pro Auswahl (bei Kombinationen alle Leistungen am selben Haus)
+    const keys = [];
+    if (blocks.some((x) => x.type === "roof") || /Solar/i.test(sel)) keys.push("solaranlage");
+    for (const x of blocks) if (x.type === "photo" && FOTOS[x.key] && !keys.includes(x.key)) keys.push(x.key);
+    if (/Wärmepumpe|pompe à chaleur/i.test(sel) && !keys.includes("waermepumpe")) keys.push("waermepumpe");
+    if (/Ladestation|borne/i.test(sel) && !keys.includes("ladestation")) keys.push("ladestation");
+    if (!keys.length) keys.push("solaranlage");
+    coverKey = keys.length === 1 ? keys[0] : null;
+    cv.photoKeys = keys;
+    const hl = blocks[ci + 1]?.type === "highlight" ? blocks[ci + 1] : null;
+    if (hl) {
+      cv.facts = [{ label: hl.label, value: hl.value, main: true }, ...hl.aside];
+      cv.factsNote = hl.sub;
+      blocks.splice(ci + 1, 1);
+    }
+    // wie die drei Kennzahl-Karten auf Seite 1 der Offerte: erste Kennzahlenreihe gleich unter die Titelseite
+    const ki = blocks.findIndex((x, i) => i > ci && x.type === "kpis");
+    if (ki > ci + 1) {
+      const k = blocks[ki];
+      const first = { ...k, items: k.items.slice(0, k.columns) };
+      if (k.items.length > k.columns) blocks[ki] = { ...k, items: k.items.slice(k.columns) };
+      else blocks.splice(blocks[ki - 1]?.type === "heading" ? ki - 1 : ki, blocks[ki - 1]?.type === "heading" ? 2 : 1);
+      blocks.splice(ci + 1, 0, first);
+    }
+    // Aufruf zum Termin vor Ort gleich auf Seite 1
+    const after = blocks[ci + 1]?.type === "kpis" ? ci + 2 : ci + 1;
+    blocks.splice(after, 0, { type: "visit-short" });
+  }
+  for (let i = 0; i < blocks.length; i++) {
+    const b = blocks[i];
+    if (b.type === "photo" && b.key === coverKey && b.title) blocks[i] = { type: "heading", text: b.title, sub: b.sub || "" };
+  }
   // Fotos (eingebettet, kein Abruf nötig); jedes Foto nur einmal ins PDF
   const fotoImg = {};
-  for (const b of blocks.filter((x) => x.type === "photo")) {
-    if (!fotoImg[b.key]) {
-      const f = FOTOS[b.key];
-      fotoImg[b.key] = { name: `Im${doc.images.length + 1}`, w: f.w, h: f.h, c: 3, data: Buffer.from(f.data, "base64") };
-      doc.images.push(fotoImg[b.key]);
+  const fotoOf = (key) => {
+    if (!fotoImg[key]) {
+      const f = FOTOS[key];
+      fotoImg[key] = { name: `Im${doc.images.length + 1}`, w: f.w, h: f.h, c: 3, data: Buffer.from(f.data, "base64") };
+      doc.images.push(fotoImg[key]);
     }
-    b.image = fotoImg[b.key];
+    return fotoImg[key];
+  };
+  for (const b of blocks.filter((x) => x.type === "cover")) {
+    const ck = coverKeyOf(b.photoKeys);
+    const f = COVERS[ck];
+    const im = { name: `Im${doc.images.length + 1}`, w: f.w, h: f.h, c: 3, data: Buffer.from(f.data, "base64") };
+    doc.images.push(im);
+    b.images = [im];
   }
+  doc.teamImgs = Object.values(TEAM).map((f) => {
+    const im = { name: `Im${doc.images.length + 1}`, w: f.w, h: f.h, c: 3, data: Buffer.from(f.data, "base64") };
+    doc.images.push(im);
+    return im;
+  });
+  for (const b of blocks.filter((x) => x.type === "photo")) b.image = fotoOf(b.key);
   // Annahmen als einzelne Zeilen, damit sie über Seiten umbrechen können
   const flat = [];
   for (const b of blocks) {
@@ -669,7 +943,7 @@ async function reportPdf(raw, leadId) {
     } else if (b.type === "table" && b.rows.length > 12) {
       // lange Tabellen teilen
       for (let i = 0; i < b.rows.length; i += 12) flat.push({ ...b, caption: i ? "" : b.caption, note: i + 12 >= b.rows.length ? b.note : "", rows: b.rows.slice(i, i + 12) });
-    } else flat.push(b.type === "heading" || (b.type === "photo" && b.title) ? { ...b, keep: true } : b);
+    } else flat.push(b.type === "heading" || b.type === "steps" || (b.type === "photo" && b.title) ? { ...b, keep: true } : b);
   }
   const GAP = 14;
   flat.forEach((b, i) => {
