@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { ASSUMPTIONS, recommendKwp, type Household } from '../../../lib/energy';
 import { analyseRoof, defaultSelection, orientationLabel, type RoofResult } from '../../../lib/roof';
-import { summarizeRoof } from '../../../lib/roofLayout';
+import { summarizeRoof, KWP_PER_MODULE } from '../../../lib/roofLayout';
 import { chfSpan, paybackText, solarRange, SOLAR } from '../../../lib/solarScenarios';
 import { useRoofScan } from '../../../lib/roofImage';
 import RoofMap from './RoofMap';
@@ -167,11 +167,12 @@ export default function Energierechner({ start = [] as Teil[] }) {
         lang: 'de', tool: 'solarrechner', range: sol, offerUrl: `/offerte/?${off}`, address: hit?.label, canton: hit?.canton,
         assumptions: solarAssumptions({ lang: 'de', price: SOLAR.price, feedIn: SOLAR.feedIn, priceEdited: false, feedInEdited: false, yieldPerKwp: sum.yieldPerKwp, yieldSource: 'roof', roof: true, kwp: sum.kwp, battery, existingBuilding: true, hp: !!wp, ev: !!lade } as any),
         notices: solarNotices('de', true),
-        roof: roofImageFromAnalysis(roof.faces, sel, sum.moduleRects, sum.imageShift),
-        roofText: `${num(sum.modulesLow, 'de')}–${num(sum.modules, 'de')} Module · ${num(sum.kwpLow, 'de', 1)}–${num(sum.kwp, 'de', 1)} kWp`,
+        roof: roofImageFromAnalysis(roof.faces, sel, sum.moduleRects, sum.imageShift, groesse === 'need' ? sol.kwp.high / KWP_PER_MODULE : undefined),
+        roofText: groesse === 'need' ? `${num(Math.round(sol.kwp.high / KWP_PER_MODULE), 'de')} Module · ${num(sol.kwp.high, 'de', 1)} kWp, auf Ihren Verbrauch ausgelegt` : `${num(sum.modulesLow, 'de')}–${num(sum.modules, 'de')} Module · ${num(sum.kwpLow, 'de', 1)}–${num(sum.kwp, 'de', 1)} kWp`,
         consumption: grund + zusatz, battery,
       });
-      blocks.push({ type: 'heading', text: 'Solaranlage' }, ...solarTeil.blocks.filter((b) => b.type !== 'cover' && b.type !== 'highlight'));
+      const dachTitel = solarTeil.blocks.findIndex((b) => b.type === 'heading');
+      blocks.push({ type: 'heading', text: 'Solaranlage', sub: groesse === 'need' ? `${num(Math.round(sol.kwp.high / KWP_PER_MODULE), 'de')} Module, ${num(sol.kwp.high, 'de', 1)} kWp, auf Ihren Verbrauch ausgelegt` : `${num(sum.modules, 'de')} Module, ${num(sum.kwp, 'de', 1)} kWp, ganze gewählte Dachfläche` }, ...solarTeil.blocks.filter((b, i) => b.type !== 'cover' && b.type !== 'highlight' && i !== dachTitel));
       const fl = roof.faces.filter((f) => f.ownBuilding && f.flaeche >= 4).sort((a, b) => b.kwh - a.kwh);
       if (fl.length) blocks.push({ type: 'table', caption: 'Ihre Dachflächen (Daten des Bundes)', head: ['Dachfläche', 'Eignung', 'Fläche', 'Neigung', 'Ausrichtung', 'Belegt'], rows: fl.map((f) => ({
         cells: [f.flat ? 'Flachdach' : orientationLabel(f.ausrichtung, 'de'), ['', 'gering', 'mittel', 'gut', 'sehr gut', 'hervorragend'][f.klasse] || '–', `${zahl(Math.round(f.flaeche))} m²`, f.flat ? 'flach' : `${Math.round(f.neigung)}°`, f.flat ? '–' : `${Math.round(f.ausrichtung)}°`, sel.has(f.id) && f.kwp > 0 ? `${zahl(f.kwp, 1)} kWp` : 'nein'],
@@ -179,7 +180,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
       })), note: 'Ausrichtung: 0° = Süd, −90° = Ost, 90° = West.' });
     }
     if (wp) {
-      blocks.push({ type: 'heading', text: 'Wärmepumpe', sub: `${zahl(flaecheIn)} m² beheizte Fläche · heute ${a1('heizung', 'Öl')}` });
+      blocks.push({ type: 'heading', text: 'Wärmepumpe', sub: `${zahl(flaecheIn)} m² beheizte Fläche · heute ${a1('heizung', 'Öl')}` }, { type: 'photo', key: 'waermepumpe' });
       blocks.push({ type: 'table', head: ['', 'Richtwert'], rows: [
         { cells: ['Heizleistung', `${zahl(wp.kw, 1)} kW`] },
         { cells: ['Luft/Wasser-Wärmepumpe', chfR(...wp.luft)], highlight: true },
@@ -190,7 +191,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
       ], note: 'Förderbeiträge von Kanton und Gemeinde klären wir für Ihre Adresse.' });
     }
     if (lade) {
-      blocks.push({ type: 'heading', text: 'Ladestation' });
+      blocks.push({ type: 'heading', text: 'Ladestation', sub: lade.n === 1 ? 'Eine Ladestation mit 11 kW' : `${a1('anzahl')} Ladestationen mit 11 kW` }, { type: 'photo', key: 'ladestation' });
       blocks.push({ type: 'table', head: ['', 'Richtwert'], rows: [
         { cells: [lade.n === 1 ? 'Eine Ladestation' : `${a1('anzahl')} Ladestationen`, chfR(...lade.preis)], highlight: true },
         { cells: ['100 km nachladen mit 11 kW', `${zahl(Math.floor(lade.stunden100))} h ${zahl(Math.round((lade.stunden100 % 1) * 60))} min`] },

@@ -59,6 +59,8 @@ export function buildSolarReport(p: SolarReportInput): ReportData {
   if (p.roof) {
     blocks.push({ type: 'heading', text: de ? 'Ihr Dach und die mögliche Belegung' : 'Votre toit et la disposition possible', sub: p.roofText });
     blocks.push({ type: 'roof', roof: p.roof });
+  } else {
+    blocks.push({ type: 'photo', key: 'solaranlage' });
   }
   const kpis: ReportKpi[] = [
     { label: de ? 'Jahresertrag' : 'Production annuelle', value: `${numSpan(r.prod, L, 100)} kWh` },

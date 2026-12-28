@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ASSUMPTIONS, TOOL_ASSUMPTIONS, householdLoad, independenceScore, recommendKwp, type Household } from '../../../lib/energy';
 import { offerUrl, readLeadParams, type Interest, type LeadParams } from '../../../lib/lead';
 import { analyseRoof, defaultSelection, type RoofResult } from '../../../lib/roof';
-import { summarizeRoof } from '../../../lib/roofLayout';
+import { summarizeRoof, KWP_PER_MODULE } from '../../../lib/roofLayout';
 import {
   chfSpan, manualKwpLow, numSpan, paybackText, pctSpan, scenarioTable, solarAssumptions, solarNotices, solarRange, SOLAR,
 } from '../../../lib/solarScenarios';
@@ -342,7 +342,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
   const buildReport = () => buildSolarReport({
     lang: L, tool: 'solarrechner', range: r!, assumptions, notices, offerUrl: offerUrl(L, params),
     address: useRoof ? hit?.label : undefined, canton: hit?.canton,
-    roof: useRoof && analysis ? roofImageFromAnalysis(analysis.faces, selected, sum!.moduleRects, sum!.imageShift) : undefined,
+    roof: useRoof && analysis ? roofImageFromAnalysis(analysis.faces, selected, sum!.moduleRects, sum!.imageShift, sizing === 'need' ? kwp / KWP_PER_MODULE : undefined) : undefined,
     roofText: useRoof ? t.roofText(num(sum!.modulesLow, L), num(sum!.modules, L), num(sum!.kwpLow, L, 1), num(sum!.kwp, L, 1)) : undefined,
     consumption: load, battery, extraKpis: [{ label: t.scoreKpi, value: `${score} / 100` }],
   });

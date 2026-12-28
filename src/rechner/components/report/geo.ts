@@ -47,11 +47,12 @@ export function wmsUrl(bbox: [number, number, number, number], width: number, he
 }
 
 /** Aus der Dachanalyse (RoofFace + summarizeRoof().moduleRects in WGS84) die Bericht-Eingabe bauen. */
-export function roofImageFromAnalysis(faces: RoofFace[], selected: Set<string>, moduleRects: [number, number][][], shift: [number, number] = [0, 0]): RoofImageInput {
+export function roofImageFromAnalysis(faces: RoofFace[], selected: Set<string>, moduleRects: [number, number][][], shift: [number, number] = [0, 0], maxModules?: number): RoofImageInput {
   // shift: Lageabgleich Luftbild ↔ Dachpolygon (roofImage.ts), damit Flächen und Module auf dem sichtbaren Dach liegen
   const mv = (r: [number, number][]) => r.map(([e, n]) => [e + shift[0], n + shift[1]] as [number, number]);
   return {
     faces: faces.filter((f) => f.ownBuilding || selected.has(f.id)).map((f) => ({ rings: f.ownBuilding ? f.rings.map(mv) : f.rings, selected: selected.has(f.id), own: f.ownBuilding })),
-    modules: moduleRects.map((r) => mv(r.map(([lat, lng]) => wgs84ToLv95(lat, lng)))),
+    // maxModules: Anlage «auf Verbrauch ausgelegt» zeigt nur die geplanten Module (beste Dachflächen zuerst)
+    modules: (maxModules != null ? moduleRects.slice(0, Math.max(0, Math.round(maxModules))) : moduleRects).map((r) => mv(r.map(([lat, lng]) => wgs84ToLv95(lat, lng)))),
   };
 }

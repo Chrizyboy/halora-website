@@ -111,6 +111,9 @@ section.rp-page { padding: 0; }
 .rp-chart__legend li { display: inline-flex; align-items: center; gap: 1.6mm; }
 .rp-chart__legend i { display: inline-block; width: 6mm; height: 1mm; background: #1d1d1f; }
 .rp-chart__legend i.is-band { height: 3mm; background: rgba(232,163,23,.25); border-top: 1px dashed #E8A317; border-bottom: 1px dashed #E8A317; }
+.rp-photo { margin: 0; break-inside: avoid; }
+.rp-photo img { display: block; width: 100%; aspect-ratio: 2.4; object-fit: cover; border-radius: 3mm; }
+.rp-photo figcaption { margin-top: 1.5mm; font-size: 8pt; color: #6e6e73; }
 .rp-roof__img {
   position: relative; aspect-ratio: 1.8; overflow: hidden; background: #2c2c2e;
   border-radius: 4mm;
