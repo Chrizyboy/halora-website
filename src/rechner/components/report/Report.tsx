@@ -67,6 +67,10 @@ type Block = (ReportBlock & { tight?: boolean; keep?: boolean; facts?: Fact[]; f
   | { type: 'visit-short' | 'steps' | 'visit'; tight?: boolean; keep?: boolean };
 
 /** Kategorie für den Seitenkopf (Auswahl aus der Titelzeile, z. B. «Solaranlage, Wärmepumpe») */
+// Titelbild: ein Bild pro Auswahl, gewählte Leistungen in fester Reihenfolge (Dateien /img/bericht/cover-*.jpg)
+const COVER_ORDER = ['solaranlage', 'waermepumpe', 'ladestation'];
+const coverKeyOf = (keys: string[] = []) => COVER_ORDER.filter((k) => keys.includes(k)).join('-') || 'solaranlage';
+
 const categoryOf = (d: ReportData) => {
   const c = d.blocks.find((b) => b.type === 'cover') as any;
   return String(c?.eyebrow ?? '').split('·').slice(1).join('·').trim() || d.title;
@@ -77,10 +81,13 @@ function offerLayout(src: ReportBlock[]): Block[] {
   const out: Block[] = src.slice();
   const ci = out.findIndex((b) => b.type === 'cover');
   if (ci < 0) return out;
-  // Titelbild je nach Bereich: ein Foto pro gewählter Leistung
+  // Titelbild je nach Bereich: ein Bild für die ganze Auswahl
   const keys: string[] = [];
   if (out.some((b) => b.type === 'roof') || /Solar/i.test(String((out[ci] as any).eyebrow ?? ''))) keys.push('solaranlage');
   for (const b of out as any[]) if (b.type === 'photo' && !keys.includes(b.key)) keys.push(b.key);
+  const sel = String((out[ci] as any).eyebrow ?? '');
+  if (/Wärmepumpe|pompe à chaleur/i.test(sel) && !keys.includes('waermepumpe')) keys.push('waermepumpe');
+  if (/Ladestation|borne/i.test(sel) && !keys.includes('ladestation')) keys.push('ladestation');
   if (!keys.length) keys.push('solaranlage');
   const key = keys.length === 1 ? keys[0] : null;
   const cv: any = { ...out[ci], photoKeys: keys };
@@ -251,7 +258,7 @@ function BlockView({ b, d }: { b: Block; d: ReportData }) {
       return (
         <div class="rp-cover">
           <div class="rp-cover__img">
-            {(b.photoKeys ?? ['solaranlage']).map((k) => <img class={`is-${k}`} src={`/img/bericht/${k}.jpg`} alt="" width="1440" height="600" />)}
+            <img src={`/img/bericht/cover-${coverKeyOf(b.photoKeys)}.jpg`} alt="" width="1440" height="864" />
             <div class="rp-cover__card">
               <p class="rp-cover__street">{parts[0] || b.title}</p>
               {parts.length > 1 && <p>{parts.slice(1).join(', ')}</p>}
