@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ASSUMPTIONS, TOOL_ASSUMPTIONS, householdLoad, independenceScore, recommendKwp, type Household } from '../../../lib/energy';
 import { offerUrl, readLeadParams, type Interest, type LeadParams } from '../../../lib/lead';
 import { analyseRoof, defaultSelection, type RoofResult } from '../../../lib/roof';
-import { summarizeRoof } from '../../../lib/roofLayout';
+import { summarizeRoof, KWP_PER_MODULE } from '../../../lib/roofLayout';
 import {
   chfSpan, manualKwpLow, numSpan, paybackText, pctSpan, scenarioTable, solarAssumptions, solarNotices, solarRange, SOLAR,
 } from '../../../lib/solarScenarios';
@@ -83,6 +83,7 @@ const T = {
     cta: 'Fixpreis-Offerte anfragen',
     ctaRoof: 'Fixpreis-Offerte für dieses Dach anfragen',
     ctaNote: 'Kostenlos und unverbindlich. Ihre Werte aus dem Rechner sind schon eingetragen.',
+    repMail: 'Bericht per E-Mail', repPdf: 'Bericht als PDF',
     cta2: 'Persönliche Einschätzung erhalten',
     cta2Text: 'Lieber zuerst reden? Wir prüfen Ihr Ergebnis und melden uns, unverbindlich.',
     small: 'Sehr kleine Anlage: Fixkosten fallen stark ins Gewicht, die Preise offerieren wir individuell.',
@@ -148,6 +149,7 @@ const T = {
     cta: 'Demander un devis sans engagement',
     ctaRoof: 'Demander un devis à prix fixe pour ce toit',
     ctaNote: 'Gratuit et sans engagement. Les valeurs du calculateur sont déjà reprises.',
+    repMail: 'Rapport par e-mail', repPdf: 'Rapport en PDF',
     cta2: 'Obtenir une évaluation personnelle',
     cta2Text: 'Vous préférez d’abord en parler ? Nous examinons votre résultat et vous recontactons – sans engagement.',
     small: 'Très petite installation : les coûts fixes pèsent lourd, les prix sont établis individuellement.',
@@ -166,6 +168,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
   const L = lang;
   const u = lang === 'de' ? 'kWp' : 'kWc';
   const [phase, setPhase] = useState<'addr' | 'calc'>('addr');
+  const [mailOpen, setMailOpen] = useState(false);
   const [hit, setHit] = useState<Hit | null>(null);
   const [analysis, setAnalysis] = useState<RoofResult | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -175,7 +178,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
   const [kwpIn, setKwpIn] = useState(10);
   const [area, setArea] = useState(50);
   const [yieldIn, setYieldIn] = useState(ASSUMPTIONS.yieldDefault);
-  const [sizing, setSizing] = useState<Sizing>('roof');
+  const [sizing, setSizing] = useState<Sizing>('need');
   const [cons, setCons] = useState(4500);
   const [hp, setHp] = useState(false);
   const [ev, setEv] = useState(false);
@@ -339,7 +342,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
   const buildReport = () => buildSolarReport({
     lang: L, tool: 'solarrechner', range: r!, assumptions, notices, offerUrl: offerUrl(L, params),
     address: useRoof ? hit?.label : undefined, canton: hit?.canton,
-    roof: useRoof && analysis ? roofImageFromAnalysis(analysis.faces, selected, sum!.moduleRects, sum!.imageShift) : undefined,
+    roof: useRoof && analysis ? roofImageFromAnalysis(analysis.faces, selected, sum!.moduleRects, sum!.imageShift, sizing === 'need' ? kwp / KWP_PER_MODULE : undefined, sum!.moduleGroups) : undefined,
     roofText: useRoof ? t.roofText(num(sum!.modulesLow, L), num(sum!.modules, L), num(sum!.kwpLow, L, 1), num(sum!.kwp, L, 1)) : undefined,
     consumption: load, battery, extraKpis: [{ label: t.scoreKpi, value: `${score} / 100` }],
   });
@@ -397,6 +400,15 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" /></svg>
               </a>
               <p class="sc-offer__note tl-noprint">{t.ctaNote}</p>
+              {/* Bericht ohne Offerte: per E-Mail (PDF im Anhang) oder direkt als PDF */}
+              <div class="sc-rep tl-noprint">
+                <button type="button" class="sc-rep__btn" aria-expanded={mailOpen} onClick={() => setMailOpen((o) => !o)}>
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></svg>
+                  {t.repMail}
+                </button>
+                <ReportButton lang={L} build={buildReport} label={t.repPdf} className="sc-rep__btn" />
+              </div>
+              {mailOpen && <div class="sc-rep__mail tl-noprint"><MailForm lang={L} id="sc-mail-top" build={buildReport} /></div>}
             </div>
 
             {(r.flags.small || r.flags.large || r.flags.noConsumption || r.flags.neverPays) && (

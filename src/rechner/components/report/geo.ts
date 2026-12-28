@@ -47,11 +47,33 @@ export function wmsUrl(bbox: [number, number, number, number], width: number, he
 }
 
 /** Aus der Dachanalyse (RoofFace + summarizeRoof().moduleRects in WGS84) die Bericht-Eingabe bauen. */
-export function roofImageFromAnalysis(faces: RoofFace[], selected: Set<string>, moduleRects: [number, number][][], shift: [number, number] = [0, 0]): RoofImageInput {
+/** Geplante Module für eine kleinere Anlage: ertragreichste Fläche zuerst, auf einer Fläche als kompakter Block um deren Mitte. */
+export function planModules(rects: [number, number][][], groups: number[] | undefined, n: number): [number, number][][] {
+  n = Math.max(0, Math.round(n));
+  if (n >= rects.length) return rects;
+  const sizes = groups && groups.reduce((a, b) => a + b, 0) === rects.length ? groups : [rects.length];
+  const out: [number, number][][] = [];
+  let i = 0;
+  for (const size of sizes) {
+    const left = n - out.length;
+    if (left <= 0) break;
+    const g = rects.slice(i, i + size); i += size;
+    if (g.length <= left) { out.push(...g); continue; }
+    const c = (r: [number, number][]) => [r.reduce((s, p) => s + p[0], 0) / r.length, r.reduce((s, p) => s + p[1], 0) / r.length];
+    const cs = g.map(c), mx = cs.reduce((s, p) => s + p[0], 0) / cs.length, my = cs.reduce((s, p) => s + p[1], 0) / cs.length;
+    // Abstand zur Mitte, Breitengrad gestaucht wie auf der Karte (≈ cos 47°)
+    const d = (p: number[]) => ((p[0] - mx) ** 2) + ((p[1] - my) * 0.68) ** 2;
+    out.push(...g.map((r, k) => ({ r, k })).sort((a, b) => d(cs[a.k]) - d(cs[b.k])).slice(0, left).map((x) => x.r));
+  }
+  return out;
+}
+
+export function roofImageFromAnalysis(faces: RoofFace[], selected: Set<string>, moduleRects: [number, number][][], shift: [number, number] = [0, 0], maxModules?: number, moduleGroups?: number[]): RoofImageInput {
   // shift: Lageabgleich Luftbild ↔ Dachpolygon (roofImage.ts), damit Flächen und Module auf dem sichtbaren Dach liegen
   const mv = (r: [number, number][]) => r.map(([e, n]) => [e + shift[0], n + shift[1]] as [number, number]);
   return {
     faces: faces.filter((f) => f.ownBuilding || selected.has(f.id)).map((f) => ({ rings: f.ownBuilding ? f.rings.map(mv) : f.rings, selected: selected.has(f.id), own: f.ownBuilding })),
-    modules: moduleRects.map((r) => mv(r.map(([lat, lng]) => wgs84ToLv95(lat, lng)))),
+    // maxModules: Anlage «auf Verbrauch ausgelegt» zeigt nur die geplanten Module (beste Dachflächen zuerst)
+    modules: (maxModules != null ? planModules(moduleRects, moduleGroups, maxModules) : moduleRects).map((r) => mv(r.map(([lat, lng]) => wgs84ToLv95(lat, lng)))),
   };
 }

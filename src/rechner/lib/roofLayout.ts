@@ -299,6 +299,7 @@ export interface RoofSummary {
   kwh: number; kwhLow: number;
   yieldPerKwp: number;
   moduleRects: Rect[]; // alle Module für die Karte
+  moduleGroups: number[]; // Anzahl Module je Fläche, in der Reihenfolge von moduleRects (ertragreichste zuerst)
   layout: FlatLayout | null;
   masked: boolean; // Hindernisse aus dem Luftbild berücksichtigt
   imageShift: [number, number]; // m – Lage des Dachs im Luftbild relativ zum Polygon (nur zum Zeichnen)
@@ -319,7 +320,9 @@ export function summarizeRoof(faces: RoofFace[], selected: Set<string>, opts: La
 
   // Schrägdach: jede Dachebene einzeln (eigene Neigung und Ausrichtung), Teilflächen derselben Ebene vereint
   let pModules = 0, pKwh = 0, pUsable = 0, pBlocked = 0;
-  const rects: Rect[] = [...(layout?.modules ?? [])];
+  // Module je Fläche sammeln, danach nach Jahresertrag der Fläche ordnen: so liegen bei einer kleineren Anlage
+  // die geplanten Module (die ersten n) zusammen auf der ertragreichsten Fläche
+  const groups: { kwh: number; rects: Rect[] }[] = layout ? [{ kwh: (layout.kwp ?? 0) * flatSpecific, rects: layout.modules }] : [];
   for (const plane of pitchedPlanes(pitched)) {
     const main = plane.reduce((a, b) => (b.flaeche > a.flaeche ? b : a));
     const area = plane.reduce((s, f) => s + f.flaeche, 0);
@@ -330,8 +333,10 @@ export function summarizeRoof(faces: RoofFace[], selected: Set<string>, opts: La
     const slope = 1 / Math.cos((main.neigung * Math.PI) / 180); // geneigte Fläche statt Grundriss
     pUsable += g.usableArea * slope;
     pBlocked += g.blockedArea * slope;
-    rects.push(...g.modules);
+    groups.push({ kwh: g.count * KWP_PER_MODULE * specific, rects: g.modules });
   }
+  groups.sort((a, b) => b.kwh - a.kwh);
+  const rects: Rect[] = groups.flatMap((g) => g.rects);
   const pKwp = pModules * KWP_PER_MODULE;
   const R = opts.blocked ? LAYOUT.obstacleReserveMasked : LAYOUT.obstacleReserve;
 
@@ -348,6 +353,7 @@ export function summarizeRoof(faces: RoofFace[], selected: Set<string>, opts: La
     kwh, kwhLow: (layout?.kwpLow ?? 0) * flatSpecific + pKwh * R,
     yieldPerKwp: kwp ? kwh / kwp : 0,
     moduleRects: rects,
+    moduleGroups: groups.map((g) => g.rects.length),
     layout,
     masked: !!opts.blocked,
     imageShift: opts.imageShift ?? [0, 0],

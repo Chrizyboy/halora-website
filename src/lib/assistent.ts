@@ -42,5 +42,5 @@ export function starteAssistent(f: HTMLFormElement, o: { fertig: (w: Werte) => v
 }
 
 export const chf = (n: number) => 'CHF ' + (Math.round(n / 100) * 100).toLocaleString('de-CH').replace(/[,']/g, '’');
-export const chfR = (a: number, b: number) => `CHF ${(Math.round(a / 500) * 500).toLocaleString('de-CH')}–${(Math.round(b / 500) * 500).toLocaleString('de-CH')}`.replace(/[,']/g, '’');
+export const chfR = (a: number, b: number) => { const x = Math.round(a / 500) * 500, y = Math.round(b / 500) * 500; return (x === y ? `CHF ${x.toLocaleString('de-CH')}` : `CHF ${x.toLocaleString('de-CH')}–${y.toLocaleString('de-CH')}`).replace(/[,']/g, '’'); };
 export const zahl = (n: number, d = 0) => n.toLocaleString('de-CH', { maximumFractionDigits: d, minimumFractionDigits: d }).replace(/[,']/g, '’');

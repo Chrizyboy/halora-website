@@ -153,6 +153,8 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
   const sum = document.querySelector('[data-sum]') as HTMLElement;
   const KEY = 'halora-offerte';
   let step = 0; let zuletzt = ''; const files: File[] = [];
+  // Fragen, die der Rechner schon beantwortet hat, werden übersprungen (Werte sind eingetragen und stehen in der Übersicht)
+  const bekannt = new Set<string>();
 
   // Vorbelegung aus URL, Dach-Check und gespeichertem Fortschritt
   const q = new URLSearchParams(location.search);
@@ -163,18 +165,23 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
   // Übergabe aus dem Solarrechner: interest=pv,speicher,wp … → Leistungen ankreuzen
   const IM: Record<string, string> = { pv: 'photovoltaik', speicher: 'photovoltaik', ladestation: 'photovoltaik', wp: 'waermepumpe', klima: 'klimaanlage', dach: 'dachsanierung', service: 'service' };
   (q.get('interest') || '').split(',').forEach((i) => IM[i] && setVal('leistung', IM[i]));
+  if (q.get('interest')) bekannt.add('leistung');
+  if (q.get('quelle') === 'energierechner' && q.getAll('leistung').length) bekannt.add('leistung');
+  // Werte aus dem Energierechner: Heizung und Wohnfläche
+  if (f.querySelector('[name=heizung]:checked')) bekannt.add('heizung');
+  const wf = Number(q.get('wohnflaeche')); if (wf > 0) { setVal('flaeche', wf <= 150 ? 'bis 150 m²' : wf <= 250 ? '150–250 m²' : 'über 250 m²'); bekannt.add('flaeche'); }
   const tsd = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '’');
   try {
     // Werte aus der Adresse (Solarrechner) haben Vorrang vor älteren Werten aus der Sitzung
     const d = (q.get('adresse') ? { adresse: q.get('adresse'), kwp: q.get('kwp'), kwh: q.get('kwh') || q.get('ertrag'), geplant: q.has('ertrag'), verbrauch: q.get('verbrauch'), speicher: q.get('speicher') } : null) || JSON.parse(sessionStorage.getItem('halora-dach') || 'null');
     if (d?.adresse) {
       const m = String(d.adresse).match(/^(.*?)\s+(\d{4})\s+(.+)$/);
-      if (m) { setVal('adresse', m[1].replace(/,\s*$/, '')); setVal('plz', m[2]); setVal('ort', m[3]); } else setVal('adresse', d.adresse);
+      if (m) { setVal('adresse', m[1].replace(/,\s*$/, '')); setVal('plz', m[2]); setVal('ort', m[3]); bekannt.add('adresse'); } else setVal('adresse', d.adresse);
       if (d.kwp) { const el = f.querySelector('[data-dach]') as HTMLElement; el.hidden = false; el.innerHTML = d.geplant ? `<b>Aus Ihrem Solarrechner:</b> Anlage mit ≈ ${String(Math.round(+d.kwp * 10) / 10).replace('.', ',')} kWp, ≈ ${tsd(Math.round(+d.kwh / 100) * 100)} kWh pro Jahr.` : `<b>Aus Ihrem Dach-Check:</b> Platz für bis zu ≈ ${Math.round(+d.kwp)} kWp. Die passende Grösse rechnen wir mit Ihrem Verbrauch.`; el.dataset.v = d.geplant ? `Solarrechner: ca. ${Math.round(+d.kwp * 10) / 10} kWp, ca. ${Math.round(+d.kwh / 100) * 100} kWh/Jahr` : `Dach-Check: Platz für bis zu ca. ${Math.round(+d.kwp)} kWp`; }
       // weitere Rechner-Werte: Stromverbrauch und Speicher
       if (d.kwp && d.geplant) {
         const el = f.querySelector('[data-dach]') as HTMLElement; const zus: string[] = [];
-        if (+d.verbrauch > 0) { zus.push(`Verbrauch ≈ ${tsd(Math.round(+d.verbrauch / 100) * 100)} kWh pro Jahr`); const v = +d.verbrauch; setVal('verbrauch', v < 4000 ? 'unter 4’000 kWh' : v <= 8000 ? '4’000–8’000 kWh' : 'über 8’000 kWh'); }
+        if (+d.verbrauch > 0) { zus.push(`Verbrauch ≈ ${tsd(Math.round(+d.verbrauch / 100) * 100)} kWh pro Jahr`); const v = +d.verbrauch; setVal('verbrauch', v < 4000 ? 'unter 4’000 kWh' : v <= 8000 ? '4’000–8’000 kWh' : 'über 8’000 kWh'); bekannt.add('verbrauch'); }
         if (+d.speicher > 0) { zus.push(`Speicher ${String(d.speicher).replace('.', ',')} kWh`); setVal('pv_extra', 'Batteriespeicher'); }
         if (zus.length) { el.innerHTML += ' ' + zus.join(', ') + '.'; el.dataset.v += ', ' + zus.join(', ').replace(/≈/g, 'ca.'); }
       }
@@ -187,7 +194,7 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
   const sel = () => [...f.querySelectorAll<HTMLInputElement>('[name=leistung]:checked')].map((i) => i.value);
 
   // Eine Frage pro Bildschirm; Detailfragen nur für die gewählten Leistungen
-  const ps = () => alle.filter((p) => !p.dataset.for || sel().includes(p.dataset.for));
+  const ps = () => alle.filter((p) => (!p.dataset.for || sel().includes(p.dataset.for)) && !bekannt.has(p.dataset.k || ''));
   const cur = () => ps()[step];
   const show = (n: number) => {
     const list = ps(); step = Math.max(0, Math.min(n, list.length - 1)); const p = list[step], k = p.dataset.k;
@@ -204,7 +211,7 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
     nEl.textContent = String(step + 1); tEl.textContent = String(list.length); bar.style.width = ((step + 1) / list.length) * 100 + '%';
     msg.textContent = ''; msg.className = 'lf-msg';
     const labels = (name: string) => [...f.querySelectorAll<HTMLInputElement>(`[name=${name}]:checked`)].map((i) => i.closest('label')!.textContent!.trim());
-    const s = [labels('leistung').join(', '), labels('kunde')[0], [(f.elements.namedItem('plz') as HTMLInputElement).value, (f.elements.namedItem('ort') as HTMLInputElement).value].filter(Boolean).join(' '), files.length ? files.length + ' Foto(s)' : ''].filter(Boolean);
+    const s = [labels('leistung').join(', '), labels('kunde')[0], [(f.elements.namedItem('adresse') as HTMLInputElement).value, [(f.elements.namedItem('plz') as HTMLInputElement).value, (f.elements.namedItem('ort') as HTMLInputElement).value].filter(Boolean).join(' ')].filter(Boolean).join(', '), files.length ? files.length + ' Foto(s)' : ''].filter(Boolean);
     sum.hidden = !s.length; sum.innerHTML = '<b>Ihre Angaben</b>' + s.map((x) => `<span>${x.replace(/</g, '&lt;')}</span>`).join('');
     if (k && k !== zuletzt) { zuletzt = k; (window as any).haloraZaehlen?.('offerte_schritt', k); }
     const h = p.querySelector('legend') as HTMLElement; h.tabIndex = -1; if (step > 0) h.focus({ preventScroll: true });
@@ -258,5 +265,15 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
     } catch (err) { msg.textContent = (err as Error).message + (/Vorschau/.test((err as Error).message) ? '' : ' Sie erreichen uns auch unter info@halora.ch.'); msg.className = 'lf-msg err'; send.disabled = false; send.textContent = 'Anfrage senden'; }
   });
   // Leistung schon gewählt (aus Startseite, Leistungsseite oder Rechner): direkt zur nächsten Frage
-  show(q.has('leistung') || q.has('interest') ? 1 : 0);
+  // Gebäudeart aus dem eidg. Gebäuderegister (EGID vom Rechner): nur eindeutige Wohngebäude, dann entfällt die Frage
+  const egid = q.get('egid');
+  if (egid && /^\d{1,10}$/.test(egid) && !f.querySelector('[name=kunde]:checked')) {
+    try {
+      const r = await fetch(`https://api3.geo.admin.ch/rest/services/ech/MapServer/ch.bfs.gebaeude_wohnungs_register/${egid}_0?returnGeometry=false`, { signal: AbortSignal.timeout(2500) });
+      const gklas = (await r.json())?.feature?.attributes?.gklas;
+      const art = gklas === 1110 ? 'efh' : gklas === 1121 || gklas === 1122 ? 'mfh' : '';
+      if (art) { setVal('kunde', art); bekannt.add('kunde'); }
+    } catch { /* Frage bleibt */ }
+  }
+  show(!bekannt.has('leistung') && (q.has('leistung') || q.has('interest')) ? 1 : 0);
 </script>

@@ -26,13 +26,13 @@ export interface ReportPayload {
 export async function sendReportEmail(args: {
   lang: LeadLang; email: string; name?: string; tool: string; report: ReportPayload;
   consent: boolean; consentText: string; consentVersion?: string; followup?: boolean; startedAt: number; honeypot?: string;
-  calcReport?: unknown;
+  calcReport?: unknown; telefon?: string;
 }): Promise<LeadResult> {
   const fail = (m: string): LeadResult => ({ ok: false, code: 'server', message: m, retryable: true });
   try {
     const r = await fetch('/api/bericht/', {
       method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ email: args.email, tool: args.tool, report: args.report, consent: args.consent, consentText: args.consentText, followup: !!args.followup, website: args.honeypot ?? '', ms: Date.now() - args.startedAt, herkunft: herkunftLesen() }),
+      body: JSON.stringify({ email: args.email, tool: args.tool, report: args.report, consent: args.consent, consentText: args.consentText, followup: !!args.followup, telefon: args.telefon || '', calcReport: args.calcReport, website: args.honeypot ?? '', ms: Date.now() - args.startedAt, herkunft: herkunftLesen() }),
     });
     const b = await r.json().catch(() => null);
     if (r.ok && b?.ok) return { ok: true, id: String(b.id) };

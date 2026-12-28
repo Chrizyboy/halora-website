@@ -474,16 +474,18 @@ export function reportPayloadFromData(d: ReportData): ReportPayload {
 
 const MT = {
   de: {
-    title: 'Ergebnis per E-Mail erhalten', label: 'Ihre E-Mail-Adresse', btn: 'Senden', ok: 'Danke! Wir senden Ihnen das Ergebnis an diese Adresse.',
+    title: 'Ergebnis per E-Mail erhalten', label: 'Ihre E-Mail-Adresse', btn: 'Senden', ok: 'Danke! Ihr Bericht ist als PDF unterwegs an diese Adresse.',
     bad: 'Bitte eine gültige E-Mail-Adresse eingeben.', noConsent: 'Bitte bestätigen Sie die Einwilligung.',
     consent: 'Ich bin einverstanden, dass Halora Energie meine E-Mail-Adresse und das Ergebnis speichert, um mir den Bericht zu senden.',
     followup: 'Bitte kontaktieren Sie mich für eine persönliche Einschätzung (freiwillig).', privacy: 'Datenschutzerklärung',
+    tel: 'Telefon für den Rückruf (freiwillig)', telPh: 'z. B. 079 123 45 67',
   },
   fr: {
-    title: 'Recevoir le résultat par e-mail', label: 'Votre adresse e-mail', btn: 'Envoyer', ok: 'Merci ! Nous vous envoyons le résultat à cette adresse.',
+    title: 'Recevoir le résultat par e-mail', label: 'Votre adresse e-mail', btn: 'Envoyer', ok: 'Merci ! Votre rapport en PDF est en route vers cette adresse.',
     bad: 'Veuillez saisir une adresse e-mail valide.', noConsent: 'Veuillez confirmer votre consentement.',
     consent: 'J’accepte que Halora Energie enregistre mon adresse e-mail et le résultat afin de m’envoyer le rapport.',
     followup: 'Veuillez me contacter pour une évaluation personnelle (facultatif).', privacy: 'Déclaration de protection des données',
+    tel: 'Téléphone pour le rappel (facultatif)', telPh: 'p. ex. 079 123 45 67',
   },
 };
 export function MailForm({ lang, id, build }: { lang: Lang; id: string; build: () => ReportData }) {
@@ -491,6 +493,7 @@ export function MailForm({ lang, id, build }: { lang: Lang; id: string; build: (
   const [email, setEmail] = useState('');
   const [consent, setConsent] = useState(false);
   const [followup, setFollowup] = useState(false);
+  const [tel, setTel] = useState('');
   const [state, setState] = useState<'idle' | 'sending' | 'ok' | 'bad' | 'consent' | 'fail'>('idle');
   const [failMsg, setFailMsg] = useState('');
   const startedAt = useRef(Date.now());
@@ -504,7 +507,7 @@ export function MailForm({ lang, id, build }: { lang: Lang; id: string; build: (
     const d = build();
     const consentText = `${t.consent} ${t.privacy}: ${href('datenschutz', lang)}`;
     const r = await sendReportEmail({
-      lang, email: email.trim(), tool: d.tool, report: reportPayloadFromData(d), calcReport: d, consent, consentText, followup,
+      lang, email: email.trim(), tool: d.tool, report: reportPayloadFromData(d), calcReport: d, consent, consentText, followup, telefon: followup ? tel.trim() : '',
       startedAt: startedAt.current, honeypot: hp.current?.value ?? '',
     }).catch(() => ({ ok: false as const, code: 'network' as const, message: '', retryable: true }));
     if (r.ok) setState('ok'); else { setFailMsg(r.message); setState('fail'); }
@@ -530,6 +533,12 @@ export function MailForm({ lang, id, build }: { lang: Lang; id: string; build: (
         <input type="checkbox" checked={followup} onChange={(e) => setFollowup((e.target as HTMLInputElement).checked)} />
         <span>{t.followup}</span>
       </label>
+      {followup && (
+        <label class="tl-check ec-mail__tel">
+          <span>{t.tel}</span>
+          <input type="tel" inputMode="tel" autocomplete="tel" placeholder={t.telPh} value={tel} onInput={(e) => setTel((e.target as HTMLInputElement).value)} />
+        </label>
+      )}
       {err && <p class="tl-err" id={id + '-err'} role="alert">{err}</p>}
     </form>
   );
