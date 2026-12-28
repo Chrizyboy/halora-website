@@ -45,7 +45,7 @@ export type ReportBlock =
   | { type: 'table'; caption?: string; head: string[]; rows: { cells: string[]; highlight?: boolean }[]; note?: string }
   | { type: 'chart'; chart: ReportChartInput }
   | { type: 'roof'; roof: RoofImageInput; caption?: string; legend?: string[] }
-  | { type: 'photo'; key: 'waermepumpe' | 'ladestation' | 'solaranlage'; caption?: string }
+  | { type: 'photo'; key: 'waermepumpe' | 'ladestation' | 'solaranlage'; title?: string; sub?: string; caption?: string }
   | { type: 'list'; items: string[] }
   | { type: 'notice'; title: string; items: string[]; tone?: 'info' | 'warn' };
 

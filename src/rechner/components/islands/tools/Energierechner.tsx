@@ -180,7 +180,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
       })), note: 'Ausrichtung: 0° = Süd, −90° = Ost, 90° = West.' });
     }
     if (wp) {
-      blocks.push({ type: 'heading', text: 'Wärmepumpe', sub: `${zahl(flaecheIn)} m² beheizte Fläche · heute ${a1('heizung', 'Öl')}` }, { type: 'photo', key: 'waermepumpe' });
+      blocks.push({ type: 'photo', key: 'waermepumpe', title: 'Wärmepumpe', sub: `${zahl(flaecheIn)} m² beheizte Fläche · heute ${a1('heizung', 'Öl')}` });
       blocks.push({ type: 'table', head: ['', 'Richtwert'], rows: [
         { cells: ['Heizleistung', `${zahl(wp.kw, 1)} kW`] },
         { cells: ['Luft/Wasser-Wärmepumpe', chfR(...wp.luft)], highlight: true },
@@ -191,7 +191,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
       ], note: 'Förderbeiträge von Kanton und Gemeinde klären wir für Ihre Adresse.' });
     }
     if (lade) {
-      blocks.push({ type: 'heading', text: 'Ladestation', sub: lade.n === 1 ? 'Eine Ladestation mit 11 kW' : `${a1('anzahl')} Ladestationen mit 11 kW` }, { type: 'photo', key: 'ladestation' });
+      blocks.push({ type: 'photo', key: 'ladestation', title: 'Ladestation', sub: lade.n === 1 ? 'Eine Ladestation mit 11 kW' : `${a1('anzahl')} Ladestationen mit 11 kW` });
       blocks.push({ type: 'table', head: ['', 'Richtwert'], rows: [
         { cells: [lade.n === 1 ? 'Eine Ladestation' : `${a1('anzahl')} Ladestationen`, chfR(...lade.preis)], highlight: true },
         { cells: ['100 km nachladen mit 11 kW', `${zahl(Math.floor(lade.stunden100))} h ${zahl(Math.round((lade.stunden100 % 1) * 60))} min`] },

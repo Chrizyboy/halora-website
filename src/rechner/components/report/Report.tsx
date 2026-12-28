@@ -229,7 +229,13 @@ function BlockView({ b, d }: { b: Block; d: ReportData }) {
     case 'roof':
       return <div>{b.caption && <p class="rp-text rp-text--small">{b.caption}</p>}<RoofImage roof={b.roof} lang={d.lang} legend={b.legend} /></div>;
     case 'photo':
-      return <figure class="rp-photo"><img src={`/img/bericht/${b.key}.jpg`} alt="" width="960" height="400" />{b.caption && <figcaption>{b.caption}</figcaption>}</figure>;
+      return (
+        <figure class="rp-photo">
+          <div class="rp-photo__img"><img src={`/img/bericht/${b.key}.jpg`} alt="" width="1440" height="600" />
+            {b.title && <div class="rp-photo__t"><i aria-hidden="true" /><h2>{b.title}</h2>{b.sub && <p>{b.sub}</p>}</div>}</div>
+          {b.caption && <figcaption>{b.caption}</figcaption>}
+        </figure>
+      );
     case 'list':
       return <ul class="rp-list">{b.items.map((i) => <li>{i}</li>)}</ul>;
     case 'notice':

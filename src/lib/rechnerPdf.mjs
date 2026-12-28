@@ -133,7 +133,7 @@ function cleanBlock(b) {
       return { type: "roof", caption: S(b.caption, 300), legend: Array.isArray(b.legend) ? b.legend.slice(0, 3).map((l) => S(l, 60)) : null, roof: { faces, modules, bbox } };
     }
     case "photo":
-      return FOTOS[b.key] ? { type: "photo", key: b.key, caption: S(b.caption, 200) } : null;
+      return FOTOS[b.key] ? { type: "photo", key: b.key, title: S(b.title, 80), sub: S(b.sub, 160), caption: S(b.caption, 200) } : null;
     case "list":
       return { type: "list", items: arr(b.items, 20).map((i) => S(i, 300)).filter(Boolean) };
     case "notice":
@@ -503,6 +503,14 @@ function photo(doc, b, draw) {
   const top = doc.y, bottom = top - H, x0 = M, x1 = M + W, k = R * 0.5523;
   const path = `${num(x0 + R)} ${num(bottom)} m ${num(x1 - R)} ${num(bottom)} l ${num(x1 - R + k)} ${num(bottom)} ${num(x1)} ${num(bottom + R - k)} ${num(x1)} ${num(bottom + R)} c ${num(x1)} ${num(top - R)} l ${num(x1)} ${num(top - R + k)} ${num(x1 - R + k)} ${num(top)} ${num(x1 - R)} ${num(top)} c ${num(x0 + R)} ${num(top)} l ${num(x0 + R - k)} ${num(top)} ${num(x0)} ${num(top - R + k)} ${num(x0)} ${num(top - R)} c ${num(x0)} ${num(bottom + R)} l ${num(x0)} ${num(bottom + R - k)} ${num(x0 + R - k)} ${num(bottom)} ${num(x0 + R)} ${num(bottom)} c h`;
   doc.ops.push(`q ${path} W n ${num(W)} 0 0 ${num(H)} ${num(M)} ${num(bottom)} cm /${b.image.name} Do Q`);
+  if (b.title) {
+    // Abschnittstitel im Bild: Titel weiss, Unterzeile hell, goldene Linie
+    // der dunkle Verlauf unten ist ins Foto eingerechnet (berichtFotos.mjs), hier nur Linie und Text
+    const pad = 18;
+    doc.rect(M + pad, bottom + pad + (b.sub ? 17 : 0) + 26, 28, 2.2, ORANGE);
+    doc.text(M + pad, bottom + pad + (b.sub ? 17 : 0) + 4, b.title, 20, true, "1 1 1");
+    if (b.sub) doc.text(M + pad, bottom + pad, b.sub, 9.5, false, "0.9 0.9 0.9");
+  }
   if (b.caption) doc.para(M, bottom - 6, b.caption, 8.5, CW, { color: GREY });
   return H + capH;
 }
@@ -661,7 +669,7 @@ async function reportPdf(raw, leadId) {
     } else if (b.type === "table" && b.rows.length > 12) {
       // lange Tabellen teilen
       for (let i = 0; i < b.rows.length; i += 12) flat.push({ ...b, caption: i ? "" : b.caption, note: i + 12 >= b.rows.length ? b.note : "", rows: b.rows.slice(i, i + 12) });
-    } else flat.push(b.type === "heading" ? { ...b, keep: true } : b);
+    } else flat.push(b.type === "heading" || (b.type === "photo" && b.title) ? { ...b, keep: true } : b);
   }
   const GAP = 14;
   flat.forEach((b, i) => {
