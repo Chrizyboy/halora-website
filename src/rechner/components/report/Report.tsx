@@ -24,6 +24,12 @@ const RT = {
     north: 'N',
     pageTitle: 'Ihre persönliche Einschätzung', askUs: 'Ihr Kontakt für Rückfragen', facts: 'Eckdaten',
     nonBinding: 'Erste unverbindliche Einschätzung', tel: 'Tel.',
+    visitEyebrow: 'Kostenlos und unverbindlich', visitShort: 'Kostenlose Besichtigung vor Ort',
+    visitShortText: 'Erst vor Ort sehen wir Dach, Zähler und Heizung. Danach erhalten Sie eine Offerte zum Fixpreis.',
+    visitTitle: 'Laden Sie uns zu sich ein.',
+    visitText: 'Bei einem Termin vor Ort prüfen wir Ihr Dach, den Zähler und die Heizung und beantworten Ihre Fragen. Danach erhalten Sie eine Offerte zum Fixpreis. Die Fördergesuche übernehmen wir.',
+    visitBtn: 'Termin vereinbaren', visitCall: 'oder anrufen:', stepsTitle: 'So geht es weiter',
+    steps: [['Termin vereinbaren', 'Online oder per Telefon. Wir melden uns innert eines Arbeitstags.'], ['Besichtigung vor Ort', 'Kostenlos. Wir schauen uns alles an und klären Ihre Fragen direkt bei Ihnen.'], ['Offerte zum Fixpreis', 'Mit Förderung und klarem Ablauf. Die Gesuche übernehmen wir für Sie.']],
   },
   fr: {
     page: (i: number, n: number) => `Page ${i} sur ${n}`,
@@ -40,6 +46,12 @@ const RT = {
     north: 'N',
     pageTitle: 'Votre estimation personnelle', askUs: 'Votre contact pour vos questions', facts: 'Données clés',
     nonBinding: 'Première estimation sans engagement', tel: 'Tél.',
+    visitEyebrow: 'Gratuit et sans engagement', visitShort: 'Visite gratuite sur place',
+    visitShortText: 'Sur place, nous voyons le toit, le compteur et le chauffage. Ensuite, vous recevez une offre à prix fixe.',
+    visitTitle: 'Invitez-nous chez vous.',
+    visitText: "Lors d'une visite, nous contrôlons votre toit, le compteur et le chauffage et répondons à vos questions. Ensuite, vous recevez une offre à prix fixe. Nous nous occupons des demandes de subventions.",
+    visitBtn: 'Fixer un rendez-vous', visitCall: 'ou appelez :', stepsTitle: 'La suite',
+    steps: [['Fixer un rendez-vous', 'En ligne ou par téléphone. Nous répondons en un jour ouvrable.'], ['Visite sur place', 'Gratuite. Nous examinons tout et répondons à vos questions chez vous.'], ['Offre à prix fixe', 'Avec subventions et déroulement clair. Nous faisons les demandes pour vous.']],
   },
 };
 
@@ -48,10 +60,11 @@ export const fmtDate = (d: Date, lang: ReportLang) =>
 
 // Interne Blöcke (Anhang)
 type Fact = { label: string; value: string; main?: boolean };
-type Block = (ReportBlock & { tight?: boolean; keep?: boolean; facts?: Fact[]; factsNote?: string; photoKey?: string })
+type Block = (ReportBlock & { tight?: boolean; keep?: boolean; facts?: Fact[]; factsNote?: string; photoKeys?: string[] })
   | { type: 'assume-head'; tight?: boolean; keep?: boolean }
   | { type: 'assume'; item: AssumptionItem; tight?: boolean; keep?: boolean }
-  | { type: 'contact'; tight?: boolean; keep?: boolean };
+  | { type: 'contact'; tight?: boolean; keep?: boolean }
+  | { type: 'visit-short' | 'steps' | 'visit'; tight?: boolean; keep?: boolean };
 
 /** Kategorie für den Seitenkopf (Auswahl aus der Titelzeile, z. B. «Solaranlage, Wärmepumpe») */
 const categoryOf = (d: ReportData) => {
@@ -64,9 +77,13 @@ function offerLayout(src: ReportBlock[]): Block[] {
   const out: Block[] = src.slice();
   const ci = out.findIndex((b) => b.type === 'cover');
   if (ci < 0) return out;
-  const firstPhoto = out.find((b) => b.type === 'photo') as any;
-  const key = out.some((b) => b.type === 'roof') ? 'solaranlage' : firstPhoto?.key ?? 'solaranlage';
-  const cv: any = { ...out[ci], photoKey: key };
+  // Titelbild je nach Bereich: ein Foto pro gewählter Leistung
+  const keys: string[] = [];
+  if (out.some((b) => b.type === 'roof') || /Solar/i.test(String((out[ci] as any).eyebrow ?? ''))) keys.push('solaranlage');
+  for (const b of out as any[]) if (b.type === 'photo' && !keys.includes(b.key)) keys.push(b.key);
+  if (!keys.length) keys.push('solaranlage');
+  const key = keys.length === 1 ? keys[0] : null;
+  const cv: any = { ...out[ci], photoKeys: keys };
   const hl: any = out[ci + 1]?.type === 'highlight' ? out[ci + 1] : null;
   if (hl) {
     cv.facts = [{ label: hl.label, value: hl.value, main: true }, ...(hl.aside ?? []).map((a: any) => ({ label: a.label, value: a.value }))];
@@ -82,6 +99,7 @@ function offerLayout(src: ReportBlock[]): Block[] {
     else out.splice(out[ki - 1]?.type === 'heading' ? ki - 1 : ki, out[ki - 1]?.type === 'heading' ? 2 : 1);
     out.splice(ci + 1, 0, first);
   }
+  out.splice(out[ci + 1]?.type === 'kpis' ? ci + 2 : ci + 1, 0, { type: 'visit-short' } as any);
   return out.map((b: any) => (b.type === 'photo' && b.key === key && b.title ? { type: 'heading', text: b.title, sub: b.sub ?? '' } : b));
 }
 
@@ -100,7 +118,8 @@ function buildBlocks(d: ReportData): Block[] {
     out.push({ type: 'assume-head', keep: true });
     d.assumptions.forEach((a) => out.push({ type: 'assume', item: a, tight: true }));
   }
-  out.push({ type: 'contact' });
+  out.push({ type: 'steps', keep: true });
+  out.push({ type: 'visit' });
   return out;
 }
 
@@ -218,6 +237,11 @@ export function ReportChart({ c, lang }: { c: ReportChartInput; lang: ReportLang
   );
 }
 
+const ctaAbs = (d: ReportData) => {
+  const u = d.cta?.url ?? '/offerte/';
+  return u.startsWith('http') ? u : (typeof location !== 'undefined' ? location.origin : 'https://www.halora.ch') + u;
+};
+
 function BlockView({ b, d }: { b: Block; d: ReportData }) {
   const t = RT[d.lang];
   switch (b.type) {
@@ -227,7 +251,7 @@ function BlockView({ b, d }: { b: Block; d: ReportData }) {
       return (
         <div class="rp-cover">
           <div class="rp-cover__img">
-            <img src={`/img/bericht/${b.photoKey ?? 'solaranlage'}.jpg`} alt="" width="1440" height="600" />
+            {(b.photoKeys ?? ['solaranlage']).map((k) => <img class={`is-${k}`} src={`/img/bericht/${k}.jpg`} alt="" width="1440" height="600" />)}
             <div class="rp-cover__card">
               <p class="rp-cover__street">{parts[0] || b.title}</p>
               {parts.length > 1 && <p>{parts.slice(1).join(', ')}</p>}
@@ -308,6 +332,37 @@ function BlockView({ b, d }: { b: Block; d: ReportData }) {
           <span>{b.item.source}{b.item.url && <> · <a href={b.item.url}>{b.item.url.replace(/^https?:\/\/(www\.)?/, '')}</a></>}{b.item.date && <> · {b.item.date}</>}</span>
         </div>
       );
+    case 'visit-short':
+      return (
+        <div class="rp-visit rp-visit--short">
+          <div><p class="rp-visit__t">{t.visitShort}</p><p class="rp-visit__p">{t.visitShortText}</p></div>
+          <div class="rp-visit__act"><a class="rp-visit__btn" href={ctaAbs(d)}>{t.visitBtn}</a>{company.locations[0]?.phone && <small>{t.visitCall} <a href={tel(company.locations[0].phone)}>{company.locations[0].phone}</a></small>}</div>
+        </div>
+      );
+    case 'steps':
+      return (
+        <div class="rp-steps"><h2>{t.stepsTitle}</h2>
+          <ol>{t.steps.map(([h, p], i) => <li class="rp-card"><b>{String(i + 1).padStart(2, '0')}</b><h3>{h}</h3><p>{p}</p></li>)}</ol>
+        </div>
+      );
+    case 'visit': {
+      const loc = contactLocation(d.lang, d.canton);
+      return (
+        <div class="rp-visit">
+          <div>
+            <p class="rp-eyebrow">{t.visitEyebrow}</p>
+            <p class="rp-visit__h">{t.visitTitle}</p>
+            <p class="rp-visit__p">{t.visitText}</p>
+            <p class="rp-visit__addr">{company.name} · {loc.street}, {loc.zip} {loc.city} · {company.email}</p>
+          </div>
+          <div class="rp-visit__act">
+            <span class="rp-visit__faces"><img src="/img/team/chris-rosenberg-rund.webp" alt="" /><img src="/img/team/loris-pisciotta-rund.webp" alt="" /></span>
+            <a class="rp-visit__btn" href={ctaAbs(d)}>{t.visitBtn}</a>
+            {loc.phone && <><small>{t.visitCall}</small><a class="rp-visit__tel" href={tel(loc.phone)}>{loc.phone}</a></>}
+          </div>
+        </div>
+      );
+    }
     case 'contact': {
       const loc = contactLocation(d.lang, d.canton);
       const abs = d.cta ? (d.cta.url.startsWith('http') ? d.cta.url : (typeof location !== 'undefined' ? location.origin : 'https://www.halora.ch') + d.cta.url) : '';
