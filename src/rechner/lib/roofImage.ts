@@ -338,7 +338,9 @@ export function searchShift(score: (dx: number, dy: number) => number, range: nu
   const alt = coarse.filter(([dx, dy]) => Math.hypot(dx - best[0], dy - best[1]) > 1.5).reduce((m, c) => Math.min(m, c[2]), Infinity);
   const ambiguous = Number.isFinite(alt) && alt <= coarseBest * IMAGE.ambiguity && Math.hypot(best[0], best[1]) > 1;
   if (!Number.isFinite(gain) || gain < IMAGE.shiftGain) return { shift: [0, 0] as [number, number], gain: Number.isFinite(gain) ? gain : 1, uncertain: false };
-  if (ambiguous) return { shift: [0, 0] as [number, number], gain, uncertain: true };
+  // Bestes Ergebnis am Rand des erlaubten Bereichs: das Optimum liegt wohl ausserhalb, also unzuverlässig
+  const amRand = Math.hypot(best[0], best[1]) >= range - IMAGE.shiftCoarse / 2;
+  if (ambiguous || amRand) return { shift: [0, 0] as [number, number], gain, uncertain: true };
   return { shift: [r2(best[0]), r2(best[1])] as [number, number], gain, uncertain: false };
 }
 

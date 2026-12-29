@@ -414,7 +414,7 @@ export function solarAssumptions(c: AssumptionContext): AssumptionItem[] {
     {
       label: de ? 'Spezifischer Ertrag' : 'Production spécifique',
       value: `${n(c.yieldPerKwp)} kWh/${u} ${de ? 'pro Jahr' : 'par an'} · ${c.yieldSource === 'roof'
-        ? (de ? 'Einstrahlung Ihrer Dachflächen × Performance Ratio 80 % (wie sonnendach.ch); Ost-West-Flachdach −12 % (Annahme Halora, noch ohne Beleg)' : 'rayonnement de vos surfaces × performance ratio 80 % (comme toitsolaire.ch) ; toit plat est-ouest −12 % (hypothèse Halora, sans justificatif)')
+        ? (de ? 'Einstrahlung Ihrer Dachflächen × Performance Ratio 80 % (wie sonnendach.ch); Ost-West-Flachdach −12 % (Annahme)' : 'rayonnement de vos surfaces × performance ratio 80 % (comme toitsolaire.ch) ; toit plat est-ouest −12 % (hypothèse)')
         : c.yieldSource === 'manual' ? own : (de ? 'Mittelland-Richtwert' : 'valeur indicative Plateau')}`,
       source: de ? 'sonnendach.ch, Bundesamt für Energie BFE' : 'toitsolaire.ch, Office fédéral de l’énergie OFEN',
       url: 'https://www.sonnendach.ch', date: st,

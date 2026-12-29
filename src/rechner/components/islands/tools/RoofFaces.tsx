@@ -35,7 +35,7 @@ export default function RoofFaces({ faces, selected, onToggle, opts }: { faces: 
   const row = (f: RoofFace) => {
     const on = selected.has(f.id), s = st(f), geht = f.kwp > 0 && s.modules > 0;
     const name = f.flat ? 'Flachdach' : `${orientationLabel(f.ausrichtung, 'de')}seite`;
-    const info = [f.flat ? 'flach' : `${Math.round(f.neigung)}° geneigt`, `${z(f.flaeche)} m²`, KLASSE[f.klasse] || ''].filter(Boolean).join(' · ');
+    const info = [f.flat ? 'flach' : `${Math.round(f.neigung)}° geneigt`, `${z(f.flaeche)} m²`, KLASSE[f.klasse] || '', on ? '' : 'nicht gewählt'].filter(Boolean).join(' · ');
     return (
       <li key={f.id}>
         <button type="button" class={'rf-row' + (on ? ' on' : '')} aria-pressed={on} disabled={!geht} onClick={() => onToggle(f.id)}>
@@ -52,7 +52,7 @@ export default function RoofFaces({ faces, selected, onToggle, opts }: { faces: 
     <div class="rf">
       <div class="rf-head">
         <p class="rf-h">Ihre Dachflächen</p>
-        <p class="rf-sum">{sel.length ? <><b>{total} Module</b> auf {sel.length} {sel.length === 1 ? 'Fläche' : 'Flächen'}</> : 'Keine Fläche gewählt'}</p>
+        <p class="rf-sum">{sel.length ? <><b>{total} Module</b> auf {sel.length} {sel.length === 1 ? 'gewählten Fläche' : 'gewählten Flächen'}</> : 'Keine Fläche gewählt'}</p>
       </div>
       <ul class="rf-l">{main.map(row)}</ul>
       {rest.length > 0 && (
