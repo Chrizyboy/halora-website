@@ -45,6 +45,8 @@ const T = {
     loading: 'Dachflächen werden geladen …',
     error: 'Die Bundesdaten sind gerade nicht erreichbar. Rechnen Sie mit eigenen Angaben weiter.',
     none: 'Für diese Adresse sind keine Dachdaten verfügbar. Rechnen Sie mit eigenen Angaben weiter.',
+    neubau: (built: number) => `Ihr Gebäude wurde laut Gebäuderegister ${built} gebaut. Sein Dach ist in den Daten des Bundes (sonnendach.ch und 3D-Gebäudemodell) noch nicht erfasst. Rechnen Sie bitte mit eigenen Angaben weiter, Ihr Dach prüfen wir bei der Offerte genau.`,
+    bestand: (kw: string, seit: string) => `Laut Bundesregister ist an dieser Adresse schon eine Solaranlage in Betrieb (${kw} kW${seit ? `, seit ${seit}` : ''}). Die Zeichnung zeigt die mögliche Belegung ohne die bestehende Anlage. Für eine Erweiterung oder einen Ersatz beraten wir Sie gern.`,
     outdated: (data: number, built: number) => `Die Dachdaten des Bundes für diese Adresse stammen von ${data}, Ihr Gebäude wurde laut Gebäuderegister ${built} gebaut. Ein aktuelles Dachmodell gibt es noch nicht. Damit wir kein falsches Dach einzeichnen, rechnen Sie bitte mit eigenen Angaben weiter. Ihr Dach prüfen wir bei der Offerte genau.`,
     noneSelected: 'Bitte mindestens eine Dachfläche auf dem Luftbild antippen.',
     range: (ml: string, m: string, kl: string, k: string, el: string, e: string) => `≈ ${ml}–${m} Module · ${kl}–${k} kWp · ${el}–${e} kWh pro Jahr`,
@@ -124,6 +126,8 @@ const T = {
     loading: 'Chargement des pans de toit …',
     error: 'Les données fédérales sont momentanément indisponibles. Continuez avec vos propres indications.',
     none: 'Aucune donnée de toiture pour cette adresse. Continuez avec vos propres indications.',
+    neubau: (built: number) => `Selon le registre des bâtiments, votre bâtiment a été construit en ${built}. Son toit n’est pas encore saisi dans les données fédérales (toitsolaire.ch et modèle 3D des bâtiments). Continuez avec vos propres indications, nous vérifions votre toit en détail lors de l’offre.`,
+    bestand: (kw: string, seit: string) => `Selon le registre fédéral, une installation solaire est déjà en service à cette adresse (${kw} kW${seit ? `, depuis ${seit}` : ''}). Le dessin montre la disposition possible sans l’installation existante. Nous vous conseillons volontiers pour une extension ou un remplacement.`,
     outdated: (data: number, built: number) => `Les données de toiture de la Confédération pour cette adresse datent de ${data}, votre bâtiment a été construit en ${built} selon le registre des bâtiments. Il n’existe pas encore de modèle de toit actuel. Pour ne pas dessiner un toit erroné, continuez avec vos propres indications. Nous vérifions votre toit en détail lors de l’offre.`,
     noneSelected: 'Veuillez toucher au moins un pan de toit sur la photo aérienne.',
     range: (ml: string, m: string, kl: string, k: string, el: string, e: string) => `≈ ${ml}–${m} modules · ${kl}–${k} kWc · ${el}–${e} kWh par an`,
@@ -359,10 +363,11 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
             <AddressSearch lang={L} id="sc-addr" onPick={pickAddress} initial={hit?.label} />
             {roofState === 'loading' && <p class="tl-msg" role="status"><span class="tl-spin" />{t.loading}</p>}
             {roofState === 'error' && <p class="tl-msg" role="alert">{t.error}</p>}
-            {roofState === 'none' && <p class="tl-msg" role="status">{t.noRoof}</p>}
+            {roofState === 'none' && <p class="tl-msg" role="status">{analysis?.building?.year && analysis.building.year >= 2015 ? t.neubau(analysis.building.year) : t.noRoof}</p>}
             {roofState === 'ok' && analysis?.outdated && <p class="tl-msg" role="status">{t.outdated(analysis.outdated.data, analysis.outdated.built)}</p>}
             {roofState === 'ok' && analysis && !analysis.outdated && (
               <>
+                {analysis.bestand && <p class="tl-msg" role="status"><strong>{t.bestand(num(analysis.bestand.kw, L, 1), analysis.bestand.seit)}</strong></p>}
                 {roofRange}
                 <RoofMap lang={L} faces={analysis.faces} selected={selected} onToggle={toggleFace} modules={sum?.moduleRects ?? []} scan={scan} />
                 <RoofFaces faces={analysis.faces} selected={selected} onToggle={toggleFace} opts={{ blocked: scan.mask?.blocked }} />

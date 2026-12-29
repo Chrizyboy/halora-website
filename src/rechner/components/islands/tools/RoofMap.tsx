@@ -29,6 +29,7 @@ const L10N = {
     scanOk: (m2: string) => `Luftbild geprüft: ${m2} m² Hindernisse wie Kamine und Dachfenster sind ausgespart.`,
     scanNone: 'Auf dem Luftbild haben wir auf den gewählten Flächen keine Hindernisse erkannt. Kleine Aufbauten wie Lüftungsrohre sehen wir erst vor Ort.',
     scanMany: 'Auf Ihrem Dach stehen viele Aufbauten. Wir prüfen persönlich, wie viel Fläche nutzbar ist.',
+    unsure: 'Die genaue Lage des Dachs auf dem Luftbild ist hier nicht eindeutig. Die Zeichnung kann deshalb etwas versetzt sein, die Belegung prüfen wir vor Ort.',
     scanFail: 'Das Luftbild konnte nicht ausgewertet werden. Hindernisse sind deshalb nur pauschal berücksichtigt (20 % Reserve in der unteren Bandbreite).',
   },
   fr: {
@@ -51,6 +52,7 @@ const L10N = {
     scanning: 'Analyse de l’image aérienne (obstacles) …',
     scanOk: (m2: string) => `Image aérienne analysée : ${m2} m² d’obstacles (cheminées, fenêtres de toit, ventilations, superstructures, ombres) détectés et évités. Les terrasses et parties de toit plus basses restent libres. Toit plat : 1 m de l’acrotère, 50 cm aux décrochements ; toit en pente : 30 cm de l’égout, du faîte et des rives.`,
     scanMany: 'Votre toit comporte de nombreuses superstructures. Nous vérifions personnellement la surface utilisable.',
+    unsure: 'La position exacte du toit sur l’image aérienne n’est pas univoque ici. Le dessin peut donc être légèrement décalé, nous vérifions la disposition sur place.',
     scanNone: 'Image aérienne analysée : aucun obstacle détecté sur les pans choisis. Les terrasses et parties de toit plus basses restent libres. Toit plat : 1 m de l’acrotère, 50 cm aux décrochements ; toit en pente : 30 cm de l’égout, du faîte et des rives.',
     scanFail: 'L’image aérienne n’a pas pu être analysée. Les obstacles ne sont donc pris en compte que de manière forfaitaire (réserve de 20 % dans la fourchette basse).',
   },
@@ -213,7 +215,7 @@ export default function RoofMap({ lang, faces, selected, onToggle, modules = [],
     const m2 = n * m.cell * m.cell;
     // viele Aufbauten (z. B. Lichtkuppeln auf Gewerbedächern): Zahl ist unsicher, persönlich prüfen
     const viele = all > 0 && n / all >= 0.15;
-    note = <p class="rm__note" role="status">{m2 >= 0.5 ? t.scanOk(fmt(m2)) : t.scanNone}{viele && <><br /><strong>{t.scanMany}</strong></>}</p>;
+    note = <p class="rm__note" role="status">{m2 >= 0.5 ? t.scanOk(fmt(m2)) : t.scanNone}{viele && <><br /><strong>{t.scanMany}</strong></>}{m.uncertain && <><br /><strong>{t.unsure}</strong></>}</p>;
   }
 
   return (

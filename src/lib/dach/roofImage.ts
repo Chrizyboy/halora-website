@@ -18,6 +18,7 @@ export const IMAGE = {
   shiftCoarse: 0.4, shiftStep: 0.1, // m – grobe Suche, dann Feinsuche
   shiftGain: 1.03, // Verschiebung nur übernehmen, wenn die Bewertung mindestens 3 % besser wird
   shiftPenalty: 0.02, // kleine Strafe je Meter Verschiebung
+  ambiguity: 1.03, // andere Lage höchstens 3 % schlechter → zweideutig, nicht verschieben
   sampleInset: 0.3, // m – Abstand der Stichproben vom Flächenrand
   samples: 2500, // höchstens so viele Stichproben innerhalb der Flächen
   ringOffsets: [0.5, 0.9, 1.3], // m – Stichproben ausserhalb des Gebäudeumrisses
@@ -49,6 +50,7 @@ export interface RoofMask {
   shift: [number, number]; // m (LV95 Ost/Nord): wo das Dach im Luftbild tatsächlich erscheint, relativ zum Polygon
   geoShift: [number, number]; // dieselbe Verschiebung in Grad (lat, lng) zum Zeichnen
   shiftGain: number; // Gewinn der gewählten Verschiebung (1 = keine Verbesserung)
+  uncertain?: boolean; // Lage auf dem Luftbild zweideutig: nicht verschoben, Hinweis zeigen
   near: Set<string>; // eigene und angebaute Flächen: nur diese werden auf der Karte mitverschoben
 }
 
@@ -160,7 +162,8 @@ export async function analyseRoofImage(faces: RoofFace[]): Promise<RoofMask | nu
   const groups = [...faceGroups, ...ringSamples(ownAll.map((f) => f.rings), inOwnAll)];
   const score = (dx: number, dy: number) => fitScore(groups, faceGroups.length, (x, y) => [sample(lum, x + dx, y + dy), sample(ca, x + dx, y + dy), sample(cb, x + dx, y + dy)]);
   // Veraltete Dachdaten (Neubau): Umriss passt nicht zum Bild → nicht verschieben
-  const reg = ownAll.some((f) => f.stale) ? { shift: [0, 0] as [number, number], gain: 1 } : searchShift(score);
+  const hoehe = ownAll.reduce((m, f) => Math.max(m, (f as any).hoehe ?? 0), 0) || undefined;
+  const reg = ownAll.some((f) => f.stale) ? { shift: [0, 0] as [number, number], gain: 1, uncertain: false } : searchShift(score, maxShiftFor(hoehe));
   if (typeof location !== 'undefined' && location.search.includes('roofdebug')) (window as any).__roofScore = score; // QA
   const shift = reg.shift;
 
@@ -216,7 +219,7 @@ export async function analyseRoofImage(faces: RoofFace[]): Promise<RoofMask | nu
     if (!near.has(f.id) && f.rings.some((r) => r.some(([x, y]) => ownAll.some((o) => o.rings.some((or) =>
       or.some((p, i) => i > 0 && segDist(x, y, or[i - 1], p) <= IMAGE.attach))))))
       near.add(f.id);
-  return { x0, y0, cell, w, h, data, near, face, faceIds: own.map((f) => f.id), blocked, stats, terraces, canopies, shift, geoShift, shiftGain: reg.gain };
+  return { x0, y0, cell, w, h, data, near, face, faceIds: own.map((f) => f.id), blocked, stats, terraces, canopies, shift, geoShift, shiftGain: reg.gain, uncertain: reg.uncertain };
 }
 
 // ---------- Lageabgleich Luftbild ↔ Dachpolygone (rein rechnerisch, testbar) ----------
@@ -308,25 +311,34 @@ export function fitScore(groups: Pt[][], faceGroups: number, sample: (x: number,
 }
 
 /** Suche: grob im Raster 0,4 m über ± 4 m, dann fein 0,1 m um das Beste. Ohne mindestens 3 % Verbesserung bleibt es bei 0. */
-export function searchShift(score: (dx: number, dy: number) => number) {
+// Obergrenze der Verschiebung aus der Gebäudehöhe (Prüfung 29.12.2026): SWISSIMAGE kippt ein Dach um höchstens etwa
+// Höhe × tan(Blickwinkel) zur Seite; bei rund 17° am Bildrand sind das 0,3 × Höhe. Ein 5 m hohes Haus kann also nicht 4 m daneben liegen.
+export const maxShiftFor = (hoehe?: number) => (hoehe && hoehe > 0 ? Math.max(0.8, Math.min(IMAGE.shiftRange, 0.3 * hoehe + 0.5)) : IMAGE.shiftRange);
+export function searchShift(score: (dx: number, dy: number) => number, range: number = IMAGE.shiftRange) {
   const base = score(0, 0);
   let best: [number, number] = [0, 0], bestVal = base;
+  const coarse: [number, number, number][] = [];
   const scan = (range: number, step: number, cx: number, cy: number) => {
     const k = Math.round(range / step);
     for (let j = -k; j <= k; j++) for (let i = -k; i <= k; i++) {
       const dx = cx + i * step, dy = cy + j * step;
-      if (Math.abs(dx) > IMAGE.shiftRange || Math.abs(dy) > IMAGE.shiftRange) continue;
+      if (Math.hypot(dx, dy) > range + 1e-9) continue;
       const v = score(dx, dy) * (1 + IMAGE.shiftPenalty * Math.hypot(dx, dy));
+      coarse.push([dx, dy, v]);
       if (v < bestVal) { bestVal = v; best = [dx, dy]; }
     }
   };
-  scan(IMAGE.shiftRange, IMAGE.shiftCoarse, 0, 0);
+  scan(range, IMAGE.shiftCoarse, 0, 0);
+  const coarseBest = bestVal;
   scan(IMAGE.shiftCoarse, IMAGE.shiftStep, best[0], best[1]);
   const gain = base / score(best[0], best[1]);
   const r2 = (v: number) => Math.round(v * 100) / 100;
-  return Number.isFinite(gain) && gain >= IMAGE.shiftGain
-    ? { shift: [r2(best[0]), r2(best[1])] as [number, number], gain }
-    : { shift: [0, 0] as [number, number], gain: Number.isFinite(gain) ? gain : 1 };
+  // Zweideutig: eine deutlich andere Lage (über 1,5 m entfernt) passt fast gleich gut, z. B. lauter gleiche Ziegel in einer Altstadtzeile
+  const alt = coarse.filter(([dx, dy]) => Math.hypot(dx - best[0], dy - best[1]) > 1.5).reduce((m, c) => Math.min(m, c[2]), Infinity);
+  const ambiguous = Number.isFinite(alt) && alt <= coarseBest * IMAGE.ambiguity && Math.hypot(best[0], best[1]) > 1;
+  if (!Number.isFinite(gain) || gain < IMAGE.shiftGain) return { shift: [0, 0] as [number, number], gain: Number.isFinite(gain) ? gain : 1, uncertain: false };
+  if (ambiguous) return { shift: [0, 0] as [number, number], gain, uncertain: true };
+  return { shift: [r2(best[0]), r2(best[1])] as [number, number], gain, uncertain: false };
 }
 
 export interface ObstacleGrid {

@@ -323,6 +323,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
           <h2>Solaranlage</h2>
           {roofState === 'loading' && <p class="hs-msg"><span class="tl-spin" />Ihr Dach wird geladen …</p>}
           {roofState === 'none' && <p class="hs-msg">Für diese Adresse haben wir keine Dachdaten. Wir rechnen die Solaranlage bei der Beratung.</p>}
+          {roof?.bestand && roofState === 'ok' && <p class="hs-msg"><strong>Laut Bundesregister ist an dieser Adresse schon eine Solaranlage in Betrieb ({num(roof.bestand.kw, 'de', 1)} kW{roof.bestand.seit ? `, seit ${roof.bestand.seit}` : ''}). Die Zeichnung zeigt die mögliche Belegung ohne die bestehende Anlage.</strong></p>}
           {roof && roofState === 'ok' && (
             <div class="er-sol">
               <div class="hs-map"><RoofMap lang="de" faces={roof.faces} selected={sel} onToggle={(id) => setSel((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; })} modules={sum ? (groesse === 'need' && sol ? planModules(sum.moduleRects, sum.moduleGroups, sol.kwp.high / KWP_PER_MODULE) : sum.moduleRects) : []} scan={scan} /></div>
