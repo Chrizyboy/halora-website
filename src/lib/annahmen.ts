@@ -1,0 +1,36 @@
+// EINZIGE Quelle aller Rechner-Annahmen (Rechner-Prüfung Punkt 12): Förderung, Tarife, Preisstufen, Steuern.
+// Jede Berechnung speichert ANNAHMEN.version mit (Bericht, Offert-Anfrage, gespeicherter Rechner-Bericht).
+// Bei jeder Änderung: Wert + quelle + stand anpassen UND version auf das Datum der Änderung setzen.
+import { PRONOVO } from './foerder';
+
+export const ANNAHMEN = {
+  version: '2026-12-29',
+  stand: { de: 'Dezember 2026', fr: 'décembre 2026' },
+  foerder: PRONOVO,
+  tarife: {
+    // Strompreis Bezug Haushalt, CHF/kWh inkl. MWST. mittel = CH-Mittelwert der Eturnity-Offerten 2026, tief/hoch = Bandbreite
+    strom: { tief: 0.25, mittel: 0.272, hoch: 0.38 },
+    // Rückliefertarif CHF/kWh (ab 2026 Mindestvergütung nach Netzbetreiber, Richtwert)
+    rueckliefer: 0.07,
+    quelle: 'Eturnity-Offerten 2026 (CH-Mittelwert), ElCom-Tarife 2026, pvtarif.ch',
+    stand: 'Oktober 2026',
+  },
+  preise: {
+    // PV-Preis CHF/kWp exkl. MWST nach Anlagengrösse: Mediane aus 85 Offerten 12/2025 bis 10/2026, geglättet
+    pvProKwp: [
+      [4, 3000], [7, 2330], [10, 1950], [13, 1770], [16.5, 1680], [22, 1540], [30, 1380], [45, 1110], [76, 700], [180, 630], [400, 600],
+    ] as [number, number][],
+    speicherProKwh: 310, // inkl. Montage und MWST
+    speicherFix: 2750,
+    mwst: 0.081,
+    quelle: '85 PV-Offerten und 61 Speicher-Offerten 12/2025 bis 10/2026',
+    stand: 'Oktober 2026',
+  },
+  steuer: {
+    grenzsteuersatz: 0.25, // nur Bestandsbauten, Privatpersonen; Abzug Bund entfällt ab 2029 (Eigenmietwert-Abschaffung)
+    quelle: 'Annahme Halora (typischer Grenzsteuersatz Mittelland)',
+    stand: 'Dezember 2026',
+  },
+} as const;
+
+export const annahmenVersion = () => ANNAHMEN.version;

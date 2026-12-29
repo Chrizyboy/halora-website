@@ -46,6 +46,8 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     Nachricht: b.followup ? 'Wünscht eine persönliche Einschätzung (Rückmeldung erbeten).' : 'Nur Bericht per E-Mail angefordert.',
     Details: items.map(([l, v]) => `${l}: ${v}`).join('\n'), Quelle: b.tool === 'energierechner' ? '/rechner/' : '/solarrechner/', Einwilligung: str(b.consentText, 600),
   };
+  const av = String(b.calcReport?.annahmen || b.report?.annahmen || '');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(av)) d.Annahmen = av;
   const herkunft = herkunftAus(b.herkunft);
   if (Object.keys(herkunft).length) { d.Herkunft = herkunftText(herkunft); d._herkunft = herkunft; }
   const id = await saveLead(d);

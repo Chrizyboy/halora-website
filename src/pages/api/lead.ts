@@ -42,6 +42,8 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     Erreichbar: g('erreichbar'), Details: g('details'), Quelle: g('quelle') || request.headers.get('referer') || '',
     Anliegen: ['kauf', 'contracting'].includes(g('anliegen')) ? g('anliegen') : '',
   };
+  // Version der Rechner-Annahmen, mit der die mitgeschickte Berechnung gemacht wurde
+  try { const v = calcRoh ? String(JSON.parse(calcRoh)?.annahmen || JSON.parse(calcRoh)?.data?.annahmen || '') : ''; if (/^\d{4}-\d{2}-\d{2}$/.test(v)) d.Annahmen = v; } catch {}
   // Herkunft (gclid, UTM, Einstiegsseite, Referrer): leere Werte fallen weg
   const herkunft = herkunftAus(fd.get('herkunft'));
   if (Object.keys(herkunft).length) { d.Herkunft = herkunftText(herkunft); d._herkunft = herkunft; }

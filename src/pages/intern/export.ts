@@ -26,7 +26,7 @@ export const GET: APIRoute = async ({ url, cookies }) => {
   } else {
     const hs = (await lesen(t)).filter((h) => tagVon(h.t) >= von);
     if (art === 'aufrufe') {
-      const NAME: Record<string, string> = { view: 'Seitenaufruf', rechner_start: 'Rechner genutzt', rechner_pdf: 'PDF-Bericht', beratung_klick: 'Klick auf Beratung', offerte_schritt: 'Offertformular-Schritt', anfrage_gesendet: 'Anfrage gesendet' };
+      const NAME: Record<string, string> = { view: 'Seitenaufruf', rechner_offen: 'Rechner geöffnet', rechner_start: 'Rechner genutzt', rechner_ergebnis: 'Rechner-Ergebnis', rechner_pdf: 'PDF-Bericht', rechner_bericht: 'Bericht per Mail', rechner_abbruch: 'Rechner abgebrochen', beratung_klick: 'Klick auf Beratung', offerte_schritt: 'Offertformular-Schritt', anfrage_gesendet: 'Anfrage gesendet' };
       // Besucher-Nr.: gleiche Nummer = gleiche Person am selben Tag (wechselt täglich, keine Rückschlüsse auf Personen)
       const nr = new Map<string, number>(); const besucher = (h: (typeof hs)[number]) => { const k = tagVon(h.t) + h.v; if (!nr.has(k)) nr.set(k, nr.size + 1); return nr.get(k); };
       body = csv(['Zeit', 'Besucher-Nr.', 'Ereignis', 'Seite', 'Schritt', 'Herkunft', 'Kampagne', 'Gerät'], hs.map((h) => [zeit(h.t), besucher(h), NAME[h.e] || h.e, h.p.split('#')[0], h.p.split('#')[1] || '', h.r || '', h.s || '', h.d || '']));

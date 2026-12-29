@@ -35,7 +35,7 @@ export async function sendReportEmail(args: {
       body: JSON.stringify({ email: args.email, tool: args.tool, report: args.report, consent: args.consent, consentText: args.consentText, followup: !!args.followup, telefon: args.telefon || '', calcReport: args.calcReport, website: args.honeypot ?? '', ms: Date.now() - args.startedAt, herkunft: herkunftLesen() }),
     });
     const b = await r.json().catch(() => null);
-    if (r.ok && b?.ok) return { ok: true, id: String(b.id) };
+    if (r.ok && b?.ok) { try { (window as any).haloraZaehlen?.('rechner_bericht'); } catch {} return { ok: true, id: String(b.id) }; }
     return fail(b?.error || 'Das Senden hat nicht geklappt. Bitte versuchen Sie es nochmals oder schreiben Sie an info@halora.ch.');
   } catch { return fail('Keine Verbindung zum Server. Bitte versuchen Sie es gleich nochmals.'); }
 }

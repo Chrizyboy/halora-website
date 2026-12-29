@@ -3,7 +3,8 @@
 // zählt die Solaranlage selbst (ihr Eigenverbrauch steigt mit Wärmepumpe und Auto).
 import { E } from './energie';
 
-export const STROM = 0.27; // CHF pro kWh Netzstrom
+import { ANNAHMEN } from './annahmen';
+export const STROM = ANNAHMEN.tarife.strom.mittel; // CHF pro kWh Netzstrom (src/lib/annahmen.ts)
 
 // Heizwärme ohne Warmwasser in kWh pro m² und Jahr nach Baujahr
 export const spez = (j: number) => (!j ? 110 : j < 1950 ? 150 : j < 1970 ? 135 : j < 1980 ? 125 : j < 1990 ? 100 : j < 2000 ? 85 : j < 2010 ? 65 : j < 2016 ? 45 : 35);

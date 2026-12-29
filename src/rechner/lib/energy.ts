@@ -13,15 +13,15 @@
 // Grundsatz: keine Scheinpräzision – Tools zeigen Bandbreiten und verweisen auf Annahmen + Stichtag.
 
 import { PRONOVO, eiv, type Periode } from '../../lib/foerder';
+import { ANNAHMEN as AN } from '../../lib/annahmen';
 
 export const ASSUMPTIONS = {
-  stand: 'Oktober 2026',
-  vat: 0.081,
+  stand: AN.stand.de,
+  version: AN.version,
+  vat: AN.preise.mwst,
   // PV-Preis pro kWp exkl. MWST nach Anlagengrösse: Mediane aus 85 Offerten 12/2025–10/2026 (ohne Batterie, Ladestation,
   // Erweiterungen), geglättet und dazwischen interpoliert. Über 50 kWp vor allem Flachdächer Gewerbe (Ost/West, einfache Montage).
-  pvPricePoints: [
-    [4, 3000], [7, 2330], [10, 1950], [13, 1770], [16.5, 1680], [22, 1540], [30, 1380], [45, 1110], [76, 700], [180, 630], [400, 600],
-  ] as [number, number][],
+  pvPricePoints: AN.preise.pvProKwp as unknown as [number, number][], // Quelle: src/lib/annahmen.ts
   // Pronovo Einmalvergütung (angebaute Anlagen), Leistungsbeitrag je kWp, gestaffelt; Sätze bis 31.3.2027.
   // Einzige Quelle: src/lib/foerder.ts (PRONOVO), hier nur für Anzeigen abgeleitet.
   pronovo: [
@@ -31,17 +31,17 @@ export const ASSUMPTIONS = {
   ],
   // Batteriespeicher zusammen mit PV, inkl. Montage und MWST: lineare Anpassung an 61 Offerten bis 35 kWh
   // (exkl. MWST ≈ 2 556 CHF + 285 CHF/kWh; z. B. Sigenergy 9 kWh 3 967–4 350, 18.1 kWh ≈ 6 800–7 250 exkl.)
-  batteryPerKwh: 310,
-  batteryFixed: 2750,
+  batteryPerKwh: AN.preise.speicherProKwh,
+  batteryFixed: AN.preise.speicherFix,
   yieldDefault: 1050, // kWh/kWp: Median 1 059 aus 84 Offerten (Quartile 975–1 105)
   lifetime: 25,
   priceInflation: 0.021,
   degradation: 0.004,
   maintenanceShare: 0.01, // Unterhalt pro Jahr in % der Investition
-  taxRate: 0.25, // Grenzsteuersatz für Abzug bei Bestandsbauten
+  taxRate: AN.steuer.grenzsteuersatz, // Grenzsteuersatz für Abzug bei Bestandsbauten (src/lib/annahmen.ts)
   // Strompreis-Szenarien (CHF/kWh, Haushalt) und Rückvergütung zum Marktpreis
-  priceScenarios: { tief: 0.25, mittel: 0.272, hoch: 0.38 }, // mittel = «CH-Mittelwert 27.2 Rp./kWh» aus den Eturnity-Offerten
-  feedIn: 0.07,
+  priceScenarios: { ...AN.tarife.strom }, // src/lib/annahmen.ts
+  feedIn: AN.tarife.rueckliefer,
   co2: { grid: 0.1, oilPerLiter: 2.65, gasPerKwh: 0.228, petrolPerLiter: 2.37 }, // kg
   fuel: { oilChfPerLiter: 1.15, gasChfPerKwh: 0.14, petrolChfPerLiter: 1.85, oilKwhPerLiter: 10 },
   // Wärmepumpe
@@ -109,32 +109,33 @@ export interface SolarInput {
 }
 
 /**
- * Eigenverbrauchsanteil – vereinfachtes Jahresmodell, kalibriert auf Richtwerte (25–35 % ohne, bis 70 % mit Speicher).
- *   r      = Last / Produktion
- *   share  = 0.18 + 0.32 · min(r, 1.5) / 1.5 (+0.05 E-Auto, +0.03 WP), max. 0.8
- *   direct = min(Prod · share, Last · (0.38 (+0.07 E-Auto, +0.04 WP)))
- *   battery= min(kWh · 250 Zyklen · 0.9 Wirkungsgrad, Prod − direct, (Last − direct) · 0.6)
+ * Eigenverbrauch nach Gebäudetyp (Rechner-Prüfung Punkt 11), vereinfachtes Jahresmodell.
+ *   p      = Produktion / Last,  r = 1 / p
+ *   share  = 0.18 + 0.32 · min(r, 1.5) / 1.5 (+0.05 E-Auto, +0.03 WP), max. 0.8   (wie viel Solarstrom zeitgleich gebraucht wird)
+ *   Deckel = höchster Anteil des Bedarfs, der ohne Speicher direkt vom Dach kommen kann, steigt mit p und flacht ab:
+ *            EFH      0.42 · (1 − e^(−1.3 p))  → p = 1: 31 %, p = 2: 39 %  (Abend und Nacht bleiben beim Netz)
+ *            MFH      0.52 · (1 − e^(−1.3 p))  → p = 1: 38 %, p = 2: 48 %  (mehrere Haushalte, Allgemeinstrom glätten die Last)
+ *            Betrieb  0.60 · (1 − e^(−1.5 p))  → p = 1: 47 %, p = 2: 57 %  (Verbrauch werktags am Tag)
+ *            + 7 Punkte E-Auto, + 4 Punkte WP (nur Wohnhaus)
+ *   direct = min(Prod · share, Last · Deckel)
+ *   battery= min(kWh · Zyklen · 0.9, Prod − direct, (Last − direct) · Abendanteil)
+ *            Zyklen/Abendanteil: Wohnhaus 250 / 0.5, Betrieb 200 / 0.4 (am Wochenende wenig Bedarf)
+ * Kalibriert an veröffentlichten Richtwerten (EnergieSchweiz, HTW-Unabhängigkeitsrechner): EFH 25–40 % Autarkie ohne, bis 70 % mit Speicher.
  * Für die detaillierte Speicherfrage gibt es batteryAssessment() (Monats-/Tagesprofil).
  */
-export function selfConsumption(prod: number, load: number, batteryKwh: number, opts: { ev?: boolean; hp?: boolean; business?: boolean } = {}) {
-  if (prod <= 0) return { direct: 0, battery: 0, total: 0 };
-  const r = load / prod;
-  if (opts.business) {
-    // Betrieb: Verbrauch vor allem tagsüber und an Werktagen, darum viel mehr Solarstrom direkt genutzt als im Wohnhaus.
-    //   share  = 0.30 + 0.45 · min(r, 1.5) / 1.5, max. 0.9
-    //   direct = min(Prod · share, Last · 0.50)   (Nacht, Wochenende, Winter bleiben beim Netz)
-    //   battery: ~200 Zyklen (am Wochenende wenig Bedarf), begrenzt durch Überschuss und Abendlast
-    const bShare = Math.min(0.9, 0.3 + 0.45 * Math.min(r, 1.5) / 1.5);
-    const bDirect = Math.min(prod * bShare, load * 0.5);
-    const bBattery = batteryKwh > 0 ? Math.min(batteryKwh * 200 * 0.9, prod - bDirect, (load - bDirect) * 0.4) : 0;
-    return { direct: bDirect, battery: Math.max(0, bBattery), total: bDirect + Math.max(0, bBattery) };
-  }
-  let share = 0.18 + 0.32 * Math.min(r, 1.5) / 1.5 + (opts.ev ? 0.05 : 0) + (opts.hp ? 0.03 : 0);
-  share = Math.min(0.8, share);
-  // Direktverbrauch ohne Speicher: typisch 25–35 % Autarkie im EFH, E-Auto und WP verschieben Last in den Tag
-  const direct = Math.min(prod * share, load * (0.38 + (opts.ev ? 0.07 : 0) + (opts.hp ? 0.04 : 0)));
-  // Speicher: ~250 Vollzyklen/Jahr, 90 % Wirkungsgrad, begrenzt durch Überschuss und Abend-/Nachtlast
-  const battery = batteryKwh > 0 ? Math.min(batteryKwh * 250 * 0.9, prod - direct, (load - direct) * 0.6) : 0;
+export type Gebaeudetyp = 'efh' | 'mfh' | 'betrieb';
+export const DECKEL: Record<Gebaeudetyp, { max: number; k: number }> = { efh: { max: 0.42, k: 1.3 }, mfh: { max: 0.52, k: 1.3 }, betrieb: { max: 0.6, k: 1.5 } };
+export function selfConsumption(prod: number, load: number, batteryKwh: number, opts: { ev?: boolean; hp?: boolean; business?: boolean; typ?: Gebaeudetyp } = {}) {
+  if (prod <= 0 || load <= 0) return { direct: 0, battery: 0, total: 0 };
+  const typ: Gebaeudetyp = opts.business ? 'betrieb' : opts.typ ?? 'efh';
+  const r = load / prod, p = prod / load;
+  const biz = typ === 'betrieb';
+  const share = biz ? Math.min(0.9, 0.3 + 0.45 * Math.min(r, 1.5) / 1.5)
+    : Math.min(0.8, 0.18 + 0.32 * Math.min(r, 1.5) / 1.5 + (opts.ev ? 0.05 : 0) + (opts.hp ? 0.03 : 0));
+  const d = DECKEL[typ];
+  const deckel = d.max * (1 - Math.exp(-d.k * p)) + (biz ? 0 : (opts.ev ? 0.07 : 0) + (opts.hp ? 0.04 : 0));
+  const direct = Math.min(prod * share, load * deckel);
+  const battery = batteryKwh > 0 ? Math.max(0, Math.min(batteryKwh * (biz ? 200 : 250) * 0.9, prod - direct, (load - direct) * (biz ? 0.4 : 0.5))) : 0;
   return { direct, battery, total: direct + battery };
 }
 

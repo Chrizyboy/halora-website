@@ -51,6 +51,8 @@ export type ReportBlock =
 
 export interface ReportData {
   lang: ReportLang;
+  /** Version der Annahmen (src/lib/annahmen.ts), mit der gerechnet wurde */
+  annahmen?: string;
   /** Tool-Kennung für Tracking (keine Personendaten), z. B. 'solarrechner', 'energie-check', 'speicher', 'waermepumpe' */
   tool: string;
   /** Dokumenttitel in Kopfzeile und Dateiname, z. B. „Solar-Einschätzung“ */

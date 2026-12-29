@@ -1,7 +1,8 @@
 // Energierechner: zuerst wählen (Solaranlage, Wärmepumpe, Ladestation), dann nur die Fragen dazu, eine Frage pro Bildschirm.
 // Am Ende ein gemeinsames Ergebnis: Gesamtübersicht oben, darunter je Anlage ein eigener Block. Wärmepumpe und Auto
 // erhöhen den Stromverbrauch, den die Solaranlage teilweise deckt (Eigenverbrauch steigt).
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { funnel } from '../../../lib/track';
 import { ASSUMPTIONS, recommendKwp, type Household } from '../../../lib/energy';
 import { analyseRoof, defaultSelection, orientationLabel, type RoofResult } from '../../../lib/roof';
 import { summarizeRoof, KWP_PER_MODULE } from '../../../lib/roofLayout';
@@ -64,6 +65,8 @@ export default function Energierechner({ start = [] as Teil[] }) {
   }, []);
 
   // Bildschirme: Auswahl, Adresse, dann nur die Fragen der gewählten Anlagen
+  const fn = useRef<ReturnType<typeof funnel> | null>(null);
+  useEffect(() => { fn.current = funnel('energierechner'); }, []);
   const screens = useMemo(() => ['was', 'adresse', ...FRAGEN.filter((q) => (!q.teil || teile.has(q.teil)) && (!q.nur || q.nur.some((t) => teile.has(t)))).map((q) => q.k)], [teile]);
   const cur = screens[step];
   const total = screens.length + 1;
@@ -81,7 +84,8 @@ export default function Energierechner({ start = [] as Teil[] }) {
     if (cur === 'was' && !teile.size) { setMsg('Bitte wählen Sie mindestens eine Anlage.'); return; }
     if (cur === 'adresse' && !hit) { setMsg('Bitte wählen Sie Ihre Adresse aus der Liste.'); return; }
     setMsg('');
-    if (step >= screens.length - 1) { setFertig(true); (window as any).haloraZaehlen?.('rechner_start'); return; }
+    if (step >= screens.length - 1) { setFertig(true); fn.current?.done(); (window as any).haloraZaehlen?.('rechner_ergebnis'); return; }
+    fn.current?.step(screens[step + 1]);
     setStep(step + 1);
   };
   useEffect(() => { document.querySelector('.ow')?.classList.toggle('is-res', fertig); }, [fertig]);
@@ -210,6 +214,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
       notices: ['Alles Richtwerte inklusive Montage. Verbindlich ist die Offerte nach der kostenlosen Besichtigung.', ...(solarTeil?.notices ?? [])],
       cta: { label: teile.size > 1 ? 'Offerte für alles anfragen' : 'Offerte anfragen', url: `/offerte/?${off}`, text: 'Ihre Angaben sind im Formular bereits ausgefüllt. Wir antworten innert eines Arbeitstags.' },
       kwpBand: solarTeil?.kwpBand,
+      annahmen: SOLAR.version,
     };
   };
 

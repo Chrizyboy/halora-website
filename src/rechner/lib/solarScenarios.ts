@@ -4,6 +4,7 @@
 // mit Dach-Bandbreite (summarizeRoof: kwpLow–kwp), frei wählbarem Strompreis und Einspeisetarif,
 // Wechselrichterersatz, Leistungsverlust und Unterhalt.
 
+import { ANNAHMEN } from '../../lib/annahmen';
 import {
   ASSUMPTIONS as A, TOOL_ASSUMPTIONS, householdLoad, num, pronovoSubsidy, pvPricePerKwp, selfConsumption, type Household,
 } from './energy';
@@ -13,7 +14,8 @@ import { PRONOVO } from '../../lib/foerder';
 type Lang = 'de' | 'fr';
 
 export const SOLAR = {
-  stand: { de: A.stand, fr: 'octobre 2026' },
+  stand: { de: ANNAHMEN.stand.de, fr: ANNAHMEN.stand.fr },
+  version: ANNAHMEN.version,
   // Standardwerte, vom Nutzer änderbar (CHF/kWh)
   price: A.priceScenarios.mittel,
   feedIn: A.feedIn,
@@ -55,6 +57,7 @@ export interface RangeInput {
   existingBuilding?: boolean;
   /** Betrieb/Gewerbe: Verbrauchslogik für Betriebe, kein privater Steuerabzug */
   business?: boolean;
+  typ?: 'efh' | 'mfh' | 'betrieb';
   /** Inbetriebnahme: bis 31.3.2027, ab 1.4.2027 oder noch offen (dann rechnen wir mit dem tieferen Satz und zeigen beide) */
   periode?: 'bis' | 'ab' | 'offen';
 }
@@ -78,11 +81,11 @@ export function inverterReplacementCost(kwp: number) {
 }
 
 /** Wirtschaftlichkeit eines Szenarios (gleiche Logik wie energy.solarEconomics, plus freie Tarife und Wechselrichterersatz). */
-export function runScenario(key: ScenarioKey, p: { kwp: number; yieldPerKwp: number; price: number; feedIn: number; household: Household; battery: number; existingBuilding: boolean; business?: boolean; periode?: 'bis' | 'ab' | 'offen' }): ScenarioResult {
+export function runScenario(key: ScenarioKey, p: { kwp: number; yieldPerKwp: number; price: number; feedIn: number; household: Household; battery: number; existingBuilding: boolean; typ?: 'efh' | 'mfh' | 'betrieb'; business?: boolean; periode?: 'bis' | 'ab' | 'offen' }): ScenarioResult {
   const kwp = pos(p.kwp), yieldPerKwp = pos(p.yieldPerKwp), price = pos(p.price), feedIn = pos(p.feedIn), battery = pos(p.battery);
   const load = householdLoad(p.household);
   const prod = kwp * yieldPerKwp;
-  const sc = selfConsumption(prod, load.total, battery, { ev: p.household.ev || p.household.evInBase, hp: load.hp > 0 || p.household.hpInBase, business: p.business });
+  const sc = selfConsumption(prod, load.total, battery, { ev: p.household.ev || p.household.evInBase, hp: load.hp > 0 || p.household.hpInBase, business: p.business, typ: p.typ });
   const selfUsed = Math.max(0, Math.min(prod, sc.total));
   const pvCost = kwp > 0 ? kwp * pvPricePerKwp(kwp) * (1 + A.vat) : 0;
   const batteryCost = battery > 0 ? battery * A.batteryPerKwh + A.batteryFixed : 0;
@@ -150,7 +153,7 @@ export function solarRange(inp: RangeInput): SolarRange | null {
   const feedIn = clamp(inp.feedIn ?? SOLAR.feedIn, SOLAR.limits.feedIn);
   const business = !!inp.business || kwp >= SOLAR.businessKwp;
   const periode = inp.periode ?? 'offen';
-  const common = { household: inp.household, battery: pos(inp.battery ?? 0), existingBuilding: inp.existingBuilding ?? true, business, periode, kwp };
+  const common = { household: inp.household, battery: pos(inp.battery ?? 0), existingBuilding: inp.existingBuilding ?? true, business, typ: inp.typ, periode, kwp };
   // konservativer Ertrag: wie die konservative Belegung (weniger gute Flächen) oder −7 %, aber mit derselben Anlagengrösse
   const yCons = Math.min(yLow, yMid * SOLAR.yieldFactor.konservativ);
   void kwpLow;
@@ -242,6 +245,31 @@ export function subsidyText(r: SolarRange, lang: Lang) {
   };
 }
 
+/** «Was zahle ich wirklich?»: Rechnungsbetrag, Einmalvergütung, Steuerersparnis, Nettokosten (mittleres Szenario). */
+export function costBreakdown(r: SolarRange, lang: Lang) {
+  const de = lang === 'de';
+  const c = (x: number) => `CHF ${rounded(x, 100, lang)}`;
+  const m = r.mid;
+  const rows: { label: string; value: string; sub: string; total?: boolean }[] = [
+    { label: de ? 'Rechnungsbetrag inkl. MWST' : 'Montant de la facture TVA comprise', value: c(m.invest), sub: de ? 'zahlen Sie bei der Fertigstellung' : 'payable à la fin des travaux' },
+    {
+      label: de ? 'Einmalvergütung Pronovo' : 'Rétribution unique Pronovo',
+      value: r.flags.noSubsidy ? (de ? 'keine' : 'aucune') : '− ' + c(m.subsidy),
+      sub: r.flags.noSubsidy ? (de ? `erst ab ${PRONOVO.minKwp} kWp` : `seulement dès ${PRONOVO.minKwp} kWc`)
+        : (de ? 'kommt nach der Anmeldung, meist innert einiger Monate' : 'versée après l’annonce, en général en quelques mois')
+          + (r.periode === 'offen' && r.subsidyAb !== r.subsidyBis ? (de ? `; ab ${SOLAR.pronovoFrom} ${c(r.subsidyAb)}` : ` ; dès le ${SOLAR.pronovoFrom} ${c(r.subsidyAb)}`) : ''),
+    },
+    {
+      label: de ? 'Mögliche Steuerersparnis' : 'Économie d’impôts possible',
+      value: m.tax > 0 ? '− ' + c(m.tax) : (de ? 'nicht eingerechnet' : 'non comptée'),
+      sub: m.tax > 0 ? (de ? 'mit der nächsten Steuererklärung, je nach Kanton und Einkommen' : 'avec la prochaine déclaration, selon canton et revenu')
+        : r.flags.business ? (de ? 'Betrieb: kein privater Steuerabzug' : 'entreprise : pas de déduction privée') : (de ? 'Neubau: kein Abzug' : 'construction neuve : pas de déduction'),
+    },
+    { label: de ? 'Ihre Nettokosten' : 'Votre coût net', value: c(m.net), sub: de ? 'damit rechnen Amortisation und Gewinn' : 'base de l’amortissement et du gain', total: true },
+  ];
+  return rows;
+}
+
 export const scenarioLabel = (k: ScenarioKey, lang: Lang) =>
   ({ de: { konservativ: 'Konservativ', mittel: 'Mittel', optimistisch: 'Optimistisch' }, fr: { konservativ: 'Prudent', mittel: 'Moyen', optimistisch: 'Optimiste' } })[lang][k];
 
@@ -262,6 +290,7 @@ export interface AssumptionContext {
   hp?: boolean; ev?: boolean;
   sizing?: 'roof' | 'need';
   business?: boolean;
+  typ?: 'efh' | 'mfh' | 'betrieb';
   periode?: 'bis' | 'ab' | 'offen';
   hpInBase?: boolean; evInBase?: boolean;
 }
@@ -328,9 +357,10 @@ export function solarAssumptions(c: AssumptionContext): AssumptionItem[] {
     {
       label: de ? 'Eigenverbrauch' : 'Autoconsommation',
       value: c.business
-        ? (de ? 'Modell für Betriebe: Verbrauch vor allem werktags am Tag, bis 50 % des Bedarfs direkt vom Dach' : 'modèle entreprise : consommation surtout en journée les jours ouvrables, jusqu’à 50 % des besoins couverts directement')
-        : de ? 'vereinfachtes Modell: typisch 25–35 % ohne Speicher, bis 70 % mit Speicher; E-Auto und Wärmepumpe erhöhen den Anteil'
-        : 'modèle simplifié : en général 25–35 % sans batterie, jusqu’à 70 % avec batterie ; voiture électrique et PAC augmentent la part',
+        ? (de ? 'Modell Betrieb: Verbrauch werktags am Tag, ohne Speicher bis rund 60 % des Bedarfs direkt vom Dach' : 'modèle entreprise : consommation de jour en semaine, sans batterie jusqu’à env. 60 % des besoins couverts directement')
+        : c.typ === 'mfh'
+          ? (de ? 'Modell Mehrfamilienhaus: mehrere Haushalte und Allgemeinstrom, ohne Speicher bis rund 50 % des Bedarfs vom Dach' : 'modèle immeuble : plusieurs ménages et communs, sans batterie jusqu’à env. 50 % des besoins')
+          : (de ? 'Modell Einfamilienhaus: ohne Speicher typisch 25–40 % des Bedarfs vom Dach, mit Speicher bis 70 %; E-Auto und Wärmepumpe erhöhen den Anteil' : 'modèle maison individuelle : sans batterie en général 25–40 % des besoins, jusqu’à 70 % avec batterie ; voiture électrique et PAC augmentent la part'),
       source: de ? 'Richtwerte' : 'Valeurs indicatives', date: st,
     },
     {

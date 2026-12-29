@@ -1,10 +1,10 @@
-// Jede abgeschlossene Berechnung (Energierechner, Solarrechner, Startseite) kommt als Lead zu Halora:
-// gespeichert in LEAD_DIR, Kurzmail an info@, Eintrag im CRM. Ohne Name und Kontakt, nur Adresse und Ergebnis.
+// Jede abgeschlossene Berechnung (Energierechner, Solarrechner, Startseite) wird nur noch gespeichert (D1, nach 1 Jahr gelöscht).
+// Seit der Rechner-Prüfung (Dez. 2026): KEINE Mail an info@ und KEIN Eintrag im CRM pro Berechnung mehr.
+// Fürs CRM zählt /api/zahlen/ (geöffnet, Ergebnis, Bericht, Anfrage, Abbruch-Schritt) für die Werbesteuerung.
 import type { APIRoute } from 'astro';
-import { anCrm, crmDaten } from '../../lib/crm';
-import { dachLink, esc, hasMail, kartenLink, knopf, saveLead, sendMail, wrapMail } from '../../lib/lead';
+import { saveLead } from '../../lib/lead';
 
-import { db, env, nachher } from '../../lib/db';
+import { db, nachher } from '../../lib/db';
 import { herkunftAus, herkunftText } from '../../lib/herkunft';
 
 export const prerender = false;
@@ -41,14 +41,5 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   const id = await saveLead(d);
   // Berechnungen ohne Kontaktangaben nach einem Jahr löschen (siehe Datenschutz Ziffer 4)
   nachher((await db()).prepare("DELETE FROM anfragen WHERE zeit < ? AND json_extract(daten, '$.Art') = 'Berechnung'").bind(new Date(now - 365 * 864e5).toISOString()).run());
-  await anCrm(crmDaten(id, d));
-  if (hasMail()) {
-    const tabelle = items.map(([l, v]) => `<tr class="d-row"><td class="d-m" style="padding:6px 12px 6px 0;color:#666;border-bottom:1px solid #eee">${esc(l)}</td><td style="padding:6px 0;border-bottom:1px solid #eee;text-align:right;font-weight:600">${esc(v)}</td></tr>`).join('');
-    nachher(sendMail({
-      to: env('LEAD_TO', 'info@halora.ch'),
-      subject: `Neue Berechnung ${id}: ${adresse} (${leistungen})`,
-      html: wrapMail(`<p class="d-gold" style="margin:0 0 6px;color:#B07A00;font-weight:600">Berechnung ${esc(id)} · ${esc(leistungen)}</p><p style="margin:0 0 10px">${esc(adresse)}<br><span class="d-m" style="color:#666">Ohne Kontaktangaben. Die Person hat den Rechner benutzt, aber noch keine Anfrage geschickt.</span></p><p style="margin:0 0 16px">${knopf(dachLink(adresse), 'Dach auf der Karte', true)}${knopf(kartenLink(adresse), 'Google Maps')}</p><table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;font-size:14px;border-collapse:collapse">${tabelle}</table>${d.Herkunft ? `<p class="d-m" style="margin:16px 0 0;font-size:13.5px;color:#666">Herkunft: ${esc(d.Herkunft)}</p>` : ''}`),
-    }).catch((e) => console.error('[rechnung] Mail fehlgeschlagen', id, e)));
-  }
   return json({ ok: true, id });
 };

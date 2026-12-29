@@ -1,7 +1,7 @@
 // Berichtsdaten für Solar-Ergebnisse (Energie-Check und Solarrechner).
 import { kwpBand } from '../../lib/track';
 import {
-  chfSpan, numSpan, paybackText, pctSpan, scenarioTable, subsidyText, type AssumptionItem, type SolarRange,
+  SOLAR, chfSpan, costBreakdown, numSpan, paybackText, pctSpan, scenarioTable, subsidyText, type AssumptionItem, type SolarRange,
 } from '../../lib/solarScenarios';
 import type { ReportBlock, ReportData, ReportKpi, RoofImageInput } from './types';
 
@@ -40,7 +40,7 @@ export function buildSolarReport(p: SolarReportInput): ReportData {
       ? (de ? `Solarpotenzial für ${p.address}` : `Potentiel solaire pour ${p.address}`)
       : (de ? 'Ihre Solaranlage: Einschätzung nach Ihren Angaben' : 'Votre installation solaire – estimation selon vos indications'),
     meta: [
-      de ? 'Stand der Annahmen: Oktober 2026' : 'État des hypothèses : octobre 2026',
+      de ? `Annahmen Stand ${SOLAR.stand.de} (Version ${SOLAR.version})` : `Hypothèses état ${SOLAR.stand.fr} (version ${SOLAR.version})`,
       p.roof ? (de ? 'Dachdaten: sonnendach.ch (BFE)' : 'Données de toit : toitsolaire.ch (OFEN)') : (de ? 'ohne Dachdaten' : 'sans données de toit'),
       p.tool === 'energie-check' ? (de ? 'Energie-Check' : 'Check énergie') : (de ? 'Solarrechner' : 'Calculateur solaire'),
     ],
@@ -56,6 +56,9 @@ export function buildSolarReport(p: SolarReportInput): ReportData {
       { label: de ? 'Nettokosten nach Förderung und Steuern' : 'Coût net après subvention et impôts', value: chfSpan(r.net, L) },
     ],
   });
+  const cb = costBreakdown(r, L);
+  blocks.push({ type: 'heading', text: de ? 'Was zahle ich wirklich?' : 'Combien je paie vraiment ?', sub: de ? 'mittleres Szenario, Beträge gerundet' : 'scénario moyen, montants arrondis' });
+  blocks.push({ type: 'table', head: [de ? 'Posten' : 'Poste', de ? 'Betrag' : 'Montant', de ? 'Wann' : 'Quand'], rows: cb.map((x) => ({ cells: [x.label, x.value, x.sub], highlight: !!x.total })) });
   if (p.roof) {
     blocks.push({ type: 'heading', text: de ? 'Ihr Dach und die mögliche Belegung' : 'Votre toit et la disposition possible', sub: p.roofText });
     blocks.push({ type: 'roof', roof: p.roof });
@@ -107,5 +110,6 @@ export function buildSolarReport(p: SolarReportInput): ReportData {
       text: de ? 'Ihre Angaben aus diesem Bericht sind im Formular bereits ausgefüllt. Wir melden uns innert 24 Stunden (werktags).' : 'Les données de ce rapport sont déjà reprises dans le formulaire. Réponse sous 24 heures (jours ouvrables).',
     },
     kwpBand: kwpBand(mid.kwp),
+    annahmen: SOLAR.version,
   };
 }
