@@ -377,13 +377,13 @@ export const phonePrimary = (lang: Lang) => (lang === 'de' ? company.locations[0
 const TF = {
   de: {
     title: 'Ihre Tarife', lead: 'Passen Sie die Werte an Ihre Stromrechnung an. Alle Ergebnisse rechnen sofort neu.',
-    price: 'Strompreis (Netzbezug)', priceHint: (d: string, b?: boolean) => `Standard ${d} Rp./kWh ${b ? 'exkl. MWST (Betrieb' : 'inkl. MWST (Haushalt'}, ElCom-Median 2027). Ihren Tarif finden Sie auf der Stromrechnung oder bei der ElCom.`,
+    price: 'Strompreis (Netzbezug)', priceHint: (d: string, b?: boolean) => `Standard ${d} Rp./kWh ${b ? 'exkl. MWST (Betrieb' : 'inkl. MWST (Haushalt'}, ElCom-Median 2027, überschlägig inkl. Grundgebühr). Ihren Tarif finden Sie auf der Stromrechnung oder bei der ElCom.`,
     feed: 'Rückvergütung (Einspeisung)', feedHint: (d: string) => `Standard ${d} Rp./kWh (Stand ${SOLAR.stand.de}). Die Vergütung hängt von Ihrem Netzbetreiber ab. Tarife auf pvtarif.ch.`,
     unit: 'Rp./kWh', reset: 'Standardwerte',
   },
   fr: {
     title: 'Vos tarifs', lead: 'Adaptez les valeurs à votre facture d’électricité – tous les résultats sont recalculés aussitôt.',
-    price: 'Prix de l’électricité (réseau)', priceHint: (d: string, b?: boolean) => `Par défaut ${d} ct./kWh ${b ? 'hors TVA (entreprise' : 'TVA comprise (ménage'}, médiane ElCom 2027). Votre tarif figure sur votre facture ou auprès de l’ElCom.`,
+    price: 'Prix de l’électricité (réseau)', priceHint: (d: string, b?: boolean) => `Par défaut ${d} ct./kWh ${b ? 'hors TVA (entreprise' : 'TVA comprise (ménage'}, médiane ElCom 2027, approximatif, taxe de base comprise). Votre tarif figure sur votre facture ou auprès de l’ElCom.`,
     feed: 'Rétribution (injection)', feedHint: (d: string) => `Par défaut ${d} ct./kWh (état ${SOLAR.stand.fr}). La rétribution dépend de votre gestionnaire de réseau – tarifs sur pvtarif.ch.`,
     unit: 'ct./kWh', reset: 'Valeurs par défaut',
   },
@@ -396,7 +396,7 @@ export function TariffFields({ lang, idPrefix, price, feedIn, onPrice, onFeedIn,
   std?: number; business?: boolean;
 }) {
   const t = TF[lang];
-  const r = (x: number) => Math.round(x * 1000) / 10;
+  const r = (x: number) => Math.round(x * 1000 + 1e-6) / 10; // 24,35 Rp. → 24,4 wie in der Tabelle (Gleitkomma)
   const edited = r(price) !== r(std) || r(feedIn) !== r(SOLAR.feedIn);
   return (
     <fieldset class="tl-tariff">

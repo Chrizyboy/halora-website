@@ -35,7 +35,7 @@ export const ASSUMPTIONS = {
   batteryFixed: AN.preise.speicherFix,
   yieldDefault: 1050, // kWh/kWp: Median 1 059 aus 84 Offerten (Quartile 975–1 105)
   lifetime: 25,
-  priceInflation: 0.021,
+  priceInflation: AN.teuerung.mittel, // 1 % (Prüfung 29.12.2026), Varianten in AN.teuerung
   degradation: 0.004,
   maintenanceShare: 0.01, // Unterhalt pro Jahr in % der Investition
   taxRate: AN.steuer.grenzsteuersatz, // Grenzsteuersatz für Abzug bei Bestandsbauten (src/lib/annahmen.ts)
@@ -342,7 +342,7 @@ export const ASSUMPTION_META: Record<string, AssumptionMeta> = {
   batteryFixed: { value: A.batteryFixed, source: 'Offerten 2026', stichtag: '2026-10-22', verified: true },
   yieldDefault: { value: A.yieldDefault, source: 'Offerten 2026 (Median 1 059 kWh/kWp)', stichtag: '2026-10-22', verified: true },
   lifetime: { value: A.lifetime, source: 'Eturnity-Parameter in Offerten 2026', stichtag: '2026-10-06', verified: true },
-  priceInflation: { value: A.priceInflation, source: 'Eturnity-Parameter in Offerten 2026', stichtag: '2026-10-06', verified: true },
+  priceInflation: { value: A.priceInflation, source: AN.teuerung.quelle, stichtag: '2026-12-29', verified: false, note: 'konservativ 0 %, optimistisch 2 %' },
   maintenanceShare: { value: A.maintenanceShare, source: 'Eturnity-Parameter in Offerten 2026', stichtag: '2026-10-06', verified: true },
   taxRate: { value: A.taxRate, source: 'Annahme in allen Offerten 2026', stichtag: '2026-10-06', verified: true, note: 'individuell stark verschieden' },
   priceScenarios: { value: A.priceScenarios, source: 'mittel: CH-Mittelwert 27.2 Rp./kWh (Eturnity-Offerten 2026); tief/hoch: Modellannahme', stichtag: '2026-10-22', verified: false, note: 'TODO(DS): tief/hoch mit ElCom-Tarifen 2027 abgleichen' },
@@ -368,7 +368,7 @@ export const SCENARIO_KEYS: ScenarioKey[] = ['conservative', 'medium', 'optimist
 export const SCENARIOS: Record<ScenarioKey, { priceKey: keyof typeof A.priceScenarios; price: number; priceInflation: number; yieldFactor: number }> = {
   conservative: { priceKey: 'tief', price: A.priceScenarios.tief, priceInflation: 0, yieldFactor: 0.92 },
   medium: { priceKey: 'mittel', price: A.priceScenarios.mittel, priceInflation: A.priceInflation, yieldFactor: 1 },
-  optimistic: { priceKey: 'hoch', price: A.priceScenarios.hoch, priceInflation: A.priceInflation, yieldFactor: 1.05 },
+  optimistic: { priceKey: 'hoch', price: A.priceScenarios.hoch, priceInflation: AN.teuerung.optimistisch, yieldFactor: 1.05 },
 };
 
 export interface Range { low: number; mid: number; high: number }

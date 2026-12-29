@@ -122,14 +122,14 @@ export default function Energierechner({ start = [] as Teil[] }) {
   const battery = a1('speicher') === 'Ja' ? 10 : 0;
   const sol = useMemo(() => {
     if (!teile.has('solar') || !sum || sum.kwp <= 0) return null;
-    const yc = (y: number) => Math.max(YC[0], Math.min(YC[1], y || ASSUMPTIONS.yieldDefault));
+    const yc = (y: number) => Math.min(YC[1], y > 0 ? y : ASSUMPTIONS.yieldDefault); // nie anheben, nur nach oben begrenzt
     // Anlagengrösse: ganze gewählte Dachfläche oder auf den Verbrauch (Haushalt + Wärmepumpe + Auto) ausgelegt
     const bedarf = recommendKwp(null, grund + (wp ? wp.stromL : 0) + (lade && !mfh ? lade.kwh : 0), yc(sum.yieldPerKwp)).kwp;
     const kwp = groesse === 'need' ? Math.min(bedarf, sum.kwp) : sum.kwp, kwpLow = groesse === 'need' ? Math.min(bedarf, sum.kwpLow) : sum.kwpLow;
     const h: Household = { consumption: grund, heating: wp ? 'wp' : 'oel', hasHeatPump: !!wp, heatingDemand: wp ? wp.stromL * ASSUMPTIONS.jaz.luft : undefined, ev: !!lade, evKm: lade ? lade.km * lade.autos : undefined };
     return solarRange({ kwpLow, kwp, yieldPerKwp: yc(sum.yieldPerKwp), yieldLow: yc(sum.kwpLow ? sum.kwhLow / sum.kwpLow : sum.yieldPerKwp), household: h, battery, price: SOLAR.price, feedIn: SOLAR.feedIn, existingBuilding: true, periode });
   }, [teile, sum, grund, wp, lade, battery, groesse, mfh, periode]);
-  const bedarfKwp = sum && sum.kwp > 0 ? recommendKwp(null, grund + (wp ? wp.stromL : 0) + (lade && !mfh ? lade.kwh : 0), Math.max(YC[0], Math.min(YC[1], sum.yieldPerKwp || ASSUMPTIONS.yieldDefault))).kwp : 0;
+  const bedarfKwp = sum && sum.kwp > 0 ? recommendKwp(null, grund + (wp ? wp.stromL : 0) + (lade && !mfh ? lade.kwh : 0), Math.min(YC[1], sum.yieldPerKwp > 0 ? sum.yieldPerKwp : ASSUMPTIONS.yieldDefault)).kwp : 0;
 
   // ---------- Gesamtzahlen (Ergebnis, Bericht, Meldung) ----------
   const invLow = (sol ? sol.net.low : 0) + (wp ? wp.luft[0] : 0) + (lade ? lade.preis[0] : 0);
@@ -183,7 +183,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
       solarTeil = buildSolarReport({
         lang: 'de', tool: 'solarrechner', range: sol, offerUrl: `/offerte/?${off}`, address: hit?.label, canton: hit?.canton,
         assumptions: solarAssumptions({ lang: 'de', price: sol ? sol.mid.price : SOLAR.price, business: sol?.flags.business, feedIn: SOLAR.feedIn, priceEdited: false, feedInEdited: false, yieldPerKwp: sum.yieldPerKwp, yieldSource: 'roof', roof: true, kwp: sum.kwp, battery, existingBuilding: true, hp: !!wp, ev: !!lade, periode } as any),
-        notices: solarNotices('de', true),
+        notices: solarNotices('de', true, sum.yieldPerKwp),
         roof: roofImageFromAnalysis(roof.faces, sel, sum.moduleRects, sum.imageShift, groesse === 'need' ? sol.kwp.high / KWP_PER_MODULE : undefined, sum.moduleGroups),
         roofText: groesse === 'need' ? `${num(Math.round(sol.kwp.high / KWP_PER_MODULE), 'de')} Module · ${num(sol.kwp.high, 'de', 1)} kWp, auf Ihren Verbrauch ausgelegt` : `${num(sum.modulesLow, 'de')}–${num(sum.modules, 'de')} Module · ${num(sum.kwpLow, 'de', 1)}–${num(sum.kwp, 'de', 1)} kWp`,
         consumption: grund + zusatz, battery,

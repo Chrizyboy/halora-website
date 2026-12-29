@@ -59,7 +59,8 @@ export default function HeroSolar() {
 
   const battery = Number(bat);
   const h: Household = { consumption: cons, heating: 'oel', hasHeatPump: false, ev: false };
-  const clampY = (y: number) => Math.max(YIELD_CLAMP[0], Math.min(YIELD_CLAMP[1], y || ASSUMPTIONS.yieldDefault));
+  // nie anheben (Prüfung 29.12.2026): tiefer Ertrag bleibt tief; nur nach oben gegen Datenfehler begrenzt
+  const clampY = (y: number) => Math.min(YIELD_CLAMP[1], y > 0 ? y : ASSUMPTIONS.yieldDefault);
   const r = useMemo(() => {
     if (!sum || sum.kwp <= 0) return null;
     const yieldMid = clampY(sum.yieldPerKwp), yieldLow = clampY(sum.kwpLow ? sum.kwhLow / sum.kwpLow : sum.yieldPerKwp);
@@ -115,7 +116,7 @@ export default function HeroSolar() {
       const data = buildSolarReport({
         lang: L, tool: 'solarrechner', range: r, offerUrl: offerUrl(L, params), address: hit?.label, canton: hit?.canton,
         assumptions: solarAssumptions({ lang: L, price: r.mid.price, business: r.flags.business, feedIn: SOLAR.feedIn, priceEdited: false, feedInEdited: false, yieldPerKwp: yieldMid, yieldSource: 'roof', roof: true, kwp: sum.kwp, battery, existingBuilding: true, hp: false, ev: false }),
-        notices: solarNotices(L, true),
+        notices: solarNotices(L, true, sum.yieldPerKwp),
         roof: roofImageFromAnalysis(analysis.faces, selected, sum.moduleRects, sum.imageShift),
         roofText: `≈ ${num(sum.modulesLow, L)}–${num(sum.modules, L)} Module · ${num(sum.kwpLow, L, 1)}–${num(sum.kwp, L, 1)} kWp · Luftbild mit gewählten Flächen und möglicher Belegung`,
         consumption: cons, battery,

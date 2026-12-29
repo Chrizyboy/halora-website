@@ -4,7 +4,7 @@
 import { PRONOVO } from './foerder';
 
 export const ANNAHMEN = {
-  version: '2026-12-29.4',
+  version: '2026-12-29.5',
   stand: { de: 'Dezember 2026', fr: 'décembre 2026' },
   foerder: PRONOVO,
   tarife: {
@@ -16,8 +16,9 @@ export const ANNAHMEN = {
     // ElCom-Median 2027, Standardprodukt: C2 (30'000 kWh) 24,35 Rp., C3 (150'000 kWh) 23,97 Rp.; C2 bis 100'000 kWh, darüber C3
     betrieb: { c2: 0.2435, c3: 0.2397, grenzeKwh: 100000 },
     quelleStrom: 'ElCom, Median 2027, Standardprodukt (strompreis.elcom.admin.ch)',
-    // Rückliefertarif CHF/kWh (ab 2026 Mindestvergütung nach Netzbetreiber, Richtwert)
+    // Rückliefertarif CHF/kWh: ANNAHME (kein einheitlicher Tarif). 2026 gilt EnV Art. 12 Abs. 1bis, ab 1.1.2027 Art. 12a; massgebend ist der Netzbetreiber.
     rueckliefer: 0.07,
+    rueckliefer_annahme: true,
     quelle: 'ElCom, Median 2027, Standardprodukt; Rückliefertarif: pvtarif.ch',
     stand: 'Dezember 2026',
   },
@@ -40,6 +41,13 @@ export const ANNAHMEN = {
     },
     stand: 'Oktober 2026',
   },
+  // Strompreisteuerung pro Jahr je Szenario (Vorschlag Prüfung 29.12.2026: 1 %, Varianten 0 und 2 %; Entscheid Chris mit dem «passt»).
+  // Gilt nur für den eingesparten Netzstrom, die Rückvergütung bleibt ohne Teuerung.
+  teuerung: { konservativ: 0, mittel: 0.01, optimistisch: 0.02, quelle: 'Annahme Halora (Prüfung 29.12.2026)' },
+  // Eigenverbrauch Betrieb je Szenario als Faktor auf das Modell (energy.ts selfConsumption).
+  // EnergieSchweiz (19 Betriebe, Abb. 22) zeigt bei Produktion ≈ Verbrauch eher 33 % statt der 45 % des Modells:
+  // konservativ 0,73 (≈ 33 %), mittel 0,87 (≈ 39 %), optimistisch 1 (Modell). Werte offen bis zur Antwort von ChatGPT.
+  betriebEigenverbrauch: { konservativ: 0.73, mittel: 0.87, optimistisch: 1, quelle: 'EnergieSchweiz, Messungen in 19 Betrieben (Abbildung 22); Modell Halora' },
   ertrag: {
     // Ertrag mit Adresse wie sonnendach.ch: kWh/kWp = mittlere Einstrahlung der Dachfläche × Performance Ratio
     performanceRatio: 0.8,

@@ -27,7 +27,8 @@ const L10N = {
     useAnyway: 'Antippen = trotzdem belegen',
     scanning: 'Luftbild wird auf Hindernisse geprüft …',
     scanOk: (m2: string) => `Luftbild geprüft: ${m2} m² Hindernisse wie Kamine und Dachfenster sind ausgespart.`,
-    scanNone: 'Luftbild geprüft: keine Hindernisse auf den gewählten Flächen.',
+    scanNone: 'Auf dem Luftbild haben wir auf den gewählten Flächen keine Hindernisse erkannt. Kleine Aufbauten wie Lüftungsrohre sehen wir erst vor Ort.',
+    scanMany: 'Auf Ihrem Dach stehen viele Aufbauten. Wir prüfen persönlich, wie viel Fläche nutzbar ist.',
     scanFail: 'Das Luftbild konnte nicht ausgewertet werden. Hindernisse sind deshalb nur pauschal berücksichtigt (20 % Reserve in der unteren Bandbreite).',
   },
   fr: {
@@ -49,6 +50,7 @@ const L10N = {
     useAnyway: 'Toucher = l’équiper quand même',
     scanning: 'Analyse de l’image aérienne (obstacles) …',
     scanOk: (m2: string) => `Image aérienne analysée : ${m2} m² d’obstacles (cheminées, fenêtres de toit, ventilations, superstructures, ombres) détectés et évités. Les terrasses et parties de toit plus basses restent libres. Toit plat : 1 m de l’acrotère, 50 cm aux décrochements ; toit en pente : 30 cm de l’égout, du faîte et des rives.`,
+    scanMany: 'Votre toit comporte de nombreuses superstructures. Nous vérifions personnellement la surface utilisable.',
     scanNone: 'Image aérienne analysée : aucun obstacle détecté sur les pans choisis. Les terrasses et parties de toit plus basses restent libres. Toit plat : 1 m de l’acrotère, 50 cm aux décrochements ; toit en pente : 30 cm de l’égout, du faîte et des rives.',
     scanFail: 'L’image aérienne n’a pas pu être analysée. Les obstacles ne sont donc pris en compte que de manière forfaitaire (réserve de 20 % dans la fourchette basse).',
   },
@@ -143,7 +145,8 @@ export default function RoofMap({ lang, faces, selected, onToggle, modules = [],
       mod?.setStyle(moduleStyle(on));
       poly.setTooltipContent(tip(f, on));
     });
-  }, [selected, scan?.mask]);
+    // ready: beim ersten Laden kann das Luftbild-Ergebnis vor den Flächen da sein; sonst bliebe der Umriss unverschoben (Prüfung 29.12.2026)
+  }, [selected, scan?.mask, ready, faces]);
 
   // Flachdach-Module (Ost-West-Reihen) zeichnen
   useEffect(() => {
@@ -205,10 +208,12 @@ export default function RoofMap({ lang, faces, selected, onToggle, modules = [],
   else if (scan?.status === 'failed') note = <p class="rm__note" role="status">{t.scanFail}</p>;
   else if (scan?.status === 'ok' && scan.mask) {
     const m = scan.mask;
-    let n = 0;
-    for (let q = 0; q < m.data.length; q++) if (m.data[q] && m.face[q] >= 0 && selected.has(m.faceIds[m.face[q]])) n++;
+    let n = 0, all = 0;
+    for (let q = 0; q < m.data.length; q++) if (m.face[q] >= 0 && selected.has(m.faceIds[m.face[q]])) { all++; if (m.data[q]) n++; }
     const m2 = n * m.cell * m.cell;
-    note = <p class="rm__note" role="status">{m2 >= 0.5 ? t.scanOk(fmt(m2)) : t.scanNone}</p>;
+    // viele Aufbauten (z. B. Lichtkuppeln auf Gewerbedächern): Zahl ist unsicher, persönlich prüfen
+    const viele = all > 0 && n / all >= 0.15;
+    note = <p class="rm__note" role="status">{m2 >= 0.5 ? t.scanOk(fmt(m2)) : t.scanNone}{viele && <><br /><strong>{t.scanMany}</strong></>}</p>;
   }
 
   return (

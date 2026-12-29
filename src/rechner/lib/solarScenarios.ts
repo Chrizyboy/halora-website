@@ -100,7 +100,9 @@ export function runScenario(key: ScenarioKey, p: { kwp: number; yieldPerKwp: num
   const load = householdLoad(p.household);
   const prod = kwp * yieldPerKwp;
   const sc = selfConsumption(prod, load.total, battery, { ev: p.household.ev || p.household.evInBase, hp: load.hp > 0 || p.household.hpInBase, business: p.business, typ: p.typ });
-  const selfUsed = Math.max(0, Math.min(prod, sc.total));
+  // Betrieb: Eigenverbrauch als Spanne je Szenario (EnergieSchweiz-Messungen liegen unter dem Modell)
+  const evF = p.business ? ANNAHMEN.betriebEigenverbrauch[key] : 1;
+  const selfUsed = Math.max(0, Math.min(prod, sc.total * evF));
   // Betriebe rechnen exkl. MWST (Vorsteuerabzug), passend zum Strompreis exkl. MWST; Haushalte inkl. MWST
   const pvCost = kwp > 0 ? kwp * anlagePreisProKwp(kwp, p.business) * (p.business ? 1 : 1 + A.vat) : 0;
   const batteryCost = battery > 0 ? (battery * A.batteryPerKwh + A.batteryFixed) / (p.business ? 1 + A.vat : 1) : 0;
@@ -117,7 +119,7 @@ export function runScenario(key: ScenarioKey, p: { kwp: number; yieldPerKwp: num
   const series: number[] = [];
   for (let y = 1; y <= A.lifetime; y++) {
     const deg = Math.pow(1 - A.degradation, y - 1);
-    const inf = Math.pow(1 + A.priceInflation, y - 1);
+    const inf = Math.pow(1 + ANNAHMEN.teuerung[key], y - 1);
     const cash = (selfUsed * price * inf + (prod - selfUsed) * feedIn) * deg - maintenance;
     const replace = (battery > 0 && y === SOLAR.batteryReplaceYear ? batteryCost * SOLAR.batteryReplaceShare : 0)
       + (y === SOLAR.inverter.year ? inverterCost : 0);
@@ -365,7 +367,7 @@ export function solarAssumptions(c: AssumptionContext): AssumptionItem[] {
   const L = c.lang, de = L === 'de';
   const st = SOLAR.stand[L];
   const n = (x: number, d = 0) => sep(num(x, L, d), L);
-  const rp = (x: number) => `${n(x * 100, 1)} ${de ? 'Rp./kWh' : 'ct./kWh'}`;
+  const rp = (x: number) => `${n(Math.round(x * 1000 + 1e-6) / 10, 1)} ${de ? 'Rp./kWh' : 'ct./kWh'}`;
   const pct = (x: number, d = 1) => `${n(x * 100, d)} %`;
   const own = de ? 'Ihre Eingabe' : 'votre saisie';
   const std = de ? 'Standardwert' : 'valeur par défaut';
@@ -376,22 +378,30 @@ export function solarAssumptions(c: AssumptionContext): AssumptionItem[] {
   const items: AssumptionItem[] = [
     {
       label: de ? 'Strompreis Netzbezug (mittleres Szenario)' : 'Prix de l’électricité du réseau (scénario moyen)',
-      value: `${rp(c.price)} ${c.business ? (de ? 'exkl. MWST' : 'hors TVA') : (de ? 'inkl. 8,1 % MWST' : 'TVA 8,1 % comprise')} (${c.priceEdited ? own : std}) · ${de ? 'konservativ' : 'prudent'} ${rp(c.price * f.konservativ)} · ${de ? 'optimistisch' : 'optimiste'} ${rp(c.price * f.optimistisch)}`,
+      value: `${rp(c.price)} ${c.business ? (de ? 'exkl. MWST' : 'hors TVA') : (de ? 'inkl. 8,1 % MWST' : 'TVA 8,1 % comprise')} (${c.priceEdited ? own : std}) · ${de ? 'konservativ' : 'prudent'} ${rp(c.price * f.konservativ)} · ${de ? 'optimistisch' : 'optimiste'} ${rp(c.price * f.optimistisch)}${c.priceEdited ? '' : (de ? ' · Überschlägig: Der ElCom-Wert ist der Gesamtpreis inklusive Grundgebühr. Eingespart wird nur der Arbeitspreis, der etwas tiefer liegt. Genau rechnen wir mit Ihrer Stromrechnung.'
+        : ' · Approximatif : la valeur ElCom est le prix total, taxe de base comprise. Seul le prix de l’énergie est économisé, un peu plus bas. Le calcul exact se fait avec votre facture.')}`,
       source: c.priceEdited ? (de ? 'Ihre Eingabe; Ihren Tarif finden Sie bei der ElCom' : 'votre saisie ; votre tarif auprès de l’ElCom')
         : c.business ? (de ? 'ElCom, Median 2027, Standardprodukt, Betrieb (bis 100 000 kWh Kategorie C2, darüber C3), exkl. MWST' : 'ElCom, médiane 2027, produit standard, entreprise (C2 jusqu’à 100 000 kWh, au-delà C3), hors TVA')
         : (de ? 'ElCom, Median 2027, Standardprodukt, Haushalt H4 (4 500 kWh); 26,56 Rp. exkl. plus 8,1 % MWST' : 'ElCom, médiane 2027, produit standard, ménage H4 (4 500 kWh) ; 26,56 ct. hors TVA plus 8,1 % TVA'),
       url: 'https://www.strompreis.elcom.admin.ch', date: st,
     },
+    ...(c.business ? [{
+      label: de ? 'Eigenverbrauch Betrieb' : 'Autoconsommation entreprise',
+      value: de ? `Spanne: konservativ ${pct(ANNAHMEN.betriebEigenverbrauch.konservativ, 0)}, mittel ${pct(ANNAHMEN.betriebEigenverbrauch.mittel, 0)} des Modellwerts, optimistisch Modellwert. Hängt stark von Ihren Betriebszeiten ab.`
+        : `Fourchette : prudent ${pct(ANNAHMEN.betriebEigenverbrauch.konservativ, 0)}, moyen ${pct(ANNAHMEN.betriebEigenverbrauch.mittel, 0)} de la valeur du modèle, optimiste valeur du modèle. Dépend fortement de vos horaires.`,
+      source: de ? 'EnergieSchweiz, Messungen in 19 Betrieben (Abbildung 22); Modell Halora' : 'SuisseEnergie, mesures dans 19 entreprises (figure 22) ; modèle Halora',
+      date: st,
+    } as AssumptionItem] : []),
     {
       label: de ? 'Rückvergütung für eingespeisten Strom' : 'Rétribution de l’électricité injectée',
-      value: `${rp(c.feedIn)} (${c.feedInEdited ? own : std}), ${de ? 'hängt vom Netzbetreiber ab, seit 2026 vielerorts Marktpreis' : 'dépend du gestionnaire de réseau, souvent au prix du marché depuis 2026'}`,
+      value: `${rp(c.feedIn)} (${c.feedInEdited ? own : (de ? 'Annahme' : 'hypothèse')}). ${de ? 'Massgebend ist der Tarif Ihres Netzbetreibers: 2026 nach EnV Art. 12 Abs. 1bis, ab 1.1.2027 nach EnV Art. 12a' : 'Le tarif de votre gestionnaire de réseau fait foi : en 2026 selon OEne art. 12 al. 1bis, dès le 1.1.2027 selon OEne art. 12a'}`,
       source: de ? 'Tarife je Netzbetreiber: pvtarif.ch (VESE)' : 'Tarifs par gestionnaire de réseau : pvtarif.ch (VESE)',
       url: 'https://www.pvtarif.ch', date: st,
     },
     {
       label: de ? 'Strompreisteuerung' : 'Hausse du prix de l’électricité',
-      value: `${pct(A.priceInflation)} ${de ? 'pro Jahr (Rückvergütung ohne Teuerung)' : 'par an (rétribution sans hausse)'}`,
-      source: eturnity, date: st,
+      value: `${pct(ANNAHMEN.teuerung.mittel)} ${de ? 'pro Jahr' : 'par an'} · ${de ? 'konservativ' : 'prudent'} ${pct(ANNAHMEN.teuerung.konservativ)} · ${de ? 'optimistisch' : 'optimiste'} ${pct(ANNAHMEN.teuerung.optimistisch)} (${de ? 'Rückvergütung ohne Teuerung' : 'rétribution sans hausse'})`,
+      source: de ? 'Annahme Halora' : 'Hypothèse Halora', date: st,
     },
     {
       label: de ? 'Spezifischer Ertrag' : 'Production spécifique',
@@ -486,7 +496,14 @@ export function solarAssumptions(c: AssumptionContext): AssumptionItem[] {
 }
 
 // ---------- Hinweise ----------
-export function solarNotices(lang: Lang, roof: boolean) {
+// Ertrag unter dieser Grenze wird nie angehoben, aber klar markiert (Prüfung 29.12.2026)
+export const TIEF_ERTRAG = 600;
+export function tiefErtragText(lang: Lang) {
+  return lang === 'de'
+    ? 'Die gewählten Flächen liefern laut Bundesdaten wenig Strom (unter 600 kWh pro kWp, z. B. steile Nordseite oder Schatten). Wir rechnen mit diesem tiefen Wert und prüfen vor Ort, ob sich die Flächen lohnen.'
+    : 'Selon les données fédérales, les pans choisis produisent peu (moins de 600 kWh par kWc, p. ex. face nord raide ou ombre). Nous calculons avec cette valeur basse et vérifions sur place si ces pans en valent la peine.';
+}
+export function solarNotices(lang: Lang, roof: boolean, yieldPerKwp?: number) {
   const de = lang === 'de';
   const n = [
     de ? 'Erste Analyse, kein verbindliches Angebot. Alle Werte sind Richtwerte auf Basis öffentlicher Daten und unserer Offerten 2026.'
@@ -502,6 +519,7 @@ export function solarNotices(lang: Lang, roof: boolean) {
   ];
   if (!roof) n.splice(1, 1, de ? 'Ohne Dachdaten beruht die Anlagengrösse auf Ihrer Angabe. Kamine, Dachfenster, Statik und Zugang prüfen wir bei der Besichtigung vor Ort.'
     : 'Sans données de toit, la taille repose sur votre indication. Cheminées, fenêtres de toit, statique et accès sont vérifiés lors de la visite sur place.');
+  if (roof && yieldPerKwp && yieldPerKwp < TIEF_ERTRAG) n.unshift(tiefErtragText(lang));
   return n;
 }
 
@@ -523,7 +541,7 @@ export function scenarioTable(r: SolarRange, lang: Lang) {
         highlight: k === 'mittel',
         cells: [
           scenarioLabel(k, lang),
-          `${n(s.price * 100, 1)} ${de ? 'Rp.' : 'ct.'}`,
+          `${n(Math.round(s.price * 1000 + 1e-6) / 10, 1)} ${de ? 'Rp.' : 'ct.'}`,
           `${n(s.feedIn * 100, 1)} ${de ? 'Rp.' : 'ct.'}`,
           `CHF ${rounded(s.year1, 10, lang)}`,
           `CHF ${rounded(s.net, 100, lang)}`,

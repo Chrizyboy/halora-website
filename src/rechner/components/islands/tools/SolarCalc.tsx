@@ -10,6 +10,7 @@ import { summarizeRoof, KWP_PER_MODULE } from '../../../lib/roofLayout';
 import {
   chfSpan, costBreakdown, manualKwpLow, storageCompare, storageRows, numSpan, paybackText, pctSpan, scenarioTable, solarAssumptions, solarNotices, solarRange, subsidyText, SOLAR,
   betriebPreis,
+  TIEF_ERTRAG, tiefErtragText,
 } from '../../../lib/solarScenarios';
 import { funnel, kwpBand, track } from '../../../lib/track';
 import { href } from '../../../data/site';
@@ -280,7 +281,8 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
   // nur was neu dazukommt, erhöht den Verbrauch; was schon da ist, steckt in der Stromrechnung (nicht doppelt zählen)
   const h: Household = { consumption: cons, heating: 'oel', hasHeatPump: hp, ev, hpInBase: hpUse === 'basis', evInBase: evUse === 'basis' };
   const load = householdLoad(h).total;
-  const clampY = (y: number) => Math.max(YIELD_CLAMP[0], Math.min(YIELD_CLAMP[1], y || ASSUMPTIONS.yieldDefault));
+  // nie anheben (Prüfung 29.12.2026): tiefer Ertrag bleibt tief; nur nach oben gegen Datenfehler begrenzt
+  const clampY = (y: number) => Math.min(YIELD_CLAMP[1], y > 0 ? y : ASSUMPTIONS.yieldDefault);
   const yieldMid = useRoof ? clampY(sum!.yieldPerKwp) : yieldIn;
   const yieldLow = useRoof ? clampY(sum!.kwpLow ? sum!.kwhLow / sum!.kwpLow : sum!.yieldPerKwp) : yieldIn;
   const need = recommendKwp(null, load, yieldMid).kwp;
@@ -323,7 +325,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
     roof: useRoof, masked: useRoof && !!sum?.masked, kwp, battery, existingBuilding: existing, hp, ev, sizing: useRoof ? sizing : undefined,
     business: building === 'betrieb' || kwp >= SOLAR.businessKwp, typ: building, periode, hpInBase: hpUse === 'basis', evInBase: evUse === 'basis',
   }), [L, price, effPrice, feedIn, yieldMid, useRoof, kwp, battery, existing, hpUse, evUse, sizing, building, periode]);
-  const notices = solarNotices(L, useRoof);
+  const notices = solarNotices(L, useRoof, useRoof ? sum!.yieldPerKwp : undefined);
 
   const roofRange = sum && sum.kwp > 0 && (
     <div class="ec-roof">
@@ -331,6 +333,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
       <div>
         <p><b>{t.range(num(sum.modulesLow, L), num(sum.modules, L), num(sum.kwpLow, L, 1), num(sum.kwp, L, 1), num(sum.kwhLow, L), num(sum.kwh, L))}</b></p>
         <p>{t.areas(sum.count, num(sum.roofArea, L), num(sum.usableArea, L))}</p>
+        {sum.yieldPerKwp > 0 && sum.yieldPerKwp < TIEF_ERTRAG && <p class="ec-roof__note"><strong>{tiefErtragText(L)}</strong></p>}
         <p class="ec-roof__note">{t.estimate}</p>
       </div>
     </div>
