@@ -470,7 +470,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
               <dl class="tl-out__big">
                 <Kpi big label={t.payback} value={r.payback.low === null ? `> ${ASSUMPTIONS.lifetime}` : pt.short} unit={t.years} sub={pt.mid} />
                 <Kpi big label={t.gain} value={chfSpan(r.gain, L)} />
-                <Kpi big label={t.net} value={chfSpan(r.net, L)} sub={t.netSub} />
+                <Kpi big label={t.net} value={chfSpan(r.net, L)} sub={r.flags.business ? (L === 'de' ? 'nach Förderung' : 'après subvention') : t.netSub} />
               </dl>
               <p class="sc-sum"><b>{t.payback}{L === 'fr' ? ' : ' : ': '}{pt.range}</b> · {pt.mid}</p>
               <a class="btn tl-cta__main sc-offer tl-noprint" href={offerUrl(L, params)}>

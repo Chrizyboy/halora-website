@@ -394,7 +394,7 @@ export function solarAssumptions(c: AssumptionContext): AssumptionItem[] {
     } as AssumptionItem] : []),
     {
       label: de ? 'Rückvergütung für eingespeisten Strom' : 'Rétribution de l’électricité injectée',
-      value: `${rp(c.feedIn)} (${c.feedInEdited ? own : (de ? 'Annahme' : 'hypothèse')}). ${de ? 'Massgebend ist der Tarif Ihres Netzbetreibers: 2026 nach EnV Art. 12 Abs. 1bis, ab 1.1.2027 nach EnV Art. 12a' : 'Le tarif de votre gestionnaire de réseau fait foi : en 2026 selon OEne art. 12 al. 1bis, dès le 1.1.2027 selon OEne art. 12a'}`,
+      value: `${rp(c.feedIn)} (${c.feedInEdited ? own : (de ? 'Annahme' : 'hypothèse')}). ${de ? 'Massgebend ist der Tarif Ihres Netzbetreibers: 2026 nach EnV Art. 12 Abs. 1bis, ab 1.1.2027 nach EnV Art. 12a' : 'Le tarif de votre gestionnaire de réseau fait foi : en 2026 selon OEne art. 12 al. 1bis, dès le 1.1.2027 selon OEne art. 12a'}${(c.kwp ?? 0) >= 150 ? (de ? '. Ab 150 kWp gibt es ab 2027 keine gesetzliche Mindestvergütung mehr: Der Tarif wird mit dem Netzbetreiber oder einem Abnehmer vereinbart und kann tiefer liegen.' : '. Dès 150 kWc, il n’y a plus de rétribution minimale légale dès 2027 : le tarif est convenu avec le gestionnaire de réseau ou un acheteur et peut être plus bas.') : ''}`,
       source: de ? 'Tarife je Netzbetreiber: pvtarif.ch (VESE)' : 'Tarifs par gestionnaire de réseau : pvtarif.ch (VESE)',
       url: 'https://www.pvtarif.ch', date: st,
     },
