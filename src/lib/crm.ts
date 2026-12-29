@@ -21,7 +21,8 @@ async function senden(daten: Record<string, any>) {
 export function crmDaten(id: string, d: Record<string, any>, dateien: string[] = []) {
   return {
     firma: 'Halora', quelle: 'website', nummer: id, eingang: new Date().toISOString(),
-    name: d.Name || '', email: d['E-Mail'] || '', telefon: d.Telefon || '',
+    // Firmenname der Kundin/des Kunden (nicht «firma», das ist der Absender Halora)
+    name: d.Name || '', firmenname: d.Firma || '', email: d['E-Mail'] || '', telefon: d.Telefon || '',
     adresse: d.Adresse || '', plz: d.PLZ || '', ort: d.Ort || '',
     leistungen: String(d.Leistung || '').split(',').map((s) => s.trim()).filter(Boolean),
     kundenart: d.Kunde || '', erreichbar: d.Erreichbar || '', nachricht: d.Nachricht || '', details: d.Details || '',
