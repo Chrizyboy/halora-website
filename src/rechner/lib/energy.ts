@@ -9,7 +9,7 @@
 //  2. ASSUMPTION_META: Herkunft (Quelle, Stichtag, Verifizierungsstatus) jeder Annahme.
 //  3. SCENARIOS + Bandbreiten-Helfer (konservativ / mittel / optimistisch) für alle Tools.
 //  4. Speicher-Modell (batteryAssessment) – Monatsmodell mit Tagesprofil, nutzbarer Kapazität, Verlusten, Alterung.
-//  5. Wärmepumpen-Modell (heatPumpAssessment) – realer Verbrauch vor Baujahr-Schätzung, Vorlauftemperatur → JAZ.
+//  5. (Wärmepumpe: siehe src/lib/kombi.ts, altes Modell entfernt 29.12.2026)
 // Grundsatz: keine Scheinpräzision – Tools zeigen Bandbreiten und verweisen auf Annahmen + Stichtag.
 
 import { PRONOVO, eiv, type Periode } from '../../lib/foerder';
@@ -45,14 +45,10 @@ export const ASSUMPTIONS = {
   co2: { grid: 0.1, oilPerLiter: 2.65, gasPerKwh: 0.228, petrolPerLiter: 2.37 }, // kg
   fuel: { oilChfPerLiter: 1.15, gasChfPerKwh: 0.14, petrolChfPerLiter: 1.85, oilKwhPerLiter: 10 },
   // Wärmepumpe
-  heatDemandByEra: { vor1980: 150, '1980-2000': 110, '2001-2010': 75, nach2010: 45 } as Record<string, number>, // kWh/m²·a
   hotWaterPerPerson: 800, // kWh/a
   fullLoadHours: 2000,
-  jaz: { luft: 3.3, erdsonde: 4.3 },
-  // CHF inkl. MWST und Montage, inkl. Demontage alte Heizung, Standard-Hydraulik, Inbetriebnahme; ohne Förderung.
-  // Luft/Wasser 6–15 kW; Sole/Wasser inkl. Erdsondenbohrung 150–250 m (Richtpreise Geschäftsleitung, 22.10.2026)
-  hpCost: { luft: [27500, 50000], erdsonde: [47500, 80000] } as Record<string, [number, number]>,
-  evKwhPer100km: 17,
+  jaz: { luft: 3.3 },
+  evKwhPer100km: AN.mobil.kwhPro100, // gleicher Wert wie Ladestation (src/lib/annahmen.ts)
 };
 
 const A = ASSUMPTIONS;
@@ -222,46 +218,6 @@ export function batteryAdvice(kwp: number, h: Household, yieldPerKwp?: number) {
   return { base, options, best, rule };
 }
 
-export interface HeatPumpInput {
-  area: number; // m² Energiebezugsfläche
-  era: keyof typeof ASSUMPTIONS.heatDemandByEra;
-  persons: number;
-  current: 'oel' | 'gas' | 'elektro';
-  oilLiters?: number; // falls bekannt
-  source: 'luft' | 'erdsonde';
-  pvKwp?: number;
-}
-
-/**
- * Einfaches WP-Modell (Legacy – genutzt von Ratgeber-Artikeln). Neue Tools: heatPumpAssessment().
- *   Raumwärme = Heizöl-l · 10 kWh/l · 0.85 − Personen · 800  (falls Heizöl bekannt), sonst m² · kWh/m²(Baujahr)
- *   Wärme     = max(2000, Raumwärme) + Personen · 800
- *   Leistung  = Wärme / 2000 Volllaststunden, auf 0.5 kW aufgerundet
- *   Strom     = Wärme / JAZ;  Kosten alt = Brennstoff / Wirkungsgrad · Preis
- */
-export function heatPump(input: HeatPumpInput) {
-  const spaceHeat = input.oilLiters ? input.oilLiters * A.fuel.oilKwhPerLiter * 0.85 - input.persons * A.hotWaterPerPerson : input.area * A.heatDemandByEra[input.era];
-  const heat = Math.max(2000, spaceHeat) + input.persons * A.hotWaterPerPerson;
-  const kw = Math.ceil((heat / A.fullLoadHours) * 2) / 2;
-  const jaz = A.jaz[input.source];
-  const elec = heat / jaz;
-  const oldCost = input.current === 'oel' ? (heat / 0.85 / A.fuel.oilKwhPerLiter) * A.fuel.oilChfPerLiter
-    : input.current === 'gas' ? (heat / 0.9) * A.fuel.gasChfPerKwh : heat * A.priceScenarios.mittel;
-  // Solaranteil am WP-Strom (Sommer/Übergang, Warmwasser): ~25 % mit PV
-  const solarShare = input.pvKwp ? Math.min(0.35, 0.12 + input.pvKwp * 0.012) : 0;
-  const newCost = elec * ((1 - solarShare) * A.priceScenarios.mittel + solarShare * A.feedIn);
-  const oldCo2 = input.current === 'oel' ? (heat / 0.85 / A.fuel.oilKwhPerLiter) * A.co2.oilPerLiter
-    : input.current === 'gas' ? (heat / 0.9) * A.co2.gasPerKwh : heat * A.co2.grid;
-  const [cMin, cMax] = A.hpCost[input.source];
-  const sizeFactor = Math.max(0.85, Math.min(1.6, kw / 10));
-  return {
-    heat, kw, jaz, elec, oldCost, newCost, savings: oldCost - newCost,
-    co2: (oldCo2 - elec * A.co2.grid) / 1000,
-    costRange: [cMin * sizeFactor, cMax * sizeFactor] as [number, number],
-    solarShare,
-  };
-}
-
 /** Energie-Unabhängigkeits-Score 0–100: Autarkie, fossilfreie Wärme, Mobilität, Flexibilität. */
 export function independenceScore(p: { autarky: number; fossilHeating: boolean; ev: boolean; evSolar?: boolean; battery: boolean; pv: boolean }) {
   const s = (p.pv ? 15 : 0) + p.autarky * 45 + (p.fossilHeating ? 0 : 20) + (p.battery ? 10 : 0) + (p.ev ? (p.evSolar ? 10 : 5) : 5);
@@ -373,24 +329,6 @@ export const MODEL_ASSUMPTIONS = {
     retrofitExtra: 3000, // CHF inkl. MWST: Mehrkosten Nachrüstung (neuer Batterie-Wechselrichter), 4 Nachrüst-Offerten 09–10/2026 ≈ 6 300 + 208/kWh exkl. statt 2 556 + 285/kWh
     sizes: [3, 5, 7.5, 10, 12.5, 15, 20, 25],
   },
-  heat: {
-    eff: { oel: [0.8, 0.85, 0.9], gas: [0.85, 0.9, 0.95], elektro: [0.95, 1, 1] } as Record<string, [number, number, number]>,
-    measuredSpread: 0.05, // Jahresschwankung gemessener Verbrauch ±5 %
-    areaSpread: 0.2, // Schätzung über Fläche ±20 %
-    renovation: { unsaniert: 1, teilsaniert: 0.8, saniert: 0.65 } as Record<string, number>,
-    altitude: { tief: 1, mittel: 1.1, hoch: 1.25 } as Record<string, number>,
-    altitudeJazPenalty: { tief: 0, mittel: 0.1, hoch: 0.2 } as Record<string, number>, // nur Luft/Wasser
-    hotWaterRange: [600, 800, 1000] as [number, number, number], // kWh pro Person und Jahr
-    plannedRenovationFactor: [0.7, 0.85] as [number, number],
-    plausibleKwhPerM2: [15, 350] as [number, number],
-    jazCurve: {
-      luft: [[35, 3.5], [45, 3.0], [55, 2.6], [65, 2.2]],
-      erdsonde: [[35, 4.6], [45, 4.0], [55, 3.4], [65, 2.9]],
-    } as Record<'luft' | 'erdsonde', [number, number][]>,
-    jazSpread: 0.3,
-    // Investitionsrahmen WP: Platzhalter, NICHT veröffentlicht, solange nicht von Halora bestätigt.
-    pricesVerified: true, // Richtpreise der Geschäftsleitung vom 22.10.2026
-  },
 };
 
 const M = MODEL_ASSUMPTIONS;
@@ -410,13 +348,10 @@ export const ASSUMPTION_META: Record<string, AssumptionMeta> = {
   priceScenarios: { value: A.priceScenarios, source: 'mittel: CH-Mittelwert 27.2 Rp./kWh (Eturnity-Offerten 2026); tief/hoch: Modellannahme', stichtag: '2026-10-22', verified: false, note: 'TODO(DS): tief/hoch mit ElCom-Tarifen 2027 abgleichen' },
   feedIn: { value: A.feedIn, source: 'Broschüre 2026: Rückvergütung zum Marktpreis', stichtag: '2026-10-21', verified: false, note: 'je nach Netzbetreiber' },
   fuel: { value: A.fuel, source: 'Modellannahme Brennstoffpreise', stichtag: '2026-10-21', verified: false, note: 'TODO(DS): aktuelle Heizöl-/Gaspreise prüfen' },
-  heatDemandByEra: { value: A.heatDemandByEra, source: 'Richtwerte Wärmebedarf nach Baujahr', stichtag: '2026-10-21', verified: false },
   hotWaterPerPerson: { value: A.hotWaterPerPerson, source: 'Richtwert Warmwasser', stichtag: '2026-10-21', verified: false },
   jaz: { value: A.jaz, source: 'Broschüre 2026 / Richtwerte', stichtag: '2026-10-21', verified: false },
-  hpCost: { value: A.hpCost, source: 'Richtpreise Halora (inkl. MWST, Montage, Demontage Altanlage)', stichtag: '2026-10-22', verified: true, note: 'ohne Förderung' },
   pvMonthly: { value: M.pvMonthly, source: 'Messwerte einer Referenzanlage', stichtag: '2026-10-21', verified: true },
   batteryModel: { value: M.battery, source: 'Datenblätter LFP / Offerte 200007.1 (Notstrom-Zusatz) / Modellannahmen', stichtag: '2026-10-12', verified: false },
-  heatModel: { value: M.heat, source: 'Modellannahmen (JAZ-Kurve, Sanierungs-/Höhenfaktoren)', stichtag: '2026-10-21', verified: false, note: 'TODO(DS): mit WP-Partner plausibilisieren' },
 };
 
 // ===========================================================================
@@ -626,145 +561,6 @@ export function batteryAssessment(raw: BatteryInput) {
 // Betriebskosten = Strom · ((1 − s) · Preis + s · Rückvergütung), Preis tief…hoch;
 // Solaranteil s = min(0.35, 0.12 + kWp · 0.012) (wie heatPump()).
 
-export type HpEmitters = 'fussboden' | 'radiatoren' | 'gemischt';
-export type HpRenovation = 'unsaniert' | 'teilsaniert' | 'saniert';
-export type Altitude = 'tief' | 'mittel' | 'hoch';
-export type YesNoUnknown = 'ja' | 'nein' | 'unbekannt';
-export type HpCurrent = 'oel' | 'gas' | 'elektro' | 'andere';
-export type HpSystemStatus = 'geeignet' | 'bedingt' | 'pruefen' | 'nicht-moeglich';
-export type HpCheck = 'heizlast' | 'elektro' | 'foerderung' | 'standort' | 'bohrung' | 'heizkoerper' | 'sanierung' | 'verbrauch' | 'warmwasser';
-
-export interface HeatPumpAssessmentInput {
-  area: number;
-  era: keyof typeof ASSUMPTIONS.heatDemandByEra;
-  renovation?: HpRenovation;
-  current: HpCurrent;
-  oilLiters?: number; gasKwh?: number; elecKwh?: number; // gemessener Heizenergieverbrauch pro Jahr
-  includesHotWater?: boolean; // gemessener Verbrauch enthält Warmwasser (Standard: ja)
-  emitters: HpEmitters;
-  persons: number;
-  altitude?: Altitude;
-  plannedRenovation?: boolean;
-  outdoorSpace?: 'gut' | 'eng' | 'unbekannt';
-  borehole?: YesNoUnknown;
-  pvKwp?: number;
-}
-
-/** Lineare Interpolation auf einer Stützpunktkurve [[x,y],…], Randwerte gehalten. */
-export function interpolate(curve: [number, number][], x: number) {
-  if (x <= curve[0][0]) return curve[0][1];
-  for (let i = 1; i < curve.length; i++) {
-    if (x <= curve[i][0]) {
-      const [x0, y0] = curve[i - 1], [x1, y1] = curve[i];
-      return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
-    }
-  }
-  return curve[curve.length - 1][1];
-}
-
-/** Vorlauftemperatur °C aus Wärmeabgabe, Baujahr und Sanierungsstand. */
-export function flowTemperature(emitters: HpEmitters, era: string, renovation: HpRenovation = 'unsaniert') {
-  if (emitters === 'fussboden') return 35;
-  if (emitters === 'gemischt') return 45;
-  if (renovation === 'saniert' || era === 'nach2010') return 45;
-  if (era === 'vor1980') return renovation === 'teilsaniert' ? 55 : 60;
-  return renovation === 'teilsaniert' ? 50 : 55;
-}
-
-/** Wärmebedarf pro Jahr als Bandbreite (kWh), inkl. Herkunft (gemessen vs. geschätzt). */
-export function heatDemand(i: HeatPumpAssessmentInput) {
-  const H = M.heat;
-  const area = sanitize(i.area, 30, 5000, 150);
-  const persons = Math.round(sanitize(i.persons, 1, 30, 3));
-  const hw = H.hotWaterRange.map((x) => x * persons) as [number, number, number];
-  const reno = H.renovation[i.renovation ?? 'unsaniert'] ?? 1;
-  const alt = H.altitude[i.altitude ?? 'tief'] ?? 1;
-  const est = area * (A.heatDemandByEra[i.era] ?? 110) * reno * alt;
-  const estimated = mkRange(est * (1 - H.areaSpread) + hw[0], est + hw[1], est * (1 + H.areaSpread) + hw[2]);
-
-  let fuelKwh = 0, effKey: string | null = null;
-  const pos = (v?: number) => (typeof v === 'number' && isFinite(v) && v > 0 ? v : 0);
-  if (i.current === 'oel' && pos(i.oilLiters)) { fuelKwh = pos(i.oilLiters) * A.fuel.oilKwhPerLiter; effKey = 'oel'; }
-  if (i.current === 'gas' && pos(i.gasKwh)) { fuelKwh = pos(i.gasKwh); effKey = 'gas'; }
-  if (i.current === 'elektro' && pos(i.elecKwh)) { fuelKwh = pos(i.elecKwh); effKey = 'elektro'; }
-  if (effKey) {
-    const [e0, e1, e2] = H.eff[effKey];
-    const s = H.measuredSpread;
-    const addHw = i.includesHotWater === false;
-    const r = mkRange(fuelKwh * e0 * (1 - s) + (addHw ? hw[0] : 0), fuelKwh * e1 + (addHw ? hw[1] : 0), fuelKwh * e2 * (1 + s) + (addHw ? hw[2] : 0));
-    const perM2 = r.mid / area;
-    const [lo, hi] = H.plausibleKwhPerM2;
-    if (perM2 >= lo && perM2 <= hi) return { range: r, basis: 'gemessen' as const, fuelKwh, plausible: true, area, persons };
-    return { range: estimated, basis: 'geschaetzt' as const, fuelKwh: 0, plausible: false, area, persons };
-  }
-  return { range: estimated, basis: 'geschaetzt' as const, fuelKwh: 0, plausible: true, area, persons };
-}
-
-/** Jahresarbeitszahl als Bandbreite für Quelle und Vorlauftemperatur. */
-export function jazRange(source: 'luft' | 'erdsonde', flow: number, altitude: Altitude = 'tief'): Range {
-  const H = M.heat;
-  const mid = interpolate(H.jazCurve[source], flow) - (source === 'luft' ? H.altitudeJazPenalty[altitude] ?? 0 : 0);
-  return { low: Math.max(1.5, mid - H.jazSpread), mid, high: mid + H.jazSpread };
-}
-
-/** Kosten der heutigen Heizung pro Jahr (CHF) aus gemessenem Verbrauch bzw. Wärmebedarf. */
-function currentHeatingCost(i: HeatPumpAssessmentInput, heat: number, fuelKwh: number) {
-  const F = A.fuel;
-  if (i.current === 'oel') return ((fuelKwh > 0 ? fuelKwh : heat / 0.85) / F.oilKwhPerLiter) * F.oilChfPerLiter;
-  if (i.current === 'gas') return (fuelKwh > 0 ? fuelKwh : heat / 0.9) * F.gasChfPerKwh;
-  if (i.current === 'elektro') return (fuelKwh > 0 ? fuelKwh : heat) * A.priceScenarios.mittel;
-  return NaN; // 'andere' (Holz, Fernwärme …): keine verlässliche Vergleichsbasis
-}
-
-export function heatPumpAssessment(i: HeatPumpAssessmentInput) {
-  const H = M.heat;
-  const altitude = i.altitude ?? 'tief';
-  const hd = heatDemand(i);
-  const heat = hd.range;
-  const flow = flowTemperature(i.emitters, i.era, i.renovation);
-  const kwOf = (h: number) => Math.max(2, h / A.fullLoadHours);
-  const kw: Range = { low: kwOf(heat.low), mid: kwOf(heat.mid), high: kwOf(heat.high) };
-  const solarShare = i.pvKwp && i.pvKwp > 0 ? Math.min(0.35, 0.12 + i.pvKwp * 0.012) : 0;
-  const old = currentHeatingCost(i, heat.mid, hd.fuelKwh);
-  const perSource = (src: 'luft' | 'erdsonde') => {
-    const jaz = jazRange(src, flow, altitude);
-    const elec: Range = { low: heat.low / jaz.high, mid: heat.mid / jaz.mid, high: heat.high / jaz.low };
-    const eff = (p: number) => (1 - solarShare) * p + solarShare * A.feedIn;
-    const cost: Range = { low: elec.low * eff(A.priceScenarios.tief), mid: elec.mid * eff(A.priceScenarios.mittel), high: elec.high * eff(A.priceScenarios.hoch) };
-    const savings: Range | null = isFinite(old) ? { low: old - cost.high, mid: old - cost.mid, high: old - cost.low } : null;
-    return { jaz, elec, cost, savings };
-  };
-
-  const borehole = i.borehole ?? 'unbekannt';
-  const space = i.outdoorSpace ?? 'unbekannt';
-  const status: Record<'luft' | 'erdsonde' | 'wasser', HpSystemStatus> = {
-    luft: flow > 55 || space === 'eng' ? 'bedingt' : 'geeignet',
-    erdsonde: borehole === 'nein' ? 'nicht-moeglich' : borehole === 'unbekannt' ? 'pruefen' : flow > 55 ? 'bedingt' : 'geeignet',
-    wasser: 'pruefen', // Grundwasser: nur wo die Nutzung bewilligt werden kann – immer Abklärung
-  };
-  const anySuitable = status.luft === 'geeignet' || status.erdsonde === 'geeignet';
-  const overall: 'infrage' | 'abklaerung' | 'massnahmen' =
-    flow >= 60 && !i.plannedRenovation ? 'massnahmen' : anySuitable && flow <= 50 ? 'infrage' : 'abklaerung';
-
-  const checks: HpCheck[] = ['heizlast', 'standort', 'elektro', 'foerderung'];
-  if (status.erdsonde !== 'nicht-moeglich') checks.push('bohrung');
-  if (i.emitters !== 'fussboden') checks.push('heizkoerper');
-  if (i.plannedRenovation) checks.push('sanierung');
-  if (hd.basis === 'geschaetzt') checks.push('verbrauch');
-  checks.push('warmwasser');
-
-  const [f0, f1] = H.plannedRenovationFactor;
-  const afterRenovation: Range | null = i.plannedRenovation ? { low: heat.low * f0, mid: heat.mid * (f0 + f1) / 2, high: heat.high * f1 } : null;
-  // TODO(DS): Investitionsrahmen erst nach Preisfreigabe (MODEL_ASSUMPTIONS.heat.pricesVerified) anzeigen
-  const invest = H.pricesVerified ? A.hpCost : null;
-
-  return {
-    heat, basis: hd.basis, plausible: hd.plausible, flow, kw, solarShare,
-    luft: perSource('luft'), erdsonde: perSource('erdsonde'),
-    oldCost: isFinite(old) ? old : null, status, overall, checks, afterRenovation, invest,
-  };
-}
-
 // ===========================================================================
 // 6. Quellenangaben für die Oberfläche (DE/FR): «Wert – Quelle · Stichtag»
 // ---------------------------------------------------------------------------
@@ -777,8 +573,6 @@ const SRC_TEXT: Record<string, { de: [string, string]; fr: [string, string] }> =
   batteryPerKwh: { de: [`Speicherpreis ${A.batteryPerKwh} CHF/kWh + ${num(A.batteryFixed, 'de')} CHF inkl. MWST`, 'Speicher-Offerten 2026'], fr: [`Prix batterie ${A.batteryPerKwh} CHF/kWh + ${num(A.batteryFixed, 'fr')} CHF TTC`, '61 offres de batterie Halora 2026'] },
   batteryModel: { de: ['Speichermodell (nutzbare Kapazität, Verluste, Zyklen)', 'Datenblätter LFP und Modellannahmen'], fr: ['Modèle de batterie (capacité utile, pertes, cycles)', 'fiches techniques LFP et hypothèses de modèle'] },
   fuel: { de: ['Heizöl 1.15 CHF/l, Erdgas 0.14 CHF/kWh', 'Modellannahme Brennstoffpreise'], fr: ['Mazout 1,15 CHF/l, gaz 0,14 CHF/kWh', 'hypothèse de modèle pour les prix des combustibles'] },
-  heatDemandByEra: { de: ['Wärmebedarf nach Baujahr', 'Richtwerte, ersetzen keine Heizlastberechnung'], fr: ['Besoin de chaleur selon l’année de construction', 'valeurs indicatives, ne remplacent pas un calcul de puissance'] },
-  heatModel: { de: ['JAZ-Kurve, Sanierungs- und Höhenfaktoren', 'Modellannahmen, mit WP-Partner zu plausibilisieren'], fr: ['Courbe COP, facteurs de rénovation et d’altitude', 'hypothèses de modèle, à valider avec le partenaire PAC'] },
   taxRate: { de: ['Grenzsteuersatz', 'Annahme in unseren Offerten 2026 (25 %), individuell verschieden'], fr: ['Taux marginal d’imposition', 'hypothèse de nos offres 2026 (25 %), variable selon la situation'] },
 };
 

@@ -114,7 +114,7 @@ export default function HeroSolar() {
       const yieldMid = clampY(sum.yieldPerKwp);
       const data = buildSolarReport({
         lang: L, tool: 'solarrechner', range: r, offerUrl: offerUrl(L, params), address: hit?.label, canton: hit?.canton,
-        assumptions: solarAssumptions({ lang: L, price: SOLAR.price, feedIn: SOLAR.feedIn, priceEdited: false, feedInEdited: false, yieldPerKwp: yieldMid, yieldSource: 'roof', roof: true, kwp: sum.kwp, battery, existingBuilding: true, hp: false, ev: false }),
+        assumptions: solarAssumptions({ lang: L, price: r.mid.price, business: r.flags.business, feedIn: SOLAR.feedIn, priceEdited: false, feedInEdited: false, yieldPerKwp: yieldMid, yieldSource: 'roof', roof: true, kwp: sum.kwp, battery, existingBuilding: true, hp: false, ev: false }),
         notices: solarNotices(L, true),
         roof: roofImageFromAnalysis(analysis.faces, selected, sum.moduleRects, sum.imageShift),
         roofText: `≈ ${num(sum.modulesLow, L)}–${num(sum.modules, L)} Module · ${num(sum.kwpLow, L, 1)}–${num(sum.kwp, L, 1)} kWp · Luftbild mit gewählten Flächen und möglicher Belegung`,
