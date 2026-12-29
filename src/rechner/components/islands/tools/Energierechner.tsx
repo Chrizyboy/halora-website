@@ -3,6 +3,7 @@
 // erhöhen den Stromverbrauch, den die Solaranlage teilweise deckt (Eigenverbrauch steigt).
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { funnel } from '../../../lib/track';
+import { GEWERKE, VARIANTEN, planerHinweis, rechneVariante } from '../../../lib/planer';
 import { ASSUMPTIONS, recommendKwp, type Household } from '../../../lib/energy';
 import { analyseRoof, defaultSelection, orientationLabel, type RoofResult } from '../../../lib/roof';
 import { summarizeRoof, KWP_PER_MODULE } from '../../../lib/roofLayout';
@@ -129,6 +130,17 @@ export default function Energierechner({ start = [] as Teil[] }) {
   }, [teile, sum, grund, wp, lade, battery, groesse, mfh]);
   const bedarfKwp = sum && sum.kwp > 0 ? recommendKwp(null, grund + (wp ? wp.stromL : 0) + (lade && !mfh ? lade.kwh : 0), Math.max(YC[0], Math.min(YC[1], sum.yieldPerKwp || ASSUMPTIONS.yieldDefault))).kwp : 0;
 
+  // ---------- Energieplaner: drei Varianten für dieses Haus (Punkt 17) ----------
+  const planer = useMemo(() => {
+    if (!sum || sum.kwp <= 0) return null;
+    const yc = (y: number) => Math.max(YC[0], Math.min(YC[1], y || ASSUMPTIONS.yieldDefault));
+    const wpP = flaecheIn > 20 ? wpRechne({ heizung: a1('heizung', 'Öl'), verteilung: a1('verteilung', 'Radiatoren'), personen, renoviert: ant.renoviert || [], flaeche: flaecheIn, baujahr }) : null;
+    const ladeP = mfh ? null : (lade ?? ladeRechne({ anzahl: '1', km: '', distanz: '', mfh: false }));
+    const voll = recommendKwp(null, grund + (wpP ? wpP.stromL : 0) + (ladeP ? ladeP.kwh : 0), yc(sum.yieldPerKwp)).kwp;
+    const kwp = Math.min(voll, sum.kwp), kwpLow = Math.min(voll, sum.kwpLow);
+    return VARIANTEN.map((v) => rechneVariante(v, { kwp, kwpLow, yieldPerKwp: yc(sum.yieldPerKwp), yieldLow: yc(sum.kwpLow ? sum.kwhLow / sum.kwpLow : sum.yieldPerKwp), grund, wp: wpP, lade: ladeP })).filter(Boolean) as NonNullable<ReturnType<typeof rechneVariante>>[];
+  }, [sum, flaecheIn, ant, baujahr, lade, mfh, grund, personen]);
+
   // ---------- Gesamtzahlen (Ergebnis, Bericht, Meldung) ----------
   const invLow = (sol ? sol.net.low : 0) + (wp ? wp.luft[0] : 0) + (lade ? lade.preis[0] : 0);
   const invHigh = (sol ? sol.net.high : 0) + (wp ? wp.luft[1] : 0) + (lade ? lade.preis[1] : 0);
@@ -163,6 +175,15 @@ export default function Energierechner({ start = [] as Teil[] }) {
 
   const bericht = (): ReportData => {
     const adr = formatAddress(hit?.label);
+    const planBlocks: ReportBlock[] = planer && planer.length === 3 ? [
+      { type: 'heading', text: 'Energieplaner: drei Varianten', sub: 'gleiches Dach, gleicher Haushalt, mittleres Szenario' },
+      { type: 'table', head: ['', ...planer.map((v) => v.titel)], rows: [
+        { cells: ['Umfang', ...planer.map((v) => v.gewerke.map((g) => GEWERKE[g].name).join(', '))] },
+        { cells: ['Investition nach Förderung', ...planer.map((v) => chf(Math.round(v.netto / 100) * 100))], highlight: true },
+        { cells: ['Ersparnis pro Jahr', ...planer.map((v) => chf(Math.round(v.spar / 10) * 10))] },
+        { cells: ['Strom vom eigenen Dach', ...planer.map((v) => `${Math.round(v.autarky * 100)} %`)] },
+      ], note: `${planerHinweis().map((g) => g.name).join(' und ')} rechnen wir bei der Beratung vor Ort mit.` },
+    ] : [];
     const blocks: ReportBlock[] = [
       { type: 'cover', eyebrow: 'Erste Einschätzung · ' + [...teile].map((t) => TEIL_NAME[t]).join(', '), title: (() => { const was = teile.size === 1 ? { solar: 'Ihre Solaranlage', wp: 'Ihre Wärmepumpe', lade: 'Ihre Ladestation' }[[...teile][0] as Teil] : 'Ihre Energie'; return adr ? `${was} für ${adr}` : `${was}: Einschätzung nach Ihren Angaben`; })(), meta: ['Energierechner Halora', 'Richtwerte inklusive Montage'] },
       sol ? { type: 'highlight', label: amortLabel, value: amortTxt.replace('Jahren', 'Jahre'), sub: 'Solar-Investition geteilt durch Solar-Ersparnis', aside: [
@@ -224,7 +245,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
       ...(solarTeil?.assumptions ?? []),
     ];
     return {
-      lang: 'de', tool: 'energierechner', title: teile.size === 1 ? `${TEIL_NAME[[...teile][0]]}: Einschätzung` : 'Energie-Einschätzung', address: adr, canton: hit?.canton, blocks, assumptions: ann,
+      lang: 'de', tool: 'energierechner', title: teile.size === 1 ? `${TEIL_NAME[[...teile][0]]}: Einschätzung` : 'Energie-Einschätzung', address: adr, canton: hit?.canton, blocks: [...blocks, ...planBlocks], assumptions: ann,
       notices: ['Alles Richtwerte inklusive Montage. Verbindlich ist die Offerte nach der kostenlosen Besichtigung.', ...(solarTeil?.notices ?? [])],
       cta: { label: teile.size > 1 ? 'Offerte für alles anfragen' : 'Offerte anfragen', url: `/offerte/?${off}`, text: 'Ihre Angaben sind im Formular bereits ausgefüllt. Wir antworten innert eines Arbeitstags.' },
       kwpBand: solarTeil?.kwpBand,
@@ -305,6 +326,27 @@ export default function Energierechner({ start = [] as Teil[] }) {
         <div class="wpr-cta"><a class="btn btn-gold" href={`/offerte/?${off}`}>{teile.size > 1 ? 'Offerte für alles anfragen' : 'Offerte anfragen'}</a><ReportButton lang="de" build={bericht} label="PDF erstellen" className="btn btn-line er-pdf" /><button type="button" class="wpr-neu" onClick={() => { setFertig(false); setStep(0); }}>Angaben ändern</button></div>
         <div class="er-mail"><MailForm lang="de" id="er-mail" build={bericht} /></div>
       </div>
+
+      {planer && planer.length === 3 && (
+        <section class="wpr-card er-teil er-plan">
+          <h2>Energieplaner: drei Varianten für Ihr Haus</h2>
+          <p class="ow-h">Gleiches Dach, gleicher Haushalt. Die Solaranlage ist jeweils auf den ganzen Verbrauch ausgelegt.</p>
+          <div class="er-plan__grid">
+            {planer.map((v) => (
+              <div class={'er-plan__v' + (v.key === 'empfohlen' ? ' is-on' : '')}>
+                <p class="er-plan__t">{v.titel}</p>
+                <p class="er-plan__g">{v.gewerke.map((g) => GEWERKE[g].name).join(' · ')}</p>
+                <dl>
+                  <div><dt>Investition nach Förderung</dt><dd>{chf(Math.round(v.netto / 100) * 100)}</dd></div>
+                  <div><dt>Ersparnis pro Jahr</dt><dd>{chf(Math.round(v.spar / 10) * 10)}</dd></div>
+                  <div><dt>Strom vom eigenen Dach</dt><dd>{Math.round(v.autarky * 100)} %</dd></div>
+                </dl>
+              </div>
+            ))}
+          </div>
+          <p class="er-alt">{planerHinweis().map((g) => g.name).join(' und ')}: rechnen wir bei der Beratung vor Ort mit. <a href="/offerte/">Beratung anfragen</a></p>
+        </section>
+      )}
 
       {teile.has('solar') && (
         <section class="wpr-card er-teil">
