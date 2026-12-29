@@ -1,7 +1,7 @@
 // Berichtsdaten für Solar-Ergebnisse (Energie-Check und Solarrechner).
 import { kwpBand } from '../../lib/track';
 import {
-  chfSpan, numSpan, paybackText, pctSpan, scenarioTable, type AssumptionItem, type SolarRange,
+  chfSpan, numSpan, paybackText, pctSpan, scenarioTable, subsidyText, type AssumptionItem, type SolarRange,
 } from '../../lib/solarScenarios';
 import type { ReportBlock, ReportData, ReportKpi, RoofImageInput } from './types';
 
@@ -67,8 +67,8 @@ export function buildSolarReport(p: SolarReportInput): ReportData {
     { label: de ? 'Eigenverbrauch' : 'Autoconsommation', value: pctSpan(r.selfShare, L), sub: de ? 'Anteil Solarstrom, den Sie selbst nutzen' : 'part de l’électricité solaire utilisée sur place' },
     { label: de ? 'Autarkiegrad' : 'Taux d’autarcie', value: pctSpan(r.autarky, L), sub: p.consumption ? (de ? `bei ${numSpan({ low: p.consumption, high: p.consumption }, L, 100)} kWh Bedarf/Jahr` : `pour ${numSpan({ low: p.consumption, high: p.consumption }, L, 100)} kWh de besoin/an`) : undefined },
     { label: de ? 'Investition inkl. MWST' : 'Investissement TVA comprise', value: chfSpan(r.invest, L), sub: p.battery ? (de ? `inkl. Speicher ${p.battery} kWh` : `batterie ${p.battery} kWh comprise`) : (de ? 'inkl. Montage' : 'pose comprise') },
-    { label: de ? 'Voraussichtliche Einmalvergütung (Pronovo)' : 'Rétribution unique prévisible (Pronovo)', value: '− ' + chfSpan(r.subsidy, L), sub: de ? 'definitive Prüfung nach Projektangaben' : 'examen définitif selon les données du projet' },
-    { label: de ? 'Steuerersparnis (geschätzt)' : 'Économie d’impôts (estimation)', value: r.tax.high > 0 ? '− ' + chfSpan(r.tax, L) : '–', sub: r.tax.high > 0 ? (de ? 'bestehendes Gebäude' : 'bâtiment existant') : (de ? 'Neubau: nicht berücksichtigt' : 'construction neuve : non prise en compte') },
+    { label: de ? 'Voraussichtliche Einmalvergütung (Pronovo)' : 'Rétribution unique prévisible (Pronovo)', ...subsidyText(r, L) },
+    { label: de ? 'Steuerersparnis (geschätzt)' : 'Économie d’impôts (estimation)', value: r.tax.high > 0 ? '− ' + chfSpan(r.tax, L) : '–', sub: r.tax.high > 0 ? (de ? 'bestehendes Gebäude' : 'bâtiment existant') : r.flags.business ? (de ? 'Betrieb: kein privater Steuerabzug' : 'entreprise : pas de déduction privée') : (de ? 'Neubau: nicht berücksichtigt' : 'construction neuve : non prise en compte') },
     { label: de ? 'Ertrag im 1. Jahr' : 'Gain la 1re année', value: chfSpan(r.year1, L, 10), sub: de ? 'Ersparnis + Rückvergütung − Unterhalt' : 'économie + rétribution − entretien' },
     { label: de ? 'Gewinn nach 25 Jahren' : 'Gain après 25 ans', value: chfSpan(r.gain, L), sub: de ? 'inkl. Wechselrichterersatz' : 'remplacement de l’onduleur compris' },
     { label: de ? 'CO₂ vermieden' : 'CO₂ évité', value: `${numSpan(r.co2, L, 0, 1)} t`, sub: de ? 'pro Jahr' : 'par an' },

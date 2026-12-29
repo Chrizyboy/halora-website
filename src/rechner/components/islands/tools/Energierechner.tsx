@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { ASSUMPTIONS, recommendKwp, type Household } from '../../../lib/energy';
 import { analyseRoof, defaultSelection, orientationLabel, type RoofResult } from '../../../lib/roof';
 import { summarizeRoof, KWP_PER_MODULE } from '../../../lib/roofLayout';
-import { chfSpan, paybackText, solarRange, SOLAR } from '../../../lib/solarScenarios';
+import { chfSpan, paybackText, solarRange, subsidyText, SOLAR } from '../../../lib/solarScenarios';
 import { useRoofScan } from '../../../lib/roofImage';
 import RoofMap from './RoofMap';
 import RoofFaces from './RoofFaces';
@@ -301,7 +301,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
                   <div><dt>Anlage</dt><dd>{groesse === 'need' ? `${sol.kwp.low === sol.kwp.high ? num(sol.kwp.high, 'de', 1) : `${num(sol.kwp.low, 'de', 1)}–${num(sol.kwp.high, 'de', 1)}`} kWp, auf Ihren Verbrauch ausgelegt` : `${num(sum.kwpLow, 'de', 1)}–${num(sum.kwp, 'de', 1)} kWp · ${num(sum.modulesLow, 'de')}–${num(sum.modules, 'de')} Module`}</dd></div>
                   <div><dt>Strom pro Jahr</dt><dd>{zahl(Math.round(sol.mid.prod / 100) * 100)} kWh</dd></div>
                   <div><dt>Kosten</dt><dd>{chfSpan(sol.invest, 'de')}</dd></div>
-                  <div><dt>Förderung Bund</dt><dd>− {chfSpan(sol.subsidy, 'de')}</dd></div>
+                  <div><dt>Förderung Bund</dt><dd>{subsidyText(sol, 'de').value}<small class="er-kv__sub">{subsidyText(sol, 'de').sub}</small></dd></div>
                   {sol.tax.high > 0 && <div><dt>Steuerersparnis (geschätzt)</dt><dd>− {chfSpan(sol.tax, 'de')}</dd></div>}
                   <div><dt>Netto</dt><dd><b>{chfSpan(sol.net, 'de')}</b></dd></div>
                   {battery > 0 && <div><dt>Batteriespeicher</dt><dd>10 kWh, eingerechnet</dd></div>}

@@ -418,3 +418,15 @@
 .rm__legend i.rm__terr { background: #6e6e73; box-shadow: inset 0 0 0 1.5px #fff, 0 0 0 1px #6e6e73; }
 .rm__note { margin: 0; font-size: .8125rem; line-height: 1.45; color: var(--grey); overflow-wrap: anywhere; }
 .rm__note .tl-spin { margin-right: 8px; vertical-align: -3px; }
+/* Gewerbe: zwei Einstiege Kauf / Contracting */
+.sc-biz { display: grid; gap: 10px; padding: 20px; border: 1px solid var(--line); border-radius: 18px; margin: 24px 0; }
+.sc-biz p { margin: 0; color: var(--grey); font-size: .9375rem; }
+.sc-biz .tl-label { color: inherit; }
+.sc-biz__row { display: grid; gap: 10px; }
+@media (min-width: 640px) { .sc-biz__row { grid-template-columns: 1fr 1fr; } }
+.sc-biz__row .btn { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; text-align: left; min-height: 64px; padding: 12px 20px; border-radius: 16px; white-space: normal; }
+.sc-biz__row .btn b { white-space: nowrap; }
+.sc-biz__row .btn small { font-weight: 400; font-size: .8125rem; opacity: .8; }
+.sc-biz__row .btn { height: auto; line-height: 1.3; }
+.sc-biz__row .btn > * { align-self: stretch; text-align: left; }
+.sc-biz__row .btn { height: auto !important; padding: 14px 22px !important; }

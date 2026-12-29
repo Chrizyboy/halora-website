@@ -15,6 +15,7 @@ export interface LeadParams {
   heizung?: string;
   speicher?: number; // kWh
   quelle?: string; // welches Tool
+  anliegen?: 'kauf' | 'contracting'; // Gewerbe: Einstieg «Kauf prüfen» / «Contracting prüfen» → Grossprojekt im CRM
 }
 
 export function offerUrl(lang: Lang, p: LeadParams = {}) {
@@ -36,5 +37,6 @@ export function readLeadParams(search: string): LeadParams {
     egid: q.get('egid') ?? undefined,
     flaeche: n('flaeche'), kwp: n('kwp'), ertrag: n('ertrag'), verbrauch: n('verbrauch'),
     heizung: q.get('heizung') ?? undefined, speicher: n('speicher'), quelle: q.get('quelle') ?? undefined,
+    anliegen: (['kauf', 'contracting'] as const).find((a) => a === q.get('anliegen')),
   };
 }

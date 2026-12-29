@@ -160,7 +160,24 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
   const q = new URLSearchParams(location.search);
   const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
   const setVal = (name: string, v: string) => f.querySelectorAll<HTMLInputElement>(`[name="${name}"]`).forEach((el) => { if (el.type === 'checkbox' || el.type === 'radio') { if (el.value === v) el.checked = true; } else if (!el.value) el.value = v; });
-  Object.entries(saved).forEach(([k, v]) => (Array.isArray(v) ? v : [v]).forEach((x) => setVal(k, String(x))));
+  // Kommt man mit einer neuen Berechnung (Rechner-Werte in der Adresse), überschreibt ein alter Entwurf sie nicht:
+  // die neue Berechnung gilt, der alte Entwurf lässt sich auf Wunsch fortsetzen.
+  const neuRechnung = ['quelle', 'kwp', 'adresse', 'interest', 'verbrauch', 'ertrag'].some((k) => q.has(k));
+  const hatEntwurf = Object.keys(saved).length > 0;
+  if (neuRechnung && hatEntwurf) {
+    const box = document.createElement('div'); box.className = 'ow-entwurf';
+    box.innerHTML = '<p><b>Sie haben früher schon eine Anfrage begonnen.</b> Wir verwenden jetzt Ihre neue Berechnung.</p><div><button type="button" class="btn btn-gold" data-neu>Neue Anfrage mit dieser Berechnung</button><button type="button" class="btn btn-line" data-alt>Frühere Anfrage fortsetzen</button></div>';
+    f.prepend(box);
+    box.querySelector('[data-neu]')!.addEventListener('click', () => { localStorage.removeItem(KEY); box.remove(); });
+    box.querySelector('[data-alt]')!.addEventListener('click', () => { localStorage.removeItem('ds-calc-report'); location.href = location.pathname; });
+  } else Object.entries(saved).forEach(([k, v]) => (Array.isArray(v) ? v : [v]).forEach((x) => setVal(k, String(x))));
+  // Gewerbe aus dem Solarrechner: «Kauf prüfen» / «Contracting prüfen» geht als Anliegen ans CRM (Grossprojekt)
+  const anliegen = q.get('anliegen');
+  if (anliegen === 'kauf' || anliegen === 'contracting') {
+    const h = document.createElement('input'); h.type = 'hidden'; h.name = 'anliegen'; h.value = anliegen; f.append(h);
+    (f.querySelector('[name=quelle]') as HTMLInputElement).value = q.get('quelle') || 'solarrechner-gewerbe';
+    setVal('kunde', 'gewerbe');
+  }
   q.forEach((v, k) => k !== 'adresse' && setVal(k, v));
   // Übergabe aus dem Solarrechner: interest=pv,speicher,wp … → Leistungen ankreuzen
   const IM: Record<string, string> = { pv: 'photovoltaik', speicher: 'photovoltaik', ladestation: 'photovoltaik', wp: 'waermepumpe', klima: 'klimaanlage', dach: 'dachsanierung', service: 'service' };
@@ -249,6 +266,7 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
     const det: string[] = [];
     ps().filter((fs) => fs.classList.contains('ow-q')).forEach((fs) => { const v = [...fs.querySelectorAll<HTMLInputElement>('input:checked')].map((i) => i.value); if (v.length) det.push(`${fs.dataset.for ? (fs.querySelector('.ow-dt')?.textContent ?? '') + ', ' : ''}${fs.querySelector('legend')!.textContent!.trim()}: ${v.join(', ')}`); });
     const dv = (f.querySelector('[data-dach]') as HTMLElement).dataset.v; if (dv) det.unshift(dv);
+    if (anliegen === 'kauf' || anliegen === 'contracting') det.unshift('Gewerbe, Grossprojekt: ' + (anliegen === 'kauf' ? 'Kauf prüfen' : 'Contracting prüfen'));
     const fd = new FormData(f); fd.delete('fotos_in'); fd.set('details', det.join('\n'));
     files.forEach((fl) => fd.append('fotos', fl));
     fd.set('herkunft', JSON.stringify((window as any).haloraHerkunft?.() || {}));

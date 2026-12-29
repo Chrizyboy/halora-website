@@ -26,6 +26,8 @@ export function crmDaten(id: string, d: Record<string, any>, dateien: string[] =
     leistungen: String(d.Leistung || '').split(',').map((s) => s.trim()).filter(Boolean),
     kundenart: d.Kunde || '', erreichbar: d.Erreichbar || '', nachricht: d.Nachricht || '', details: d.Details || '',
     seite: d.Quelle || '', dateien,
+    // Gewerbe aus dem Solarrechner: «Kauf prüfen» / «Contracting prüfen» → im CRM als Grossprojekt führen
+    grossprojekt: !!d.Anliegen, anliegen: d.Anliegen || '',
     // Herkunft der Anfrage: gclid, gbraid, wbraid, fbclid, utm_source, utm_medium, utm_campaign, utm_term, utm_content,
     // einstieg (erste Seite der Sitzung), referrer. Nur Felder mit Wert; ohne Herkunft ein leeres Objekt.
     herkunft: (d._herkunft || {}) as Herkunft,
