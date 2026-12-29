@@ -13,6 +13,12 @@ import { PRONOVO } from '../../lib/foerder';
 
 type Lang = 'de' | 'fr';
 
+/** Strompreis Betrieb exkl. MWST nach Jahresverbrauch: ElCom-Median 2027 C2 bis 100'000 kWh, darüber C3 (src/lib/annahmen.ts). */
+export const betriebPreis = (verbrauchKwh: number) => {
+  const b = ANNAHMEN.tarife.betrieb;
+  return verbrauchKwh > b.grenzeKwh ? b.c3 : b.c2;
+};
+
 export const SOLAR = {
   stand: { de: ANNAHMEN.stand.de, fr: ANNAHMEN.stand.fr },
   version: ANNAHMEN.version,
@@ -74,10 +80,10 @@ export interface ScenarioResult {
 const clamp = (x: number, [lo, hi]: [number, number]) => (Number.isFinite(x) ? Math.max(lo, Math.min(hi, x)) : lo);
 const pos = (x: number) => (Number.isFinite(x) && x > 0 ? x : 0);
 
-/** Ersatzkosten Wechselrichter inkl. MWST (ein Gerät je angefangene 20 kW). */
-export function inverterReplacementCost(kwp: number) {
+/** Ersatzkosten Wechselrichter inkl. MWST, bei Betrieben exkl. MWST (ein Gerät je angefangene 20 kW). */
+export function inverterReplacementCost(kwp: number, business = false) {
   if (kwp <= 0) return 0;
-  return Math.ceil(kwp / SOLAR.inverter.unitKw) * SOLAR.inverter.costExVat * (1 + A.vat);
+  return Math.ceil(kwp / SOLAR.inverter.unitKw) * SOLAR.inverter.costExVat * (business ? 1 : 1 + A.vat);
 }
 
 /** Wirtschaftlichkeit eines Szenarios (gleiche Logik wie energy.solarEconomics, plus freie Tarife und Wechselrichterersatz). */
@@ -87,8 +93,9 @@ export function runScenario(key: ScenarioKey, p: { kwp: number; yieldPerKwp: num
   const prod = kwp * yieldPerKwp;
   const sc = selfConsumption(prod, load.total, battery, { ev: p.household.ev || p.household.evInBase, hp: load.hp > 0 || p.household.hpInBase, business: p.business, typ: p.typ });
   const selfUsed = Math.max(0, Math.min(prod, sc.total));
-  const pvCost = kwp > 0 ? kwp * pvPricePerKwp(kwp) * (1 + A.vat) : 0;
-  const batteryCost = battery > 0 ? battery * A.batteryPerKwh + A.batteryFixed : 0;
+  // Betriebe rechnen exkl. MWST (Vorsteuerabzug), passend zum Strompreis exkl. MWST; Haushalte inkl. MWST
+  const pvCost = kwp > 0 ? kwp * pvPricePerKwp(kwp) * (p.business ? 1 : 1 + A.vat) : 0;
+  const batteryCost = battery > 0 ? (battery * A.batteryPerKwh + A.batteryFixed) / (p.business ? 1 + A.vat : 1) : 0;
   const invest = pvCost + batteryCost;
   const subsidyBis = pronovoSubsidy(kwp, 'bis'), subsidyAb = pronovoSubsidy(kwp, 'ab');
   const subsidy = p.periode === 'ab' ? subsidyAb : subsidyBis;
@@ -96,7 +103,7 @@ export function runScenario(key: ScenarioKey, p: { kwp: number; yieldPerKwp: num
   const tax = p.existingBuilding && !p.business ? Math.max(0, invest - subsidy) * A.taxRate : 0;
   const net = invest - subsidy - tax;
   const maintenance = invest * A.maintenanceShare;
-  const inverterCost = inverterReplacementCost(kwp);
+  const inverterCost = inverterReplacementCost(kwp, p.business);
 
   let cum = -net, payback: number | null = null, total = 0;
   const series: number[] = [];
@@ -149,9 +156,11 @@ export function solarRange(inp: RangeInput): SolarRange | null {
   const kwpLow = Math.min(kwp, pos(inp.kwpLow) || kwp);
   const yMid = pos(inp.yieldPerKwp) || A.yieldDefault;
   const yLow = Math.min(yMid, pos(inp.yieldLow ?? yMid) || yMid);
-  const price = clamp(inp.price ?? SOLAR.price, SOLAR.limits.price);
   const feedIn = clamp(inp.feedIn ?? SOLAR.feedIn, SOLAR.limits.feedIn);
   const business = !!inp.business || kwp >= SOLAR.businessKwp;
+  // Standardpreis: Haushalt inkl. MWST, Betrieb exkl. MWST nach Verbrauch (C2/C3). Eine eigene Angabe gilt unverändert.
+  const ownPrice = inp.price !== undefined && Math.abs(inp.price - SOLAR.price) > 1e-9;
+  const price = clamp(ownPrice ? inp.price! : business ? betriebPreis(inp.household.consumption) : SOLAR.price, SOLAR.limits.price);
   const periode = inp.periode ?? 'offen';
   const common = { household: inp.household, battery: pos(inp.battery ?? 0), existingBuilding: inp.existingBuilding ?? true, business, typ: inp.typ, periode, kwp };
   // konservativer Ertrag: wie die konservative Belegung (weniger gute Flächen) oder −7 %, aber mit derselben Anlagengrösse
@@ -297,7 +306,7 @@ export function costBreakdown(r: SolarRange, lang: Lang) {
   const c = (x: number) => `CHF ${rounded(x, 100, lang)}`;
   const m = r.mid;
   const rows: { label: string; value: string; sub: string; total?: boolean }[] = [
-    { label: de ? 'Rechnungsbetrag inkl. MWST' : 'Montant de la facture TVA comprise', value: c(m.invest), sub: de ? 'zahlen Sie bei der Fertigstellung' : 'payable à la fin des travaux' },
+    { label: r.flags.business ? (de ? 'Rechnungsbetrag exkl. MWST' : 'Montant de la facture hors TVA') : (de ? 'Rechnungsbetrag inkl. MWST' : 'Montant de la facture TVA comprise'), value: c(m.invest), sub: de ? 'zahlen Sie bei der Fertigstellung' : 'payable à la fin des travaux' },
     {
       label: de ? 'Einmalvergütung Pronovo' : 'Rétribution unique Pronovo',
       value: r.flags.noSubsidy ? (de ? 'keine' : 'aucune') : '− ' + c(m.subsidy),
@@ -356,8 +365,10 @@ export function solarAssumptions(c: AssumptionContext): AssumptionItem[] {
   const items: AssumptionItem[] = [
     {
       label: de ? 'Strompreis Netzbezug (mittleres Szenario)' : 'Prix de l’électricité du réseau (scénario moyen)',
-      value: `${rp(c.price)} (${c.priceEdited ? own : std}) · ${de ? 'konservativ' : 'prudent'} ${rp(c.price * f.konservativ)} · ${de ? 'optimistisch' : 'optimiste'} ${rp(c.price * f.optimistisch)}`,
-      source: de ? 'Richtwert Haushalt Halora; Ihren Tarif finden Sie bei der ElCom' : 'Valeur indicative ménage Halora ; votre tarif auprès de l’ElCom',
+      value: `${rp(c.price)} ${c.business ? (de ? 'exkl. MWST' : 'hors TVA') : (de ? 'inkl. 8,1 % MWST' : 'TVA 8,1 % comprise')} (${c.priceEdited ? own : std}) · ${de ? 'konservativ' : 'prudent'} ${rp(c.price * f.konservativ)} · ${de ? 'optimistisch' : 'optimiste'} ${rp(c.price * f.optimistisch)}`,
+      source: c.priceEdited ? (de ? 'Ihre Eingabe; Ihren Tarif finden Sie bei der ElCom' : 'votre saisie ; votre tarif auprès de l’ElCom')
+        : c.business ? (de ? 'ElCom, Median 2027, Standardprodukt, Betrieb (bis 100 000 kWh Kategorie C2, darüber C3), exkl. MWST' : 'ElCom, médiane 2027, produit standard, entreprise (C2 jusqu’à 100 000 kWh, au-delà C3), hors TVA')
+        : (de ? 'ElCom, Median 2027, Standardprodukt, Haushalt H4 (4 500 kWh); 26,56 Rp. exkl. plus 8,1 % MWST' : 'ElCom, médiane 2027, produit standard, ménage H4 (4 500 kWh) ; 26,56 ct. hors TVA plus 8,1 % TVA'),
       url: 'https://www.strompreis.elcom.admin.ch', date: st,
     },
     {
@@ -415,11 +426,11 @@ export function solarAssumptions(c: AssumptionContext): AssumptionItem[] {
         : `${n(Math.round(pvPricePerKwp(c.kwp)))} CHF/${u} hors TVA pour ${n(c.kwp, 1)} ${u}, dégressif selon la taille ; pose comprise`,
       source: offers, date: st,
     },
-    { label: de ? 'Mehrwertsteuer' : 'TVA', value: pct(A.vat), source: de ? 'Normalsatz ESTV' : 'Taux normal AFC', date: st },
+    { label: de ? 'Mehrwertsteuer' : 'TVA', value: c.business ? (de ? `nicht eingerechnet: Betriebe ziehen die MWST (${pct(A.vat)}) als Vorsteuer ab; Kosten und Strompreis darum beide exkl. MWST` : `non comptée : les entreprises récupèrent la TVA (${pct(A.vat)}) ; coûts et prix de l’électricité tous deux hors TVA`) : pct(A.vat), source: de ? 'Normalsatz ESTV' : 'Taux normal AFC', date: st },
     {
       label: de ? 'Voraussichtliche Einmalvergütung (Pronovo)' : 'Rétribution unique prévisible (Pronovo)',
-      value: de ? `ab ${PRONOVO.minKwp} kWp · Inbetriebnahme bis ${SOLAR.pronovoDeadline}: ${PRONOVO.bis.auf} / ${PRONOVO.bis.gross} / ${PRONOVO.bis.sehrGross} CHF/kWp · ab ${SOLAR.pronovoFrom}: ${PRONOVO.ab.auf} / ${PRONOVO.ab.gross} / ${PRONOVO.ab.sehrGross} CHF/kWp (bis 30 / 30–100 / ab 100 kWp), ohne Grundbeitrag; ${c.periode === 'ab' ? `gerechnet mit den Sätzen ab ${SOLAR.pronovoFrom}` : c.periode === 'bis' ? `gerechnet mit den Sätzen bis ${SOLAR.pronovoDeadline}` : 'Inbetriebnahme noch offen: gerechnet mit dem tieferen Satz, beide Beträge angezeigt'}`
-        : `dès ${PRONOVO.minKwp} kWc · mise en service jusqu’au ${SOLAR.pronovoDeadline} : ${PRONOVO.bis.auf} / ${PRONOVO.bis.gross} / ${PRONOVO.bis.sehrGross} CHF/kWc · dès le ${SOLAR.pronovoFrom} : ${PRONOVO.ab.auf} / ${PRONOVO.ab.gross} / ${PRONOVO.ab.sehrGross} CHF/kWc, sans contribution de base`,
+      value: de ? `ab ${PRONOVO.minKwp} kWp · Inbetriebnahme bis ${SOLAR.pronovoDeadline}: ${PRONOVO.bis.auf} / ${PRONOVO.bis.gross} / ${PRONOVO.bis.sehrGross} CHF/kWp · ab ${SOLAR.pronovoFrom}: ${PRONOVO.ab.auf} / ${PRONOVO.ab.gross} / ${PRONOVO.ab.sehrGross} CHF/kWp (bis 30 / 30–100 / ab 100 kWp), ohne Grundbeitrag, gerechnet als Aufdach-Anlage (Indach erhält unter 30 kWp mehr, das klären wir in der Offerte); ${c.periode === 'ab' ? `gerechnet mit den Sätzen ab ${SOLAR.pronovoFrom}` : c.periode === 'bis' ? `gerechnet mit den Sätzen bis ${SOLAR.pronovoDeadline}` : 'Inbetriebnahme noch offen: gerechnet mit dem tieferen Satz, beide Beträge angezeigt'}`
+        : `dès ${PRONOVO.minKwp} kWc · mise en service jusqu’au ${SOLAR.pronovoDeadline} : ${PRONOVO.bis.auf} / ${PRONOVO.bis.gross} / ${PRONOVO.bis.sehrGross} CHF/kWc · dès le ${SOLAR.pronovoFrom} : ${PRONOVO.ab.auf} / ${PRONOVO.ab.gross} / ${PRONOVO.ab.sehrGross} CHF/kWc, sans contribution de base, calcul pour une installation ajoutée (intégrée : davantage sous 30 kWc, précisé dans l’offre)`,
       source: de ? `Bundesrat 25.11.2026, Energieförderungsverordnung; massgebend ist das Datum der Inbetriebnahme` : `Conseil fédéral 25.11.2026, OEneR ; la date de mise en service fait foi`,
       url: 'https://pronovo.ch', date: PRONOVO.geprueft,
     },
@@ -436,15 +447,15 @@ export function solarAssumptions(c: AssumptionContext): AssumptionItem[] {
     { label: de ? 'Leistungsverlust der Module' : 'Perte de rendement des modules', value: de ? `${pct(A.degradation)} pro Jahr` : `${pct(A.degradation)} par an`, source: de ? 'Annahme Halora, abgestimmt auf die Leistungsgarantie der Module (30 J.)' : 'Hypothèse Halora, cohérente avec la garantie de performance des modules (30 ans)', date: st },
     {
       label: de ? 'Wechselrichterersatz' : 'Remplacement de l’onduleur',
-      value: de ? `einmal im Jahr ${SOLAR.inverter.year}: ca. CHF ${rounded(inverterReplacementCost(c.kwp), 10, L)} inkl. MWST (je angefangene ${SOLAR.inverter.unitKw} kW ein Gerät)`
-        : `une fois la ${SOLAR.inverter.year}e année : env. CHF ${rounded(inverterReplacementCost(c.kwp), 10, L)} TVA comprise (un appareil par tranche de ${SOLAR.inverter.unitKw} kW)`,
+      value: de ? `einmal im Jahr ${SOLAR.inverter.year}: ca. CHF ${rounded(inverterReplacementCost(c.kwp, c.business), 10, L)} ${c.business ? 'exkl.' : 'inkl.'} MWST (je angefangene ${SOLAR.inverter.unitKw} kW ein Gerät)`
+        : `une fois la ${SOLAR.inverter.year}e année : env. CHF ${rounded(inverterReplacementCost(c.kwp, c.business), 10, L)} ${c.business ? 'hors TVA' : 'TVA comprise'} (un appareil par tranche de ${SOLAR.inverter.unitKw} kW)`,
       source: de ? `${offers}; Lebensdauer Wechselrichter 10–15 Jahre` : `${offers} ; durée de vie de l’onduleur 10–15 ans`, date: st,
     },
     { label: de ? 'Betrachtungsdauer' : 'Durée considérée', value: de ? `${A.lifetime} Jahre (Module halten in der Regel länger)` : `${A.lifetime} ans (les modules durent en général plus longtemps)`, source: eturnity, date: st },
   );
   if (c.battery && c.battery > 0) items.push({
     label: de ? 'Batteriespeicher' : 'Batterie',
-    value: de ? `${n(c.battery, 1)} kWh · CHF ${rounded(A.batteryPerKwh, 1, L)}/kWh + CHF ${rounded(A.batteryFixed, 1, L)} inkl. Montage und MWST; Ersatz im Jahr ${SOLAR.batteryReplaceYear} (${pct(SOLAR.batteryReplaceShare, 0)} der Kosten)`
+    value: de ? `${n(c.battery, 1)} kWh · CHF ${rounded(A.batteryPerKwh, 1, L)}/kWh + CHF ${rounded(A.batteryFixed, 1, L)} inkl. Montage und MWST${c.business ? ' (für Betriebe exkl. MWST gerechnet)' : ''}; Ersatz im Jahr ${SOLAR.batteryReplaceYear} (${pct(SOLAR.batteryReplaceShare, 0)} der Kosten)`
       : `${n(c.battery, 1)} kWh · CHF ${rounded(A.batteryPerKwh, 1, L)}/kWh + CHF ${rounded(A.batteryFixed, 1, L)}, pose et TVA comprises ; remplacement la ${SOLAR.batteryReplaceYear}e année (${pct(SOLAR.batteryReplaceShare, 0)} du coût)`,
     source: offers, date: st,
   });

@@ -1,3 +1,4 @@
+import { ANNAHMEN } from './annahmen';
 // Energierechner: Heizungsersatz, Dach und Klima. Richtwerte wie auf den Leistungsseiten; alle Annahmen offen.
 export const E = {
   spez: { 'vor 1980': 140, '1980–2000': 100, 'nach 2000': 65 } as Record<string, number>, // kWh Wärme pro m² und Jahr inkl. Warmwasser
@@ -14,7 +15,7 @@ export const E = {
   lade: {
     efhErste: [2800, 4500], weitere: [1800, 2800], grundMfh: [6000, 12000], proPunkt: [2200, 3200],
     distanzMittel: [600, 1200], distanzWeit: [1500, 3000],
-    kwhPro100: 18, leistung: 11, netzRp: 0.27, solarRp: 0.1, solarAnteil: 0.5, benzinL: 7, benzinPreis: 1.8,
+    kwhPro100: ANNAHMEN.mobil.kwhPro100, leistung: 11, benzinL: 7, benzinPreis: 1.8,
   },
   klima: { 1: [4000, 5500], 2: [7000, 11000], 3: [10000, 16000], 4: [14000, 22000] } as Record<number, [number, number]>,
 };

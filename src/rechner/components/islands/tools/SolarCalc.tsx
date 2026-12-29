@@ -9,6 +9,7 @@ import { analyseRoof, defaultSelection, type RoofResult } from '../../../lib/roo
 import { summarizeRoof, KWP_PER_MODULE } from '../../../lib/roofLayout';
 import {
   chfSpan, costBreakdown, manualKwpLow, storageCompare, storageRows, numSpan, paybackText, pctSpan, scenarioTable, solarAssumptions, solarNotices, solarRange, subsidyText, SOLAR,
+  betriebPreis,
 } from '../../../lib/solarScenarios';
 import { funnel, kwpBand, track } from '../../../lib/track';
 import { href } from '../../../data/site';
@@ -289,7 +290,11 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
     kwpLow = manualKwpLow(kwp);
   }
 
-  const rangeInput = { kwpLow, kwp, yieldPerKwp: yieldMid, yieldLow, household: h, battery, price, feedIn, existingBuilding: existing, business: building === 'betrieb', typ: building, periode };
+  // Standard-Strompreis: Haushalt inkl. MWST, Betrieb exkl. MWST nach Verbrauch (C2/C3); price === SOLAR.price heisst «nicht geändert»
+  const isBiz = building === 'betrieb' || kwp >= SOLAR.businessKwp;
+  const stdPrice = isBiz ? betriebPreis(h.consumption) : SOLAR.price;
+  const effPrice = price === SOLAR.price ? stdPrice : price;
+  const rangeInput = { kwpLow, kwp, yieldPerKwp: yieldMid, yieldLow, household: h, battery, price: effPrice, feedIn, existingBuilding: existing, business: building === 'betrieb', typ: building, periode };
   const range = useMemo(
     () => (phase === 'calc' ? solarRange(rangeInput) : null),
     [phase, kwpLow, kwp, yieldMid, yieldLow, cons, hpUse, evUse, battery, price, feedIn, existing, building, periode],
@@ -309,11 +314,11 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
   }, [range]);
 
   const assumptions = useMemo(() => solarAssumptions({
-    lang: L, price, feedIn, priceEdited: price !== SOLAR.price, feedInEdited: feedIn !== SOLAR.feedIn,
+    lang: L, price: effPrice, feedIn, priceEdited: price !== SOLAR.price, feedInEdited: feedIn !== SOLAR.feedIn,
     yieldPerKwp: yieldMid, yieldSource: useRoof ? 'roof' : yieldIn !== ASSUMPTIONS.yieldDefault ? 'manual' : 'default',
     roof: useRoof, kwp, battery, existingBuilding: existing, hp, ev, sizing: useRoof ? sizing : undefined,
     business: building === 'betrieb' || kwp >= SOLAR.businessKwp, typ: building, periode, hpInBase: hpUse === 'basis', evInBase: evUse === 'basis',
-  }), [L, price, feedIn, yieldMid, useRoof, kwp, battery, existing, hpUse, evUse, sizing, building, periode]);
+  }), [L, price, effPrice, feedIn, yieldMid, useRoof, kwp, battery, existing, hpUse, evUse, sizing, building, periode]);
   const notices = solarNotices(L, useRoof);
 
   const roofRange = sum && sum.kwp > 0 && (
@@ -439,7 +444,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
         {!(building === 'betrieb' || kwp >= SOLAR.businessKwp) && <Toggle label={t.existing} checked={existing} onChange={setExisting} />}
         <Seg name="sc-periode" label={t.periode} value={periode} options={t.periodeOpts} onChange={setPeriode} />
         <p class="tl-hint">{t.periodeHint}</p>
-        <TariffFields lang={L} idPrefix="sc" price={price} feedIn={feedIn} onPrice={setPrice} onFeedIn={setFeedIn} />
+        <TariffFields lang={L} idPrefix="sc" price={effPrice} std={stdPrice} business={isBiz} feedIn={feedIn} onPrice={(v) => setPrice(Math.abs(v - stdPrice) < 1e-6 ? SOLAR.price : v)} onFeedIn={setFeedIn} />
       </form>
 
       <div class="tl-out" aria-live="polite">
