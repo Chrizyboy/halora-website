@@ -47,11 +47,12 @@ const T = {
     outdated: (data: number, built: number) => `Hinweis: Die Dachdaten des Bundes stammen von ${data}, Ihr Gebäude wurde laut Gebäuderegister ${built} gebaut. Die eingezeichneten Flächen können deshalb vom heutigen Dach abweichen. Die Schätzung ist ein grober Richtwert, Ihr Dach prüfen wir bei der Offerte genau.`,
     noneSelected: 'Bitte mindestens eine Dachfläche auf dem Luftbild antippen.',
     range: (ml: string, m: string, kl: string, k: string, el: string, e: string) => `≈ ${ml}–${m} Module · ${kl}–${k} kWp · ${el}–${e} kWh pro Jahr`,
-    areas: (n: number, a: string, u: string) => `${n} Dachfläche${n === 1 ? '' : 'n'} gewählt · Dachfläche ${a} m² · nutzbar nach Randabständen ${u} m²`,
-    estimate: 'Erste Schätzung mit Bundesdaten und Luftbild: Erkannte Hindernisse (Kamine, Dachfenster, Lüftungen, Aufbauten) sind mit Sicherheitsabstand ausgespart, Terrassen und tiefere Dachteile bleiben frei. Schneefang, Statik, Zugänge und Brandschutz können die Belegung noch verändern. Die definitive Belegung legen wir bei der Vor-Ort-Prüfung fest.',
+    areas: (n: number, a: string, u: string) => `${n} Dachfläche${n === 1 ? '' : 'n'} gewählt · Dachfläche ${a} m² · davon innerhalb der Randabstände ${u} m² (Module brauchen zusätzlich Platz für Abstände und Wartungsgänge)`,
+    estimate: 'Erste Schätzung mit Bundesdaten und Luftbild: Hindernisse, die auf dem Luftbild erkennbar sind, sparen wir mit Sicherheitsabstand aus, Terrassen und tiefere Dachteile bleiben frei. Nicht alle Dachfenster, Kamine oder bestehenden Solaranlagen sind auf dem Luftbild zuverlässig erkennbar. Schneefang, Statik, Zugänge und Brandschutz können die Belegung noch verändern. Die definitive Belegung legen wir bei der Vor-Ort-Prüfung fest.',
     next: 'Weiter zu Verbrauch und Ergebnis',
     manualGo: 'Ohne Adresse rechnen',
     manualGo2: 'Mit eigenen Angaben weiter',
+    noRoof: 'Für diese Adresse hat der Bund (sonnendach.ch) keine Dachflächen erfasst, zum Beispiel bei Neubauten oder sehr kleinen Gebäuden. Rechnen Sie mit Ihren eigenen Angaben weiter, die Dachfläche prüfen wir vor Ort.',
     inputs: 'Ihre Angaben',
     roofBox: 'Ihr Dach',
     roofChange: 'Flächen ändern',
@@ -66,7 +67,7 @@ const T = {
     kwp: 'Anlagenleistung', area: 'Geeignete Dachfläche',
     areaHint: (k: string) => `ergibt ca. ${k} kWp`,
     yield: 'Spezifischer Ertrag', yieldHint: 'Mittelland ca. 950–1 100, Voralpen bis 1 200 kWh/kWp',
-    cons: 'Stromverbrauch heute pro Jahr', consHint: 'laut Stromrechnung · 3–4 Personen ohne Wärmepumpe und E-Auto ca. 4 500 kWh',
+    cons: 'Stromverbrauch heute pro Jahr', consHint: 'laut Stromrechnung · 3–4 Personen ohne Wärmepumpe und E-Auto ca. 4 500 kWh', consHintBiz: 'laut Stromrechnung des Betriebs (Jahresverbrauch in kWh)',
     hp: 'Wärmepumpe', ev: 'Elektroauto',
     useOpts: [['nein', 'Keine'], ['basis', 'Schon im Verbrauch'], ['neu', 'Kommt dazu']] as [Use, string][],
     useLead: 'Was ist im Verbrauch schon enthalten, was kommt dazu?',
@@ -125,11 +126,12 @@ const T = {
     outdated: (data: number, built: number) => `Remarque : les données de toiture de la Confédération datent de ${data}, votre bâtiment a été construit en ${built} selon le registre des bâtiments. Les surfaces dessinées peuvent donc différer du toit actuel. L’estimation reste indicative, nous vérifions votre toit en détail lors de l’offre.`,
     noneSelected: 'Veuillez toucher au moins un pan de toit sur la photo aérienne.',
     range: (ml: string, m: string, kl: string, k: string, el: string, e: string) => `≈ ${ml}–${m} modules · ${kl}–${k} kWc · ${el}–${e} kWh par an`,
-    areas: (n: number, a: string, u: string) => `${n} pan${n === 1 ? '' : 's'} sélectionné${n === 1 ? '' : 's'} · toiture ${a} m² · utilisable après reculs ${u} m²`,
-    estimate: 'Première estimation sur la base des données fédérales et de l’image aérienne : les obstacles détectés (cheminées, fenêtres de toit, ventilations, superstructures) sont évités avec une marge de sécurité, les terrasses et parties de toit plus basses restent libres. Arrêts de neige, statique, accès et protection incendie peuvent encore modifier la disposition. La disposition définitive est fixée lors de la visite sur place.',
+    areas: (n: number, a: string, u: string) => `${n} pan${n === 1 ? '' : 's'} sélectionné${n === 1 ? '' : 's'} · toiture ${a} m² · dont ${u} m² à l’intérieur des reculs (les modules nécessitent en plus de la place pour les distances et les allées d’entretien)`,
+    estimate: 'Première estimation sur la base des données fédérales et de l’image aérienne : les obstacles détectés (cheminées, fenêtres de toit, ventilations, superstructures) sont évités avec une marge de sécurité, les terrasses et parties de toit plus basses restent libres. Arrêts de neige, statique, accès et protection incendie peuvent encore modifier la disposition. La disposition définitive est fixée lors de la visite sur place. Toutes les fenêtres de toit, cheminées ou installations solaires existantes ne sont pas reconnaissables de manière fiable sur l’image aérienne.',
     next: 'Continuer vers consommation et résultat',
     manualGo: 'Calculer sans adresse',
     manualGo2: 'Continuer avec mes indications',
+    noRoof: 'Pour cette adresse, la Confédération (toitsolaire.ch) n’a pas enregistré de surfaces de toit, par exemple pour un bâtiment neuf ou très petit. Continuez avec vos indications, nous vérifions le toit sur place.',
     inputs: 'Vos données',
     roofBox: 'Votre toit',
     roofChange: 'Modifier les pans',
@@ -144,7 +146,7 @@ const T = {
     kwp: 'Puissance de l’installation', area: 'Surface de toit adaptée',
     areaHint: (k: string) => `soit env. ${k} kWc`,
     yield: 'Production spécifique', yieldHint: 'Plateau env. 950–1 100, Préalpes jusqu’à 1 200 kWh/kWc',
-    cons: 'Consommation annuelle actuelle', consHint: 'selon la facture · 3–4 personnes sans PAC ni voiture électrique env. 4 500 kWh',
+    cons: 'Consommation annuelle actuelle', consHint: 'selon la facture · 3–4 personnes sans PAC ni voiture électrique env. 4 500 kWh', consHintBiz: 'selon la facture de l’entreprise (consommation annuelle en kWh)',
     hp: 'Pompe à chaleur', ev: 'Voiture électrique',
     useOpts: [['nein', 'Aucune'], ['basis', 'Déjà comprise'], ['neu', 'S’ajoute']] as [Use, string][],
     useLead: 'Qu’est-ce qui est déjà compris dans la consommation, qu’est-ce qui s’ajoute ?',
@@ -302,7 +304,8 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
   );
   // Speicher-Vergleich mit derselben Anlage: gewählter Speicher, sonst 10 kWh als Beispiel
   const storage = useMemo(
-    () => (phase === 'calc' && range ? storageCompare(rangeInput, battery > 0 ? battery : 10) : null),
+    // Beispiel 10 kWh nur für Haushalte; bei Betrieben nur, wenn ein Speicher gewählt ist (10 kWh sagt bei grossen Anlagen nichts aus)
+    () => (phase === 'calc' && range && (battery > 0 || !range.flags.business) ? storageCompare(rangeInput, battery > 0 ? battery : 10) : null),
     [range],
   );
 
@@ -317,7 +320,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
   const assumptions = useMemo(() => solarAssumptions({
     lang: L, price: effPrice, feedIn, priceEdited: price !== SOLAR.price, feedInEdited: feedIn !== SOLAR.feedIn,
     yieldPerKwp: yieldMid, yieldSource: useRoof ? 'roof' : yieldIn !== ASSUMPTIONS.yieldDefault ? 'manual' : 'default',
-    roof: useRoof, kwp, battery, existingBuilding: existing, hp, ev, sizing: useRoof ? sizing : undefined,
+    roof: useRoof, masked: useRoof && !!sum?.masked, kwp, battery, existingBuilding: existing, hp, ev, sizing: useRoof ? sizing : undefined,
     business: building === 'betrieb' || kwp >= SOLAR.businessKwp, typ: building, periode, hpInBase: hpUse === 'basis', evInBase: evUse === 'basis',
   }), [L, price, effPrice, feedIn, yieldMid, useRoof, kwp, battery, existing, hpUse, evUse, sizing, building, periode]);
   const notices = solarNotices(L, useRoof);
@@ -353,7 +356,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
             <AddressSearch lang={L} id="sc-addr" onPick={pickAddress} initial={hit?.label} />
             {roofState === 'loading' && <p class="tl-msg" role="status"><span class="tl-spin" />{t.loading}</p>}
             {roofState === 'error' && <p class="tl-msg" role="alert">{t.error}</p>}
-            {roofState === 'none' && <p class="tl-msg" role="status">{t.none}</p>}
+            {roofState === 'none' && <p class="tl-msg" role="status">{t.noRoof}</p>}
             {roofState === 'ok' && analysis && (
               <>
                 {analysis.outdated && <p class="tl-msg" role="status">{t.outdated(analysis.outdated.data, analysis.outdated.built)}</p>}
@@ -444,7 +447,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
         )}
         <Seg name="sc-building" label={t.building} value={building} options={t.buildingOpts} onChange={setBuilding} />
         {building !== 'betrieb' && kwp >= SOLAR.businessKwp && <p class="tl-hint">{t.businessAuto(num(SOLAR.businessKwp, L))}</p>}
-        <NumField id="sc-cons" label={t.cons} value={cons} onChange={setCons} unit="kWh" min={0} max={5000000} hint={t.consHint} />
+        <NumField id="sc-cons" label={t.cons} value={cons} onChange={setCons} unit="kWh" min={0} max={5000000} hint={building === 'betrieb' ? t.consHintBiz : t.consHint} />
         <p class="tl-label">{t.useLead}</p>
         <Seg name="sc-hp" label={t.hp} value={hpUse} options={t.useOpts} onChange={setHpUse} />
         <Seg name="sc-ev" label={t.ev} value={evUse} options={t.useOpts} onChange={setEvUse} />
@@ -514,7 +517,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
               <Kpi label={t.self} value={pctSpan(r.selfShare, L)} />
               <Kpi label={t.autarky} value={pctSpan(r.autarky, L)} />
               <Kpi label={t.year1} value={chfSpan(r.year1, L, 10)} sub={t.year1Sub} />
-              <Kpi label={t.invest} value={chfSpan(r.invest, L)} sub={t.investSub} />
+              <Kpi label={r.flags.business ? (L === 'de' ? 'Investition exkl. MWST' : 'Investissement hors TVA') : t.invest} value={chfSpan(r.invest, L)} sub={t.investSub} />
               <Kpi label={t.pronovo} {...subsidyText(r, L)} />
               <Kpi label={t.tax} value={r.tax.high > 0 ? '− ' + chfSpan(r.tax, L) : '–'} sub={r.tax.high > 0 ? undefined : r.flags.business ? t.taxBiz : t.taxNone} />
               <Kpi label={t.co2} value={numSpan(r.co2, L, 0, 1)} unit="t" sub={t.perYear} />

@@ -267,6 +267,7 @@ export function storageCompare(inp: RangeInput, kwh: number) {
   const extraYear = b.year1 - a.year1;
   return {
     kwh,
+    business: mit.flags.business,
     cost: b.batteryCost,
     extraNet,
     selfKwh: b.selfUsed - a.selfUsed,
@@ -285,7 +286,7 @@ export function storageRows(c: NonNullable<ReturnType<typeof storageCompare>>, l
   const pc = (x: number) => `${Math.round(x * 100)} %`;
   const life = A.lifetime;
   return [
-    { label: de ? `Mehrkosten Speicher ${num(c.kwh, lang, c.kwh % 1 ? 1 : 0)} kWh` : `Surcoût batterie ${num(c.kwh, lang, c.kwh % 1 ? 1 : 0)} kWh`, value: '+ ' + ch(c.extraNet), sub: de ? `Rechnung ${ch(c.cost)}, nach Steuerabzug` : `facture ${ch(c.cost)}, après déduction fiscale` },
+    { label: de ? `Mehrkosten Speicher ${num(c.kwh, lang, c.kwh % 1 ? 1 : 0)} kWh` : `Surcoût batterie ${num(c.kwh, lang, c.kwh % 1 ? 1 : 0)} kWh`, value: '+ ' + ch(c.extraNet), sub: c.business ? (de ? `Rechnung ${ch(c.cost)} exkl. MWST` : `facture ${ch(c.cost)} hors TVA`) : (de ? `Rechnung ${ch(c.cost)}, nach Steuerabzug` : `facture ${ch(c.cost)}, après déduction fiscale`) },
     { label: de ? 'Mehr eigener Solarstrom' : 'Plus d’électricité solaire autoconsommée', value: `+ ${rounded(c.selfKwh, 100, lang)} kWh`, sub: de ? 'pro Jahr, statt ins Netz zu liefern' : 'par an, au lieu de l’injecter' },
     { label: de ? 'Autarkie' : 'Autarcie', value: `${pc(c.autarky.ohne)} → ${pc(c.autarky.mit)}`, sub: de ? 'ohne → mit Speicher' : 'sans → avec batterie' },
     { label: de ? 'Mehrertrag pro Jahr' : 'Gain supplémentaire par an', value: (c.extraYear >= 0 ? '+ ' : '− ') + `CHF ${rounded(Math.abs(c.extraYear), 10, lang)}`, sub: de ? 'gesparter Netzstrom minus entgangene Rücklieferung' : 'électricité réseau économisée moins injection perdue' },
@@ -306,7 +307,7 @@ export function costBreakdown(r: SolarRange, lang: Lang) {
   const c = (x: number) => `CHF ${rounded(x, 100, lang)}`;
   const m = r.mid;
   const rows: { label: string; value: string; sub: string; total?: boolean }[] = [
-    { label: r.flags.business ? (de ? 'Rechnungsbetrag exkl. MWST' : 'Montant de la facture hors TVA') : (de ? 'Rechnungsbetrag inkl. MWST' : 'Montant de la facture TVA comprise'), value: c(m.invest), sub: de ? 'zahlen Sie bei der Fertigstellung' : 'payable à la fin des travaux' },
+    { label: r.flags.business ? (de ? 'Rechnungsbetrag exkl. MWST' : 'Montant de la facture hors TVA') : (de ? 'Rechnungsbetrag inkl. MWST' : 'Montant de la facture TVA comprise'), value: c(m.invest), sub: de ? 'zahlbar gemäss Zahlungsplan in der Offerte' : 'payable selon l’échéancier figurant dans l’offre' },
     {
       label: de ? 'Einmalvergütung Pronovo' : 'Rétribution unique Pronovo',
       value: r.flags.noSubsidy ? (de ? 'keine' : 'aucune') : '− ' + c(m.subsidy),
@@ -345,6 +346,8 @@ export interface AssumptionContext {
   hp?: boolean; ev?: boolean;
   sizing?: 'roof' | 'need';
   business?: boolean;
+  /** Luftbild-Hindernisse geprüft → kleinerer Abzug (LAYOUT.obstacleReserveMasked) */
+  masked?: boolean;
   typ?: 'efh' | 'mfh' | 'betrieb';
   periode?: 'bis' | 'ab' | 'offen';
   hpInBase?: boolean; evInBase?: boolean;
@@ -394,8 +397,8 @@ export function solarAssumptions(c: AssumptionContext): AssumptionItem[] {
   if (c.roof) items.push({
     label: de ? 'Modulbelegung' : 'Disposition des modules',
     value: de
-      ? `Module ${LAYOUT.module.wp} Wp (${n(LAYOUT.module.long, 2)} × ${n(LAYOUT.module.short, 2)} m) · Randabstand Flachdach ${n(LAYOUT.edge, 1)} m, Schrägdach ${n(LAYOUT.pitchedEdge, 1)} m · konservativ ${pct(1 - LAYOUT.obstacleReserve, 0)} weniger Module für Hindernisse`
-      : `Modules ${LAYOUT.module.wp} Wc (${n(LAYOUT.module.long, 2)} × ${n(LAYOUT.module.short, 2)} m) · recul toit plat ${n(LAYOUT.edge, 1)} m, toit en pente ${n(LAYOUT.pitchedEdge, 1)} m · prudent : ${pct(1 - LAYOUT.obstacleReserve, 0)} de modules en moins pour les obstacles`,
+      ? `Module ${LAYOUT.module.wp} Wp (${n(LAYOUT.module.long, 2)} × ${n(LAYOUT.module.short, 2)} m) · Randabstand Flachdach ${n(LAYOUT.edge, 1)} m, Schrägdach ${n(LAYOUT.pitchedEdge, 1)} m · konservativ ${pct(1 - (c.masked ? LAYOUT.obstacleReserveMasked : LAYOUT.obstacleReserve), 0)} weniger Module für Hindernisse`
+      : `Modules ${LAYOUT.module.wp} Wc (${n(LAYOUT.module.long, 2)} × ${n(LAYOUT.module.short, 2)} m) · recul toit plat ${n(LAYOUT.edge, 1)} m, toit en pente ${n(LAYOUT.pitchedEdge, 1)} m · prudent : ${pct(1 - (c.masked ? LAYOUT.obstacleReserveMasked : LAYOUT.obstacleReserve), 0)} de modules en moins pour les obstacles`,
     source: de ? 'Dachgeometrie sonnendach.ch (BFE), Belegung Halora' : 'Géométrie toitsolaire.ch (OFEN), disposition Halora',
     date: st,
   });
@@ -483,6 +486,8 @@ export function solarNotices(lang: Lang, roof: boolean) {
       : 'Coûts supplémentaires possibles selon l’objet (non inclus) : p. ex. réfection du toit, adaptation du compteur ou du raccordement, échafaudages particuliers ou mesures statiques.',
     de ? `Die Pronovo-Einmalvergütung ist voraussichtlich und gilt ab ${PRONOVO.minKwp} kWp. Massgebend ist das Datum der Inbetriebnahme: bis ${SOLAR.pronovoDeadline} gelten die bisherigen Sätze, ab ${SOLAR.pronovoFrom} die höheren. Die Rückvergütung hängt von Ihrem Netzbetreiber ab.`
       : `La rétribution unique Pronovo est prévisible et s’applique dès ${PRONOVO.minKwp} kWc. La date de mise en service fait foi : taux actuels jusqu’au ${SOLAR.pronovoDeadline}, taux plus élevés dès le ${SOLAR.pronovoFrom}. La rétribution de l’injection dépend de votre gestionnaire de réseau.`,
+    de ? 'Denkmal- und Ortsbildschutz: Ob das Gebäude geschützt ist und welche Bewilligung es braucht, prüfen wir vor der Offerte. Bei geschützten Bauten kann die Anlage kleiner ausfallen oder anders aussehen.'
+      : 'Protection du patrimoine et des sites : nous vérifions avant l’offre si le bâtiment est protégé et quelle autorisation est nécessaire. Pour un bâtiment protégé, l’installation peut être plus petite ou différente.',
   ];
   if (!roof) n.splice(1, 1, de ? 'Ohne Dachdaten beruht die Anlagengrösse auf Ihrer Angabe. Kamine, Dachfenster, Statik und Zugang prüfen wir bei der Besichtigung vor Ort.'
     : 'Sans données de toit, la taille repose sur votre indication. Cheminées, fenêtres de toit, statique et accès sont vérifiés lors de la visite sur place.');

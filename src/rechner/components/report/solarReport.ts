@@ -33,7 +33,7 @@ export function solarDaten(r: SolarRange): Record<string, string | number | bool
     kwp: r1(m.kwp), ertrag_kwh: Math.round(m.prod), ertrag_kwh_pro_kwp: Math.round(m.yieldPerKwp), verbrauch_kwh: Math.round(m.load),
     eigenverbrauch_pct: Math.round(m.selfShare * 100), autarkie_pct: Math.round(m.autarky * 100),
     investition_chf: Math.round(m.invest), foerderung_chf: Math.round(m.subsidy), steuerabzug_chf: Math.round(m.tax), netto_chf: Math.round(m.net),
-    ersparnis_jahr1_chf: Math.round(m.year1), strompreis_chf_kwh: Math.round(m.price * 10000) / 10000, gewerbe: r.flags.business, inbetriebnahme: r.periode,
+    ersparnis_jahr1_chf: Math.round(m.year1), strompreis_chf_kwh: Math.round(m.price * 10000) / 10000, gewerbe: r.flags.business, preise_exkl_mwst: r.flags.business, inbetriebnahme: r.periode,
   };
   if (m.payback !== null) o.amortisation_jahre = r1(m.payback);
   return o;
@@ -87,7 +87,7 @@ export function buildSolarReport(p: SolarReportInput): ReportData {
     { label: de ? 'Jahresertrag' : 'Production annuelle', value: `${numSpan(r.prod, L, 100)} kWh` },
     { label: de ? 'Eigenverbrauch' : 'Autoconsommation', value: pctSpan(r.selfShare, L), sub: de ? 'Anteil Solarstrom, den Sie selbst nutzen' : 'part de l’électricité solaire utilisée sur place' },
     { label: de ? 'Autarkiegrad' : 'Taux d’autarcie', value: pctSpan(r.autarky, L), sub: p.consumption ? (de ? `bei ${numSpan({ low: p.consumption, high: p.consumption }, L, 100)} kWh Bedarf/Jahr` : `pour ${numSpan({ low: p.consumption, high: p.consumption }, L, 100)} kWh de besoin/an`) : undefined },
-    { label: de ? 'Investition inkl. MWST' : 'Investissement TVA comprise', value: chfSpan(r.invest, L), sub: p.battery ? (de ? `inkl. Speicher ${p.battery} kWh` : `batterie ${p.battery} kWh comprise`) : (de ? 'inkl. Montage' : 'pose comprise') },
+    { label: r.flags.business ? (de ? 'Investition exkl. MWST' : 'Investissement hors TVA') : (de ? 'Investition inkl. MWST' : 'Investissement TVA comprise'), value: chfSpan(r.invest, L), sub: p.battery ? (de ? `inkl. Speicher ${p.battery} kWh` : `batterie ${p.battery} kWh comprise`) : (de ? 'inkl. Montage' : 'pose comprise') },
     { label: de ? 'Voraussichtliche Einmalvergütung (Pronovo)' : 'Rétribution unique prévisible (Pronovo)', ...subsidyText(r, L) },
     { label: de ? 'Steuerersparnis (geschätzt)' : 'Économie d’impôts (estimation)', value: r.tax.high > 0 ? '− ' + chfSpan(r.tax, L) : '–', sub: r.tax.high > 0 ? (de ? 'bestehendes Gebäude' : 'bâtiment existant') : r.flags.business ? (de ? 'Betrieb: kein privater Steuerabzug' : 'entreprise : pas de déduction privée') : (de ? 'Neubau: nicht berücksichtigt' : 'construction neuve : non prise en compte') },
     { label: de ? 'Ertrag im 1. Jahr' : 'Gain la 1re année', value: chfSpan(r.year1, L, 10), sub: de ? 'Ersparnis + Rückvergütung − Unterhalt' : 'économie + rétribution − entretien' },
