@@ -26,6 +26,16 @@ export const ANNAHMEN = {
     quelle: '85 PV-Offerten und 61 Speicher-Offerten 12/2025 bis 10/2026',
     stand: 'Oktober 2026',
   },
+  heizungErsatz: {
+    // Vergleich (Rechner-Prüfung Punkt 16): was ein Ersatz der alten Heizung durch das gleiche System kosten würde,
+    // CHF inkl. MWST und Montage, Einfamilienhaus. Öl inkl. Tankrevision und Kaminanpassung.
+    // Achtung: in vielen Kantonen (MuKEn 2014) ist ein reiner Öl/Gas-Ersatz nur mit 10 % erneuerbarem Anteil oder Standardlösung erlaubt.
+    Öl: [20000, 28000] as [number, number],
+    Gas: [15000, 22000] as [number, number],
+    quelle: 'Richtwert Halora, Bestätigung durch die Geschäftsleitung offen',
+    bestaetigt: false,
+    stand: 'Dezember 2026',
+  },
   steuer: {
     grenzsteuersatz: 0.25, // nur Bestandsbauten, Privatpersonen; Abzug Bund entfällt ab 2029 (Eigenmietwert-Abschaffung)
     quelle: 'Annahme Halora (typischer Grenzsteuersatz Mittelland)',

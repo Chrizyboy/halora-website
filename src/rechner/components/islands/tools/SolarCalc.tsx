@@ -8,7 +8,7 @@ import { offerUrl, readLeadParams, type Interest, type LeadParams } from '../../
 import { analyseRoof, defaultSelection, type RoofResult } from '../../../lib/roof';
 import { summarizeRoof, KWP_PER_MODULE } from '../../../lib/roofLayout';
 import {
-  chfSpan, costBreakdown, manualKwpLow, numSpan, paybackText, pctSpan, scenarioTable, solarAssumptions, solarNotices, solarRange, subsidyText, SOLAR,
+  chfSpan, costBreakdown, manualKwpLow, storageCompare, storageRows, numSpan, paybackText, pctSpan, scenarioTable, solarAssumptions, solarNotices, solarRange, subsidyText, SOLAR,
 } from '../../../lib/solarScenarios';
 import { funnel, kwpBand, track } from '../../../lib/track';
 import { href } from '../../../data/site';
@@ -72,7 +72,7 @@ const T = {
     businessAuto: (k: string) => `Ab ${k} kWp rechnen wir wie bei einem Betrieb: Verbrauch tagsüber, ohne privaten Steuerabzug.`,
     periode: 'Wann geht die Anlage etwa in Betrieb?', periodeOpts: [['offen', 'Weiss noch nicht'], ['bis', 'Bis 31.3.2027'], ['ab', 'Ab 1.4.2027']] as [Periode3, string][],
     periodeHint: 'Ab 1. April 2027 zahlt Pronovo mehr pro kWp. Massgebend ist das Datum der Inbetriebnahme.',
-    payTitle: 'Was zahle ich wirklich?', change: 'Angaben ändern', barShow: 'Ergebnis', barNet: 'netto',
+    payTitle: 'Was zahle ich wirklich?', stoTitle: 'Speicher: Was bringt er zusätzlich?', stoSub: (k: string, sel: boolean) => sel ? `Gleiche Anlage, ohne und mit Ihrem Speicher von ${k} kWh.` : `Gleiche Anlage, ohne und mit einem Speicher von ${k} kWh als Beispiel.`, change: 'Angaben ändern', barShow: 'Ergebnis', barNet: 'netto',
     bizTitle: 'Für Ihren Betrieb', bizText: 'Wir prüfen beide Wege und rechnen sie für Ihren Betrieb durch.',
     bizBuy: 'Kauf prüfen', bizContract: 'Contracting prüfen',
     bizBuySub: 'Anlage gehört Ihnen, Förderung und Ertrag ebenfalls',
@@ -150,7 +150,7 @@ const T = {
     businessAuto: (k: string) => `Dès ${k} kWc, nous calculons comme pour une entreprise : consommation de jour, sans déduction fiscale privée.`,
     periode: 'Quand l’installation sera-t-elle mise en service ?', periodeOpts: [['offen', 'Je ne sais pas'], ['bis', 'Jusqu’au 31.3.2027'], ['ab', 'Dès le 1.4.2027']] as [Periode3, string][],
     periodeHint: 'Dès le 1er avril 2027, Pronovo verse davantage par kWc. La date de mise en service fait foi.',
-    payTitle: 'Combien je paie vraiment ?', change: 'Modifier les données', barShow: 'Résultat', barNet: 'net',
+    payTitle: 'Combien je paie vraiment ?', stoTitle: 'Batterie : que rapporte-t-elle en plus ?', stoSub: (k: string, sel: boolean) => sel ? `Même installation, sans et avec votre batterie de ${k} kWh.` : `Même installation, sans et avec une batterie de ${k} kWh à titre d’exemple.`, change: 'Modifier les données', barShow: 'Résultat', barNet: 'net',
     bizTitle: 'Pour votre entreprise', bizText: 'Nous examinons les deux options pour votre entreprise.',
     bizBuy: 'Examiner l’achat', bizContract: 'Examiner le contracting',
     bizBuySub: 'l’installation vous appartient, avec subvention et rendement',
@@ -289,9 +289,15 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
     kwpLow = manualKwpLow(kwp);
   }
 
+  const rangeInput = { kwpLow, kwp, yieldPerKwp: yieldMid, yieldLow, household: h, battery, price, feedIn, existingBuilding: existing, business: building === 'betrieb', typ: building, periode };
   const range = useMemo(
-    () => (phase === 'calc' ? solarRange({ kwpLow, kwp, yieldPerKwp: yieldMid, yieldLow, household: h, battery, price, feedIn, existingBuilding: existing, business: building === 'betrieb', typ: building, periode }) : null),
+    () => (phase === 'calc' ? solarRange(rangeInput) : null),
     [phase, kwpLow, kwp, yieldMid, yieldLow, cons, hpUse, evUse, battery, price, feedIn, existing, building, periode],
+  );
+  // Speicher-Vergleich mit derselben Anlage: gewählter Speicher, sonst 10 kWh als Beispiel
+  const storage = useMemo(
+    () => (phase === 'calc' && range ? storageCompare(rangeInput, battery > 0 ? battery : 10) : null),
+    [range],
   );
 
   useEffect(() => {
@@ -393,6 +399,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
     roof: useRoof && analysis ? roofImageFromAnalysis(analysis.faces, selected, sum!.moduleRects, sum!.imageShift, sizing === 'need' ? kwp / KWP_PER_MODULE : undefined, sum!.moduleGroups) : undefined,
     roofText: useRoof ? t.roofText(num(sum!.modulesLow, L), num(sum!.modules, L), num(sum!.kwpLow, L, 1), num(sum!.kwp, L, 1)) : undefined,
     consumption: load, battery, extraKpis: [{ label: t.scoreKpi, value: `${score} / 100` }],
+    storage: storage ?? undefined,
   });
 
   return (
@@ -469,6 +476,16 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
                 <div class={x.total ? 'is-total' : ''}><dt>{x.label}<small>{x.sub}</small></dt><dd>{x.value}</dd></div>
               ))}</dl>
             </section>
+
+            {storage && (
+              <section class="sc-pay sc-sto" aria-label={t.stoTitle}>
+                <h3 class="tl-label">{t.stoTitle}</h3>
+                <p class="tl-hint">{t.stoSub(num(storage.kwh, L, storage.kwh % 1 ? 1 : 0), battery > 0)}</p>
+                <dl>{storageRows(storage, L).map((x) => (
+                  <div class={x.total ? 'is-total' : ''}><dt>{x.label}<small>{x.sub}</small></dt><dd>{x.value}</dd></div>
+                ))}</dl>
+              </section>
+            )}
 
             {(r.flags.small || r.flags.large || r.flags.noConsumption || r.flags.neverPays) && (
               <div class="tl-note sc-flags" role="note">

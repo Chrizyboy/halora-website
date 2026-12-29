@@ -245,6 +245,52 @@ export function subsidyText(r: SolarRange, lang: Lang) {
   };
 }
 
+/**
+ * Speicher-Vergleich (Rechner-Prüfung Punkt 14): dieselbe Anlage einmal ohne, einmal mit Speicher, mittleres Szenario.
+ * Zeigt, was der Speicher zusätzlich bringt: mehr eigener Solarstrom, Autarkie, Ertrag pro Jahr, Mehrkosten, Wirkung auf den Gewinn.
+ */
+export function storageCompare(inp: RangeInput, kwh: number) {
+  const ohne = solarRange({ ...inp, battery: 0 });
+  const mit = solarRange({ ...inp, battery: kwh });
+  if (!ohne || !mit || kwh <= 0) return null;
+  const a = ohne.mid, b = mit.mid;
+  const extraNet = b.net - a.net;
+  const extraYear = b.year1 - a.year1;
+  return {
+    kwh,
+    cost: b.batteryCost,
+    extraNet,
+    selfKwh: b.selfUsed - a.selfUsed,
+    autarky: { ohne: a.autarky, mit: b.autarky },
+    extraYear,
+    gainDiff: b.gain - a.gain,
+    // einfache Amortisation des Speichers: Mehrkosten nach Förderung/Steuern durch Mehrertrag im 1. Jahr
+    payback: extraYear > 0 ? extraNet / extraYear : null,
+  };
+}
+
+/** Zeilen für die Anzeige des Speicher-Vergleichs (Rechner und Bericht). */
+export function storageRows(c: NonNullable<ReturnType<typeof storageCompare>>, lang: Lang) {
+  const de = lang === 'de';
+  const ch = (x: number) => `CHF ${rounded(Math.abs(x), 100, lang)}`;
+  const pc = (x: number) => `${Math.round(x * 100)} %`;
+  const life = A.lifetime;
+  return [
+    { label: de ? `Mehrkosten Speicher ${num(c.kwh, lang, c.kwh % 1 ? 1 : 0)} kWh` : `Surcoût batterie ${num(c.kwh, lang, c.kwh % 1 ? 1 : 0)} kWh`, value: '+ ' + ch(c.extraNet), sub: de ? `Rechnung ${ch(c.cost)}, nach Steuerabzug` : `facture ${ch(c.cost)}, après déduction fiscale` },
+    { label: de ? 'Mehr eigener Solarstrom' : 'Plus d’électricité solaire autoconsommée', value: `+ ${rounded(c.selfKwh, 100, lang)} kWh`, sub: de ? 'pro Jahr, statt ins Netz zu liefern' : 'par an, au lieu de l’injecter' },
+    { label: de ? 'Autarkie' : 'Autarcie', value: `${pc(c.autarky.ohne)} → ${pc(c.autarky.mit)}`, sub: de ? 'ohne → mit Speicher' : 'sans → avec batterie' },
+    { label: de ? 'Mehrertrag pro Jahr' : 'Gain supplémentaire par an', value: (c.extraYear >= 0 ? '+ ' : '− ') + `CHF ${rounded(Math.abs(c.extraYear), 10, lang)}`, sub: de ? 'gesparter Netzstrom minus entgangene Rücklieferung' : 'électricité réseau économisée moins injection perdue' },
+    {
+      label: de ? `Wirkung auf den Gewinn nach ${life} Jahren` : `Effet sur le gain après ${life} ans`,
+      value: (c.gainDiff >= 0 ? '+ ' : '− ') + ch(c.gainDiff),
+      sub: c.gainDiff > 0 && c.payback !== null && c.payback <= life
+        ? (de ? `Speicher rechnet sich nach etwa ${Math.round(c.payback)} Jahren (inkl. Ersatz nach ${SOLAR.batteryReplaceYear} Jahren)` : `la batterie est rentable après env. ${Math.round(c.payback)} ans`)
+        : (de ? 'rechnet sich finanziell nicht; Gründe sind Unabhängigkeit und Notstrom' : 'pas rentable financièrement ; motifs : indépendance et courant de secours'),
+      total: true,
+    },
+  ];
+}
+
 /** «Was zahle ich wirklich?»: Rechnungsbetrag, Einmalvergütung, Steuerersparnis, Nettokosten (mittleres Szenario). */
 export function costBreakdown(r: SolarRange, lang: Lang) {
   const de = lang === 'de';

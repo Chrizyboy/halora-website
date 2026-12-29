@@ -1,7 +1,7 @@
 // Berichtsdaten für Solar-Ergebnisse (Energie-Check und Solarrechner).
 import { kwpBand } from '../../lib/track';
 import {
-  SOLAR, chfSpan, costBreakdown, numSpan, paybackText, pctSpan, scenarioTable, subsidyText, type AssumptionItem, type SolarRange,
+  SOLAR, chfSpan, costBreakdown, storageRows, type storageCompare, numSpan, paybackText, pctSpan, scenarioTable, subsidyText, type AssumptionItem, type SolarRange,
 } from '../../lib/solarScenarios';
 import type { ReportBlock, ReportData, ReportKpi, RoofImageInput } from './types';
 
@@ -20,6 +20,7 @@ export interface SolarReportInput {
   battery?: number;
   score?: number;
   extraKpis?: ReportKpi[];
+  storage?: NonNullable<ReturnType<typeof storageCompare>>;
 }
 
 /** geo.admin-Label „Strasse 7 5630 Ort“ → „Strasse 7, 5630 Ort“ */
@@ -79,6 +80,11 @@ export function buildSolarReport(p: SolarReportInput): ReportData {
   ];
   blocks.push({ type: 'heading', text: de ? 'Kennzahlen als Bandbreite' : 'Chiffres clés sous forme de fourchette', sub: de ? 'von konservativ bis optimistisch, ohne Scheinpräzision' : 'du scénario prudent à l’optimiste – sans fausse précision' });
   blocks.push({ type: 'kpis', items: kpis, columns: 3 });
+  if (p.storage) {
+    const sr = storageRows(p.storage, L);
+    blocks.push({ type: 'heading', text: de ? 'Speicher: Was bringt er zusätzlich?' : 'Batterie : que rapporte-t-elle en plus ?', sub: de ? `gleiche Anlage, ohne und mit ${p.storage.kwh} kWh Speicher, mittleres Szenario` : `même installation, sans et avec batterie de ${p.storage.kwh} kWh, scénario moyen` });
+    blocks.push({ type: 'table', head: [de ? 'Posten' : 'Poste', de ? 'Wert' : 'Valeur', de ? 'Erklärung' : 'Explication'], rows: sr.map((x) => ({ cells: [x.label, x.value, x.sub], highlight: !!x.total })) });
+  }
   const tb = scenarioTable(r, L);
   blocks.push({ type: 'heading', text: de ? 'Drei Szenarien im Vergleich' : 'Trois scénarios comparés' });
   blocks.push({ type: 'table', head: tb.head, rows: tb.rows.map((x) => ({ cells: x.cells, highlight: x.highlight })), note: tb.note });
