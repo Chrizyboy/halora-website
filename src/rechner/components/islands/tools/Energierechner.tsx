@@ -12,7 +12,7 @@ import RoofMap from './RoofMap';
 import RoofFaces from './RoofFaces';
 import { AddressSearch, MailForm, NumField, Seg, num, searchAddress, type Hit } from './shared';
 import { ReportButton } from '../../report/ReportButton';
-import { buildSolarReport, formatAddress } from '../../report/solarReport';
+import { buildSolarReport, formatAddress, solarDaten } from '../../report/solarReport';
 import { planModules, roofImageFromAnalysis } from '../../report/geo';
 import type { ReportBlock, ReportData } from '../../report/types';
 import { solarAssumptions, solarNotices } from '../../../lib/solarScenarios';
@@ -43,7 +43,8 @@ const FLAECHE: Record<string, number> = { 'bis 120 m²': 110, '120 bis 180 m²':
 const BAUJAHR: Record<string, number> = { 'vor 1980': 1965, '1980 bis 2000': 1990, '2001 bis 2010': 2005, 'nach 2010': 2015 };
 const TEIL_NAME: Record<Teil, string> = { solar: 'Solaranlage', wp: 'Wärmepumpe', lade: 'Ladestation' };
 const GRUND: Record<number, number> = { 1: 2000, 2: 3000, 3: 3800, 4: 4500, 5: 5200 }; // Haushaltsstrom ohne Heizung/Auto
-const YC: [number, number] = [850, 1250];
+// Nur Schutz gegen Datenfehler: der Ertrag aus sonnendach.ch gilt unverändert (gleiche Zahl wie in der Dachvorschau)
+const YC: [number, number] = [600, 1500];
 
 export default function Energierechner({ start = [] as Teil[] }) {
   const [teile, setTeile] = useState<Set<Teil>>(new Set(start));
@@ -145,7 +146,8 @@ export default function Energierechner({ start = [] as Teil[] }) {
   if (teile.has('wp')) off.append('leistung', 'waermepumpe');
   if (teile.has('lade')) off.append('leistung', 'ladestation');
   if (hit) { off.set('adresse', hit.label); if (hit.egid) off.set('egid', String(hit.egid)); }
-  if (teile.has('solar') || teile.has('wp')) off.set('verbrauch', String(grund));
+  // gleicher Verbrauch wie im Bericht: Haushalt plus neue Wärmepumpe und neues E-Auto
+  if (teile.has('solar') || teile.has('wp')) { off.set('verbrauch', String(Math.round(grund + (wp ? wp.stromL : 0) + (lade && !mfh ? lade.kwh : 0)))); off.set('haushalt', String(grund)); if (wp) off.set('waermepumpe', 'neu'); if (lade) off.set('eauto', 'neu'); }
   if (wp) off.set('wohnflaeche', String(flaecheIn));
   off.set('quelle', 'energierechner');
   if (wp) off.set('heizung', a1('heizung', 'Öl'));
@@ -229,6 +231,14 @@ export default function Energierechner({ start = [] as Teil[] }) {
       cta: { label: teile.size > 1 ? 'Offerte für alles anfragen' : 'Offerte anfragen', url: `/offerte/?${off}`, text: 'Ihre Angaben sind im Formular bereits ausgefüllt. Wir antworten innert eines Arbeitstags.' },
       kwpBand: solarTeil?.kwpBand,
       annahmen: SOLAR.version,
+      // gleiche Zahlen wie im Bericht als eigene Felder fürs CRM
+      daten: Object.fromEntries(Object.entries({
+        tool: 'energierechner', teile: [...teile].join(','), egid: hit?.egid ? String(hit.egid) : undefined, haushalt_kwh: grund, personen,
+        ...(sol ? solarDaten(sol) : {}),
+        ...(sol && sum ? { module: Math.round(sol.mid.kwp / KWP_PER_MODULE), dachflaeche_m2: Math.round(sum.roofArea), auslegung: groesse, speicher_kwh: battery } : {}),
+        ...(wp ? { waermepumpe: 'neu', wp_strom_kwh: Math.round(wp.stromL), wp_waerme_kwh: Math.round(wp.waerme), wp_kw: wp.kw, wohnflaeche_m2: flaecheIn, heizung_heute: a1('heizung', ''), investition_wp_chf_von: wp.luft[0], investition_wp_chf_bis: wp.luft[1] } : {}),
+        ...(lade ? { eauto: 'neu', eauto_km: lade.km * lade.autos, eauto_kwh: Math.round(lade.kwh), ladestationen: lade.n } : {}),
+      }).filter(([, v]) => v !== undefined && v !== '')) as Record<string, string | number | boolean>,
     };
   };
 

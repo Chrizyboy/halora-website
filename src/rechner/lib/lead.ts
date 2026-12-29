@@ -11,7 +11,10 @@ export interface LeadParams {
   flaeche?: number; // m² geeignete Dachfläche
   kwp?: number;
   ertrag?: number; // kWh/a
-  verbrauch?: number; // kWh/a
+  verbrauch?: number; // kWh/a gesamt, inkl. neuer Wärmepumpe und neuem E-Auto (gleich wie im Bericht)
+  haushalt?: number; // kWh/a Haushalt bzw. Betrieb ohne neue Wärmepumpe / neues E-Auto
+  waermepumpe?: 'neu' | 'basis'; // neu = kommt dazu, basis = schon im Verbrauch
+  eauto?: 'neu' | 'basis';
   heizung?: string;
   speicher?: number; // kWh
   quelle?: string; // welches Tool
@@ -36,6 +39,7 @@ export function readLeadParams(search: string): LeadParams {
     adresse: q.get('adresse') ?? undefined,
     egid: q.get('egid') ?? undefined,
     flaeche: n('flaeche'), kwp: n('kwp'), ertrag: n('ertrag'), verbrauch: n('verbrauch'),
+    haushalt: n('haushalt'), waermepumpe: (['neu', 'basis'] as const).find((a) => a === q.get('waermepumpe')), eauto: (['neu', 'basis'] as const).find((a) => a === q.get('eauto')),
     heizung: q.get('heizung') ?? undefined, speicher: n('speicher'), quelle: q.get('quelle') ?? undefined,
     anliegen: (['kauf', 'contracting'] as const).find((a) => a === q.get('anliegen')),
   };

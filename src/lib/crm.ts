@@ -18,6 +18,19 @@ async function senden(daten: Record<string, any>) {
   if (!r.ok) throw new Error('CRM ' + r.status + ' ' + (await r.text()).slice(0, 200));
 }
 
+/** Rechner-Werte aus dem mitgeschickten Bericht (ReportData.daten): nur einfache Felder, begrenzt. */
+export function rechnerDaten(roh: unknown): Record<string, string | number | boolean> {
+  const out: Record<string, string | number | boolean> = {};
+  if (!roh || typeof roh !== 'object') return out;
+  for (const [k, v] of Object.entries(roh as Record<string, unknown>).slice(0, 50)) {
+    if (!/^[a-z][a-z0-9_]{1,40}$/.test(k)) continue;
+    if (typeof v === 'number' && Number.isFinite(v)) out[k] = v;
+    else if (typeof v === 'boolean') out[k] = v;
+    else if (typeof v === 'string' && v.length <= 120) out[k] = v;
+  }
+  return out;
+}
+
 export function crmDaten(id: string, d: Record<string, any>, dateien: string[] = []) {
   return {
     firma: 'Halora', quelle: 'website', nummer: id, eingang: new Date().toISOString(),
@@ -31,6 +44,8 @@ export function crmDaten(id: string, d: Record<string, any>, dateien: string[] =
     // Herkunft der Anfrage: gclid, gbraid, wbraid, fbclid, utm_source, utm_medium, utm_campaign, utm_term, utm_content,
     // einstieg (erste Seite der Sitzung), referrer. Nur Felder mit Wert; ohne Herkunft ein leeres Objekt.
     herkunft: (d._herkunft || {}) as Herkunft,
+    // Rechner-Werte als eigene Felder (gleiche Zahlen wie im Bericht); leer ohne Rechner. Feldliste: siehe solarDaten() und Energierechner
+    rechner: (d._rechner || {}) as Record<string, string | number | boolean>,
   };
 }
 

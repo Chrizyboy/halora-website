@@ -21,7 +21,24 @@ export interface SolarReportInput {
   score?: number;
   extraKpis?: ReportKpi[];
   storage?: NonNullable<ReturnType<typeof storageCompare>>;
+  /** zusätzliche Felder fürs CRM (egid, haushalt_kwh, waermepumpe, eauto, gebaeude, module, dachflaeche_m2 …) */
+  daten?: Record<string, string | number | boolean | undefined>;
 }
+
+const r1 = (x: number) => Math.round(x * 10) / 10;
+/** Werte des mittleren Szenarios als eigene Felder (dieselben Zahlen wie im Bericht). */
+export function solarDaten(r: SolarRange): Record<string, string | number | boolean> {
+  const m = r.mid;
+  const o: Record<string, string | number | boolean> = {
+    kwp: r1(m.kwp), ertrag_kwh: Math.round(m.prod), ertrag_kwh_pro_kwp: Math.round(m.yieldPerKwp), verbrauch_kwh: Math.round(m.load),
+    eigenverbrauch_pct: Math.round(m.selfShare * 100), autarkie_pct: Math.round(m.autarky * 100),
+    investition_chf: Math.round(m.invest), foerderung_chf: Math.round(m.subsidy), steuerabzug_chf: Math.round(m.tax), netto_chf: Math.round(m.net),
+    ersparnis_jahr1_chf: Math.round(m.year1), strompreis_chf_kwh: Math.round(m.price * 10000) / 10000, gewerbe: r.flags.business, inbetriebnahme: r.periode,
+  };
+  if (m.payback !== null) o.amortisation_jahre = r1(m.payback);
+  return o;
+}
+const ohneLeer = (o: Record<string, string | number | boolean | undefined>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '')) as Record<string, string | number | boolean>;
 
 /** geo.admin-Label „Strasse 7 5630 Ort“ → „Strasse 7, 5630 Ort“ */
 export const formatAddress = (a?: string) => a?.replace(/,?\s+(\d{4})\s+/, ', $1 ').trim();
@@ -117,5 +134,6 @@ export function buildSolarReport(p: SolarReportInput): ReportData {
     },
     kwpBand: kwpBand(mid.kwp),
     annahmen: SOLAR.version,
+    daten: { tool: p.tool, ...solarDaten(r), ...ohneLeer(p.daten ?? {}) },
   };
 }

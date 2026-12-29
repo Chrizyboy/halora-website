@@ -53,6 +53,8 @@ export interface ReportData {
   lang: ReportLang;
   /** Version der Annahmen (src/lib/annahmen.ts), mit der gerechnet wurde */
   annahmen?: string;
+  /** Gerechnete Werte als eigene Felder fürs CRM (gleiche Zahlen wie im Bericht), z. B. kwp, ertrag_kwh, verbrauch_kwh */
+  daten?: Record<string, string | number | boolean>;
   /** Tool-Kennung für Tracking (keine Personendaten), z. B. 'solarrechner', 'energie-check', 'speicher', 'waermepumpe' */
   tool: string;
   /** Dokumenttitel in Kopfzeile und Dateiname, z. B. „Solar-Einschätzung“ */

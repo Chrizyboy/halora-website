@@ -283,7 +283,7 @@ export const TOOL_ASSUMPTIONS = {
   sizeFactor: 1.3, // Anlage ≈ 1.3 × Jahresverbrauch: seit 2026 Rückvergütung zum Marktpreis → Eigenverbrauch zählt, nicht Grösse
   minKwp: 4,
   consumptionByPersons: { '1-2': 3000, '3-4': 4500, '5+': 6000 } as Record<string, number>,
-  yieldRange: [750, 1200] as [number, number], // Plausibilitätsgrenzen für den spezifischen Ertrag (kWh/kWp)
+  yieldRange: [600, 1500] as [number, number], // nur Schutz gegen Datenfehler (Bergdächer bis rund 1 400), Plausibilitätsgrenzen für den spezifischen Ertrag (kWh/kWp)
   sources: [
     { label: 'sonnendach.ch, Bundesamt für Energie (Dachpotenzial)', url: 'https://www.sonnendach.ch' },
     { label: 'Pronovo, Einmalvergütung', url: 'https://pronovo.ch' },

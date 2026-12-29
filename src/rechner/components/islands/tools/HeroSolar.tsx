@@ -15,7 +15,8 @@ import { useMeldung } from '../../../lib/meldung';
 import { Kpi, NumField, Seg, num, searchAddress, type Hit } from './shared';
 
 const BATT = ['0', '5', '10', '15'] as const;
-const YIELD_CLAMP: [number, number] = [850, 1250];
+// Nur Schutz gegen Datenfehler: der Ertrag aus sonnendach.ch gilt unverändert (auch Bergdächer), gleiche Zahl in Vorschau und Ergebnis
+const YIELD_CLAMP: [number, number] = [600, 1500];
 
 export default function HeroSolar() {
   const L = 'de' as const;
@@ -118,6 +119,7 @@ export default function HeroSolar() {
         roof: roofImageFromAnalysis(analysis.faces, selected, sum.moduleRects, sum.imageShift),
         roofText: `≈ ${num(sum.modulesLow, L)}–${num(sum.modules, L)} Module · ${num(sum.kwpLow, L, 1)}–${num(sum.kwp, L, 1)} kWp · Luftbild mit gewählten Flächen und möglicher Belegung`,
         consumption: cons, battery,
+        daten: { egid: hit?.egid, haushalt_kwh: cons, speicher_kwh: battery, module: sum.modules, dachflaeche_m2: Math.round(sum.roofArea), ertragsquelle: 'dach' },
       });
       localStorage.setItem('ds-calc-report', JSON.stringify({ savedAt: Date.now(), data: { ...data, date: new Date().toISOString() } }));
     } catch { /* ignorieren */ }

@@ -29,7 +29,8 @@ type Sizing = 'roof' | 'need';
 type Use = 'nein' | 'basis' | 'neu';
 type Building = 'efh' | 'mfh' | 'betrieb';
 type Periode3 = 'offen' | 'bis' | 'ab';
-const YIELD_CLAMP: [number, number] = [850, 1250];
+// Nur Schutz gegen Datenfehler: der Ertrag aus sonnendach.ch gilt unverändert (auch Bergdächer), gleiche Zahl in Vorschau und Ergebnis
+const YIELD_CLAMP: [number, number] = [600, 1500];
 
 const T = {
   de: {
@@ -389,7 +390,9 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
   const params: LeadParams = {
     interest, adresse: useRoof ? hit?.label : undefined, egid: useRoof ? hit?.egid : undefined,
     flaeche: useRoof ? Math.round(sum!.roofArea) : mode === 'area' ? area : undefined,
-    kwp: r ? Math.round(r.mid.kwp * 10) / 10 : kwp, ertrag: r ? Math.round(r.mid.prod) : undefined, verbrauch: cons,
+    kwp: r ? Math.round(r.mid.kwp * 10) / 10 : kwp, ertrag: r ? Math.round(r.mid.prod) : undefined,
+    // gleicher Verbrauch wie im Bericht: Haushalt plus neue Wärmepumpe und neues E-Auto
+    verbrauch: Math.round(load), haushalt: cons, waermepumpe: hpUse !== 'nein' ? hpUse : undefined, eauto: evUse !== 'nein' ? evUse : undefined,
     speicher: battery || undefined, heizung: hpUse !== 'nein' ? 'wp' : undefined, quelle: 'solarrechner',
   };
   const tb = r ? scenarioTable(r, L) : null;
@@ -400,6 +403,11 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
     roofText: useRoof ? t.roofText(num(sum!.modulesLow, L), num(sum!.modules, L), num(sum!.kwpLow, L, 1), num(sum!.kwp, L, 1)) : undefined,
     consumption: load, battery, extraKpis: [{ label: t.scoreKpi, value: `${score} / 100` }],
     storage: storage ?? undefined,
+    daten: {
+      egid: useRoof ? hit?.egid : undefined, gebaeude: building, haushalt_kwh: cons, waermepumpe: hpUse, eauto: evUse, speicher_kwh: battery,
+      module: Math.round((r?.mid.kwp ?? 0) / KWP_PER_MODULE), dachflaeche_m2: useRoof && sum ? Math.round(sum.roofArea) : undefined,
+      auslegung: useRoof ? sizing : undefined, ertragsquelle: useRoof ? 'dach' : 'eingabe',
+    },
   });
 
   return (

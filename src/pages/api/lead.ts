@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { anCrm, crmDaten } from '../../lib/crm';
+import { anCrm, crmDaten, rechnerDaten } from '../../lib/crm';
 import { saveLead, sendMail, internMail, kundenMail, hasMail, saveDatei, kundenZeilen, pdfName, type Att } from '../../lib/lead';
 import { anfragePdf } from '../../lib/anfragePdf';
 // @ts-ignore (JS-Modul ohne Typen)
@@ -43,6 +43,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     Anliegen: ['kauf', 'contracting'].includes(g('anliegen')) ? g('anliegen') : '',
   };
   // Version der Rechner-Annahmen, mit der die mitgeschickte Berechnung gemacht wurde
+  try { if (calcRoh) { const c = JSON.parse(calcRoh); const r = rechnerDaten(c?.daten ?? c?.data?.daten); if (Object.keys(r).length) d._rechner = r; } } catch {}
   try { const v = calcRoh ? String(JSON.parse(calcRoh)?.annahmen || JSON.parse(calcRoh)?.data?.annahmen || '') : ''; if (/^\d{4}-\d{2}-\d{2}$/.test(v)) d.Annahmen = v; } catch {}
   // Herkunft (gclid, UTM, Einstiegsseite, Referrer): leere Werte fallen weg
   const herkunft = herkunftAus(fd.get('herkunft'));
