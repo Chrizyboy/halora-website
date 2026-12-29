@@ -13,6 +13,14 @@ import { PRONOVO } from '../../lib/foerder';
 
 type Lang = 'de' | 'fr';
 
+/** Anlagenpreis Betrieb CHF/kWp exkl. MWST: Marktpreis nach BFE-Kostenkurve (src/lib/annahmen.ts, preise.betrieb). */
+export const betriebPvProKwp = (kwp: number) => {
+  if (!(kwp > 0)) return 0;
+  return Math.min(...ANNAHMEN.preise.betrieb.kurve.map(([a, b]) => a * kwp + b)) / kwp;
+};
+/** Anlagenpreis CHF/kWp exkl. MWST: Haushalt eigene Staffel (Offerten 2026), Betrieb Marktpreis BFE */
+export const anlagePreisProKwp = (kwp: number, business?: boolean) => (business ? betriebPvProKwp(kwp) : pvPricePerKwp(kwp));
+
 /** Strompreis Betrieb exkl. MWST nach Jahresverbrauch: ElCom-Median 2027 C2 bis 100'000 kWh, darüber C3 (src/lib/annahmen.ts). */
 export const betriebPreis = (verbrauchKwh: number) => {
   const b = ANNAHMEN.tarife.betrieb;
@@ -94,7 +102,7 @@ export function runScenario(key: ScenarioKey, p: { kwp: number; yieldPerKwp: num
   const sc = selfConsumption(prod, load.total, battery, { ev: p.household.ev || p.household.evInBase, hp: load.hp > 0 || p.household.hpInBase, business: p.business, typ: p.typ });
   const selfUsed = Math.max(0, Math.min(prod, sc.total));
   // Betriebe rechnen exkl. MWST (Vorsteuerabzug), passend zum Strompreis exkl. MWST; Haushalte inkl. MWST
-  const pvCost = kwp > 0 ? kwp * pvPricePerKwp(kwp) * (p.business ? 1 : 1 + A.vat) : 0;
+  const pvCost = kwp > 0 ? kwp * anlagePreisProKwp(kwp, p.business) * (p.business ? 1 : 1 + A.vat) : 0;
   const batteryCost = battery > 0 ? (battery * A.batteryPerKwh + A.batteryFixed) / (p.business ? 1 + A.vat : 1) : 0;
   const invest = pvCost + batteryCost;
   const subsidyBis = pronovoSubsidy(kwp, 'bis'), subsidyAb = pronovoSubsidy(kwp, 'ab');
@@ -125,7 +133,7 @@ export function runScenario(key: ScenarioKey, p: { kwp: number; yieldPerKwp: num
     prod, load: load.total, selfUsed, feedInKwh: prod - selfUsed,
     selfShare: prod ? selfUsed / prod : 0, autarky: load.total ? Math.min(1, selfUsed / load.total) : 0,
     pvCost, batteryCost, invest, subsidy, subsidyBis, subsidyAb, tax, net, maintenance, inverterCost,
-    year1, payback, gain: total - net, series, co2: (prod * A.co2.grid) / 1000, pricePerKwp: kwp > 0 ? pvPricePerKwp(kwp) : 0,
+    year1, payback, gain: total - net, series, co2: (prod * A.co2.grid) / 1000, pricePerKwp: kwp > 0 ? anlagePreisProKwp(kwp, p.business) : 0,
   };
 }
 
@@ -425,9 +433,12 @@ export function solarAssumptions(c: AssumptionContext): AssumptionItem[] {
     },
     {
       label: de ? 'Anlagenpreis' : 'Prix de l’installation',
-      value: de ? `${n(Math.round(pvPricePerKwp(c.kwp)))} CHF/${u} exkl. MWST bei ${n(c.kwp, 1)} ${u}, gestaffelt nach Grösse; inkl. Montage`
+      value: c.business
+        ? (de ? `${n(Math.round(betriebPvProKwp(c.kwp)))} CHF/${u} exkl. MWST bei ${n(c.kwp, 1)} ${u} (Marktpreis, Aufdach, vor Förderung, ohne Speicher); bei 100–300 kWp liegt die mittlere Hälfte der Anlagen bei ${n(ANNAHMEN.preise.betrieb.spanne100bis300[0])}–${n(ANNAHMEN.preise.betrieb.spanne100bis300[1])} CHF/${u}`
+          : `${n(Math.round(betriebPvProKwp(c.kwp)))} CHF/${u} hors TVA pour ${n(c.kwp, 1)} ${u} (prix du marché, surimposé, avant subvention, sans batterie) ; pour 100–300 kWc, la moitié centrale des installations se situe entre ${n(ANNAHMEN.preise.betrieb.spanne100bis300[0])} et ${n(ANNAHMEN.preise.betrieb.spanne100bis300[1])} CHF/${u}`)
+        : de ? `${n(Math.round(pvPricePerKwp(c.kwp)))} CHF/${u} exkl. MWST bei ${n(c.kwp, 1)} ${u}, gestaffelt nach Grösse; inkl. Montage`
         : `${n(Math.round(pvPricePerKwp(c.kwp)))} CHF/${u} hors TVA pour ${n(c.kwp, 1)} ${u}, dégressif selon la taille ; pose comprise`,
-      source: offers, date: st,
+      source: c.business ? ANNAHMEN.preise.betrieb.quelle : offers, date: st,
     },
     { label: de ? 'Mehrwertsteuer' : 'TVA', value: c.business ? (de ? `nicht eingerechnet: Betriebe ziehen die MWST (${pct(A.vat)}) als Vorsteuer ab; Kosten und Strompreis darum beide exkl. MWST` : `non comptée : les entreprises récupèrent la TVA (${pct(A.vat)}) ; coûts et prix de l’électricité tous deux hors TVA`) : pct(A.vat), source: de ? 'Normalsatz ESTV' : 'Taux normal AFC', date: st },
     {

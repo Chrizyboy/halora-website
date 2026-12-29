@@ -30,6 +30,14 @@ export const ANNAHMEN = {
     speicherFix: 2750,
     mwst: 0.081,
     quelle: '85 PV-Offerten und 61 Speicher-Offerten 12/2025 bis 10/2026',
+    // Betriebe (Gebäudetyp Betrieb oder ab 50 kWp): Marktpreis statt eigener Staffel (Entscheid Chris 29.12.2026).
+    // Kostenkurve Preisbeobachtungsstudie 2025, EnergieSchweiz/BFE (Planair, Bericht 3.8.2026), Aufdach, exkl. MWST, vor Förderung, ohne Speicher:
+    // Anlagenpreis CHF = min(a1 × kW + b1, a2 × kW + b2). Werte über solar-guide.ch gelesen, Prüfung am Originalbericht (pubdb.bfe.admin.ch, Dok. 12694) offen.
+    betrieb: {
+      kurve: [[1628, 5278], [681, 76265]] as [number, number][],
+      spanne100bis300: [907, 1597] as [number, number], // CHF/kWp, mittlere Hälfte der Anlagen 100–300 kW
+      quelle: 'EnergieSchweiz/BFE, Preisbeobachtungsstudie 2025 (Planair, 3.8.2026)',
+    },
     stand: 'Oktober 2026',
   },
   ertrag: {
