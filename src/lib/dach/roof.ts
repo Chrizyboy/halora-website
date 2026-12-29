@@ -4,18 +4,23 @@
 // Vorgehen: Startfläche am Gebäudemittelpunkt → angrenzende Flächen desselben Gebäudes → pro Fläche Modulfeld
 // (Flachdach: innerhalb der Attika mit Randabstand, Ost-West-Aufständerung; Schrägdach: dachparallel).
 
+import { ANNAHMEN } from '../annahmen';
 import { dach3d, type Face3D } from './bund3d';
 
 const API = 'https://api3.geo.admin.ch/rest/services';
 
-/** Annahmen – etwas optimistischer als sonnendach (17 % Modulwirkungsgrad), aber baulich realistisch. */
+/**
+ * Annahmen. Ertrag wie das Bundesamt für Energie (sonnendach.ch): stromertrag = Einstrahlung × 20 % Modulwirkungsgrad × 80 % Performance Ratio
+ * (in den geo.admin-Daten gilt stromertrag = gstrahlung × 0,16, geprüft 29.12.2026). Spezifischer Ertrag je kWp = Einstrahlung (kWh/m²) × 0,80.
+ * Darum hier 0,20 (Wirkungsgrad, mit dem der Bund rechnet) und kein Zuschlag: sonst wäre der Ertrag doppelt zu hoch (bis 12/2026: 0,17 und +3 % = rund 21 % zu viel).
+ */
 export const ROOF = {
-  sonnendachEfficiency: 0.17,
+  sonnendachEfficiency: ANNAHMEN.ertrag.bundWirkungsgrad, // 0,20; specific = stromertrag / (Fläche × 0,20) = Einstrahlung × PR 0,80
   modulePower: 0.215, // kWp pro m² Modulfläche (aktuelle Module ~21,5 %)
   flat: { edge: 1.0, cover: 0.85 }, // Flachdach: 1 m Abstand zur Attika, 85 % Belegung (Ost-West mit Wartungsgängen)
   pitched: { edge: 0.3, cover: 0.92 }, // Schrägdach: 30 cm Randabstand, 92 % Belegung (Kamine, Fenster)
   flatBelow: 10, // Grad – darunter gilt eine Fläche als Flachdach
-  bonus: 1.03, // moderne Module: besseres Schwachlicht- und Temperaturverhalten
+  bonus: 1, // kein Zuschlag mehr (Performance Ratio 80 % des Bundes gilt unverändert)
   searchRadius: 45,
   adjacency: 1.2,
   minModuleArea: 4, // m² – kleinere Restflächen werden nicht belegt
