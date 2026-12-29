@@ -952,14 +952,3 @@
 .ow-entwurf div{display:flex;flex-wrap:wrap;gap:8px}
 .ow-entwurf .btn{min-height:44px;font-size:15px}
 .er-kv dd{text-align:right}.er-kv__sub{display:block;font-size:12px;color:var(--grey,#6e6e73);font-weight:400;max-width:260px;margin-left:auto}
-/* Energieplaner (Rechner-Prüfung Punkt 17) */
-.er-plan__grid { display: grid; gap: 12px; margin: 16px 0 12px; }
-@media (min-width: 760px) { .er-plan__grid { grid-template-columns: repeat(3, 1fr); } }
-.er-plan__v { border: 1px solid var(--line, #e5e5ea); border-radius: 18px; padding: 16px 18px; background: #fff; }
-.er-plan__v.is-on { border-color: var(--gold, #e8a317); box-shadow: 0 0 0 1px var(--gold, #e8a317) inset; }
-.er-plan__t { margin: 0; font-weight: 600; font-size: 1.1rem; }
-.er-plan__g { margin: 4px 0 10px; color: var(--muted, #6e6e73); font-size: .9rem; min-height: 2.6em; }
-.er-plan__v dl { margin: 0; display: grid; gap: 8px; }
-.er-plan__v dl > div { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line, #e5e5ea); padding-top: 8px; }
-.er-plan__v dt { color: var(--muted, #6e6e73); font-size: .9rem; }
-.er-plan__v dd { margin: 0; font-weight: 600; white-space: nowrap; }
