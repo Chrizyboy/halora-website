@@ -186,7 +186,33 @@ function gridLayout(parts: LayoutPart[], angle: number, edge: number, units: Uni
       }
       d += depC + (aisle && (row + 1) % aisle.every === 0 ? aisleC : 0);
     }
-    return out;
+    return tidy(out, lenC);
+  };
+  // Saubere Felder wie in einem Fachplan (Prüfung 29.12.2026): keine einzelnen Module allein in einer Reihe.
+  // Ein Modul ohne direkten Nachbarn links oder rechts in derselben Reihe fällt weg (nur wenn die Fläche mehr als ein Modul trägt).
+  const tidy = (slots: Slot[], lenC: number) => {
+    if (slots.length <= 1) return slots;
+    const byRow = new Map<number, Slot[]>();
+    for (const s of slots) { const k = Math.round(s.d * 1000); byRow.set(k, [...(byRow.get(k) ?? []), s]); }
+    const keep: Slot[] = [];
+    for (const row of byRow.values()) {
+      row.sort((a, b) => a.l - b.l);
+      for (let i = 0; i < row.length; i++) {
+        const nb = (i > 0 && Math.abs(row[i].l - row[i - 1].l - lenC) < 1e-6) || (i < row.length - 1 && Math.abs(row[i + 1].l - row[i].l - lenC) < 1e-6);
+        if (nb) keep.push(row[i]);
+      }
+    }
+    if (!keep.length) return slots;
+    // Felder mit mindestens drei Reihen: einzelne Reihen-Stücke ohne Nachbar oberhalb oder unterhalb fallen ebenfalls weg
+    const rows = [...new Set(keep.map((s) => Math.round(s.d * 1000)))].sort((a, b) => a - b);
+    if (rows.length < 3) return keep;
+    const at = new Set(keep.map((s) => `${Math.round(s.d * 1000)}|${Math.round(s.l * 1000)}`));
+    const ri = new Map(rows.map((r, i) => [r, i]));
+    const keep2 = keep.filter((s) => {
+      const i = ri.get(Math.round(s.d * 1000))!, l = Math.round(s.l * 1000);
+      return (i > 0 && at.has(`${rows[i - 1]}|${l}`)) || (i < rows.length - 1 && at.has(`${rows[i + 1]}|${l}`));
+    });
+    return keep2.length ? keep2 : keep;
   };
   // Varianten: Format, Reihenrichtung und gemeinsamer Gitterursprung (je Fläche ein Ursprung, keine Versätze pro Reihe)
   let best: { unit: Unit; alongU: boolean; slots: Slot[] } = { unit: units[0], alongU: true, slots: [] };

@@ -83,7 +83,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
     setHit(h); setMsg('');
     if (tt.has('solar')) {
       setRoofState('loading'); setRoof(null);
-      analyseRoof(h.x, h.y, h.egid, 'de').then((r) => { setRoof(r); setSel(defaultSelection(r.faces)); setRoofState(r.faces.some((f) => f.ownBuilding && f.kwp > 0) ? 'ok' : 'none'); }).catch(() => setRoofState('none'));
+      analyseRoof(h.x, h.y, h.egid, 'de').then((r) => { setRoof(r); setSel(defaultSelection(r.faces)); setRoofState(!r.outdated && r.faces.some((f) => f.ownBuilding && f.kwp > 0) ? 'ok' : 'none'); }).catch(() => setRoofState('none'));
     }
     ladeGebaeude(h.egid).then((g) => { setGeb(g); if (g?.flaeche) setFlaecheIn(g.flaeche); }).catch(() => setGeb(null));
   }

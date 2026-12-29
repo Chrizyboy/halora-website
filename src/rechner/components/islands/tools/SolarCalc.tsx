@@ -45,7 +45,7 @@ const T = {
     loading: 'Dachflächen werden geladen …',
     error: 'Die Bundesdaten sind gerade nicht erreichbar. Rechnen Sie mit eigenen Angaben weiter.',
     none: 'Für diese Adresse sind keine Dachdaten verfügbar. Rechnen Sie mit eigenen Angaben weiter.',
-    outdated: (data: number, built: number) => `Hinweis: Die Dachdaten des Bundes stammen von ${data}, Ihr Gebäude wurde laut Gebäuderegister ${built} gebaut. Die eingezeichneten Flächen können deshalb vom heutigen Dach abweichen. Die Schätzung ist ein grober Richtwert, Ihr Dach prüfen wir bei der Offerte genau.`,
+    outdated: (data: number, built: number) => `Die Dachdaten des Bundes für diese Adresse stammen von ${data}, Ihr Gebäude wurde laut Gebäuderegister ${built} gebaut. Ein aktuelles Dachmodell gibt es noch nicht. Damit wir kein falsches Dach einzeichnen, rechnen Sie bitte mit eigenen Angaben weiter. Ihr Dach prüfen wir bei der Offerte genau.`,
     noneSelected: 'Bitte mindestens eine Dachfläche auf dem Luftbild antippen.',
     range: (ml: string, m: string, kl: string, k: string, el: string, e: string) => `≈ ${ml}–${m} Module · ${kl}–${k} kWp · ${el}–${e} kWh pro Jahr`,
     areas: (n: number, a: string, u: string) => `${n} Dachfläche${n === 1 ? '' : 'n'} gewählt · Dachfläche ${a} m² · davon innerhalb der Randabstände ${u} m² (Module brauchen zusätzlich Platz für Abstände und Wartungsgänge)`,
@@ -124,7 +124,7 @@ const T = {
     loading: 'Chargement des pans de toit …',
     error: 'Les données fédérales sont momentanément indisponibles. Continuez avec vos propres indications.',
     none: 'Aucune donnée de toiture pour cette adresse. Continuez avec vos propres indications.',
-    outdated: (data: number, built: number) => `Remarque : les données de toiture de la Confédération datent de ${data}, votre bâtiment a été construit en ${built} selon le registre des bâtiments. Les surfaces dessinées peuvent donc différer du toit actuel. L’estimation reste indicative, nous vérifions votre toit en détail lors de l’offre.`,
+    outdated: (data: number, built: number) => `Les données de toiture de la Confédération pour cette adresse datent de ${data}, votre bâtiment a été construit en ${built} selon le registre des bâtiments. Il n’existe pas encore de modèle de toit actuel. Pour ne pas dessiner un toit erroné, continuez avec vos propres indications. Nous vérifions votre toit en détail lors de l’offre.`,
     noneSelected: 'Veuillez toucher au moins un pan de toit sur la photo aérienne.',
     range: (ml: string, m: string, kl: string, k: string, el: string, e: string) => `≈ ${ml}–${m} modules · ${kl}–${k} kWc · ${el}–${e} kWh par an`,
     areas: (n: number, a: string, u: string) => `${n} pan${n === 1 ? '' : 's'} sélectionné${n === 1 ? '' : 's'} · toiture ${a} m² · dont ${u} m² à l’intérieur des reculs (les modules nécessitent en plus de la place pour les distances et les allées d’entretien)`,
@@ -360,9 +360,9 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
             {roofState === 'loading' && <p class="tl-msg" role="status"><span class="tl-spin" />{t.loading}</p>}
             {roofState === 'error' && <p class="tl-msg" role="alert">{t.error}</p>}
             {roofState === 'none' && <p class="tl-msg" role="status">{t.noRoof}</p>}
-            {roofState === 'ok' && analysis && (
+            {roofState === 'ok' && analysis?.outdated && <p class="tl-msg" role="status">{t.outdated(analysis.outdated.data, analysis.outdated.built)}</p>}
+            {roofState === 'ok' && analysis && !analysis.outdated && (
               <>
-                {analysis.outdated && <p class="tl-msg" role="status">{t.outdated(analysis.outdated.data, analysis.outdated.built)}</p>}
                 {roofRange}
                 <RoofMap lang={L} faces={analysis.faces} selected={selected} onToggle={toggleFace} modules={sum?.moduleRects ?? []} scan={scan} />
                 <RoofFaces faces={analysis.faces} selected={selected} onToggle={toggleFace} opts={{ blocked: scan.mask?.blocked }} />
@@ -370,10 +370,10 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
               </>
             )}
             <div class="ec-nav">
-              {roofState === 'ok'
+              {roofState === 'ok' && !analysis?.outdated
                 ? <button type="button" class="btn" disabled={!(sum && sum.kwp > 0)} onClick={() => { setManual(false); setPhase('calc'); }}>{t.next}</button>
-                : (roofState === 'error' || roofState === 'none') && <button type="button" class="btn" onClick={() => { setManual(true); setPhase('calc'); }}>{t.manualGo2}</button>}
-              {roofState !== 'error' && roofState !== 'none' && (
+                : (roofState === 'error' || roofState === 'none' || !!analysis?.outdated) && <button type="button" class="btn" onClick={() => { setManual(true); setPhase('calc'); }}>{t.manualGo2}</button>}
+              {roofState !== 'error' && roofState !== 'none' && !analysis?.outdated && (
                 <button type="button" class="ec-skip" onClick={() => { start(); setManual(true); setPhase('calc'); }}>{t.manualGo}</button>
               )}
             </div>

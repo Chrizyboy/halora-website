@@ -35,7 +35,7 @@ export default function HeroSolar() {
       if (!h) { setState('none'); return; }
       setHit(h);
       const r = await analyseRoof(h.x, h.y, h.egid, L);
-      const found = r.faces.some((f) => f.ownBuilding && f.kwp > 0);
+      const found = !r.outdated && r.faces.some((f) => f.ownBuilding && f.kwp > 0); // veraltete Bundesdaten ohne 3D-Modell: kein falsches Dach
       setAnalysis(r); setSelected(defaultSelection(r.faces)); setState(found ? 'ok' : 'none');
     } catch { setState('error'); }
   }
