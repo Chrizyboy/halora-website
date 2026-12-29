@@ -41,7 +41,7 @@ export default function RoofFaces({ faces, selected, onToggle, opts }: { faces: 
         <button type="button" class={'rf-row' + (on ? ' on' : '')} aria-pressed={on} disabled={!geht} onClick={() => onToggle(f.id)}>
           <Richtung f={f} />
           <span class="rf-t"><b>{name}</b><small>{info}</small></span>
-          <span class="rf-v">{geht ? <><b>{s.modules} Module</b><small>{kw(s.kwp)} kWp · {z(Math.round(s.kwh / 100) * 100)} kWh</small></> : <small>zu klein für Module</small>}</span>
+          <span class="rf-v">{geht ? <><b>{on ? '' : 'möglich: '}{s.modules} Module</b><small>{kw(s.kwp)} kWp · {z(Math.round(s.kwh / 100) * 100)} kWh</small></> : <small>zu klein für Module</small>}</span>
           <span class="rf-sw" aria-hidden="true"><i /></span>
         </button>
       </li>

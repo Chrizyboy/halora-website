@@ -114,6 +114,7 @@ const T = {
     deeper: 'Mehr erfahren',
     deeperLinks: [['foerderung', 'Förderung'], ['photovoltaik', 'Photovoltaik'], ['waermepumpen', 'Wärmepumpen']] as [any, string][],
     roofText: (ml: string, m: string, kl: string, k: string) => `≈ ${ml}–${m} Module · ${kl}–${k} kWp · Luftbild mit gewählten Flächen und möglicher Belegung`,
+    roofTextNeed: (n: string, k: string, max: string) => `${n} Module · ${k} kWp, auf Ihren Verbrauch ausgelegt · Platz auf dem Dach für bis zu ${max} Module`,
     scoreKpi: 'Unabhängigkeits-Score',
   },
   fr: {
@@ -195,6 +196,7 @@ const T = {
     deeper: 'Poursuivre le calcul',
     deeperLinks: [['speicherrechner', 'Assistant batterie'], ['waermepumpenrechner', 'Calculateur PAC'], ['foerderung', 'Subventions']] as [any, string][],
     roofText: (ml: string, m: string, kl: string, k: string) => `≈ ${ml}–${m} modules · ${kl}–${k} kWc · photo aérienne avec pans choisis et disposition possible`,
+    roofTextNeed: (n: string, k: string, max: string) => `${n} modules · ${k} kWc, dimensionné selon votre consommation · place sur le toit pour jusqu’à ${max} modules`,
     scoreKpi: 'Score d’indépendance',
   },
 };
@@ -416,7 +418,9 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
     lang: L, tool: 'solarrechner', range: r!, assumptions, notices, offerUrl: offerUrl(L, params),
     address: useRoof ? hit?.label : undefined, canton: hit?.canton,
     roof: useRoof && analysis ? roofImageFromAnalysis(analysis.faces, selected, sum!.moduleRects, sum!.imageShift, sizing === 'need' ? kwp / KWP_PER_MODULE : undefined, sum!.moduleGroups) : undefined,
-    roofText: useRoof ? t.roofText(num(sum!.modulesLow, L), num(sum!.modules, L), num(sum!.kwpLow, L, 1), num(sum!.kwp, L, 1)) : undefined,
+    roofText: useRoof ? (sizing === 'need' && kwp < sum!.kwp - 0.01
+      ? t.roofTextNeed(num(Math.round(kwp / KWP_PER_MODULE), L), num(kwp, L, 1), num(sum!.modules, L))
+      : t.roofText(num(sum!.modulesLow, L), num(sum!.modules, L), num(sum!.kwpLow, L, 1), num(sum!.kwp, L, 1))) : undefined,
     consumption: load, battery, extraKpis: [{ label: t.scoreKpi, value: `${score} / 100` }],
     storage: storage ?? undefined,
     daten: {
