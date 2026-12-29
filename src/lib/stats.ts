@@ -10,7 +10,7 @@ const SECRET = () => env('STATS_SECRET') || env('LEAD_SECRET') || env('DASH_PASS
 export type Hit = { t: number; e: string; p: string; r?: string; d?: string; v: string; s?: string };
 
 const BOT = /bot|crawl|spider|slurp|bing|preview|facebookexternalhit|headless|lighthouse|pingdom|uptime|monitor|curl|wget|python|axios|node-fetch/i;
-export const EVENTS = ['view', 'rechner_start', 'rechner_pdf', 'beratung_klick', 'offerte_schritt', 'anfrage_gesendet'] as const;
+export const EVENTS = ['view', 'rechner_offen', 'rechner_start', 'rechner_ergebnis', 'rechner_pdf', 'rechner_bericht', 'rechner_abbruch', 'beratung_klick', 'offerte_schritt', 'anfrage_gesendet'] as const;
 
 const day = (t = Date.now()) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Zurich' }); // JJJJ-MM-TT
 const geraet = (ua: string, w: number) => (/ipad|tablet/i.test(ua) || (w >= 600 && w < 1024 && /mobile|android/i.test(ua)) ? 'Tablet' : /mobi|iphone|android/i.test(ua) || (w && w < 600) ? 'Handy' : 'Computer');

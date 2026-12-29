@@ -1,11 +1,12 @@
 // Energierechner: zuerst wählen (Solaranlage, Wärmepumpe, Ladestation), dann nur die Fragen dazu, eine Frage pro Bildschirm.
 // Am Ende ein gemeinsames Ergebnis: Gesamtübersicht oben, darunter je Anlage ein eigener Block. Wärmepumpe und Auto
 // erhöhen den Stromverbrauch, den die Solaranlage teilweise deckt (Eigenverbrauch steigt).
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { funnel } from '../../../lib/track';
 import { ASSUMPTIONS, recommendKwp, type Household } from '../../../lib/energy';
 import { analyseRoof, defaultSelection, orientationLabel, type RoofResult } from '../../../lib/roof';
 import { summarizeRoof, KWP_PER_MODULE } from '../../../lib/roofLayout';
-import { chfSpan, paybackText, solarRange, SOLAR } from '../../../lib/solarScenarios';
+import { chfSpan, paybackText, solarRange, subsidyText, SOLAR } from '../../../lib/solarScenarios';
 import { useRoofScan } from '../../../lib/roofImage';
 import RoofMap from './RoofMap';
 import RoofFaces from './RoofFaces';
@@ -24,9 +25,12 @@ const TEILE: { k: Teil; t: string; d: string; img: string }[] = [
   { k: 'wp', t: 'Wärmepumpe', d: 'Heizen ohne Öl und Gas', img: 'wp-luft' },
   { k: 'lade', t: 'Ladestation', d: 'Das Auto zu Hause laden', img: 'pv-laden' },
 ];
-interface Frage { k: string; teil?: Teil; nur?: Teil[]; f: string; h?: string; o: string[]; multi?: boolean }
+interface Frage { k: string; teil?: Teil; nur?: Teil[]; f: string; h?: string; o: string[]; multi?: boolean; ohneAdresse?: boolean }
 const FRAGEN: Frage[] = [
   { k: 'personen', nur: ['solar', 'wp'], f: 'Wie viele Personen leben im Haushalt?', o: ['1 Person', '2 Personen', '3 Personen', '4 Personen', '5 und mehr'] },
+  // nur ohne Adresse (Rechner-Prüfung Punkt 15): statt Gebäuderegister grob erfragt
+  { k: 'flaeche', teil: 'wp', ohneAdresse: true, f: 'Wie gross ist die beheizte Fläche etwa?', h: 'Wohnfläche aller beheizten Räume.', o: ['bis 120 m²', '120 bis 180 m²', '180 bis 250 m²', 'über 250 m²'] },
+  { k: 'baujahr', teil: 'wp', ohneAdresse: true, f: 'Wann wurde das Haus gebaut?', o: ['vor 1980', '1980 bis 2000', '2001 bis 2010', 'nach 2010'] },
   { k: 'heizung', teil: 'wp', f: 'Wie heizen Sie heute?', o: ['Öl', 'Gas', 'Elektro', 'Holz/Pellets', 'Andere'] },
   { k: 'verteilung', teil: 'wp', f: 'Wie wird die Wärme verteilt?', h: 'Das beeinflusst, wie effizient die Wärmepumpe arbeitet.', o: ['Radiatoren', 'Bodenheizung', 'Radiatoren und Bodenheizung'] },
   { k: 'renoviert', teil: 'wp', f: 'Was wurde in den letzten 20 Jahren erneuert?', h: 'Mehrfachauswahl möglich.', multi: true, o: ['Fenster', 'Fassade', 'Dach', 'Kellerdecke', 'Nichts davon'] },
@@ -35,6 +39,8 @@ const FRAGEN: Frage[] = [
   { k: 'distanz', teil: 'lade', f: 'Wie weit ist der Parkplatz vom Stromverteiler entfernt?', o: ['unter 10 m', '10 bis 25 m', 'über 25 m', 'Weiss nicht'] },
   { k: 'speicher', teil: 'solar', f: 'Möchten Sie einen Batteriespeicher?', h: 'Damit nutzen Sie den Sonnenstrom auch am Abend.', o: ['Ja', 'Nein', 'Weiss nicht'] },
 ];
+const FLAECHE: Record<string, number> = { 'bis 120 m²': 110, '120 bis 180 m²': 150, '180 bis 250 m²': 210, 'über 250 m²': 280 };
+const BAUJAHR: Record<string, number> = { 'vor 1980': 1965, '1980 bis 2000': 1990, '2001 bis 2010': 2005, 'nach 2010': 2015 };
 const TEIL_NAME: Record<Teil, string> = { solar: 'Solaranlage', wp: 'Wärmepumpe', lade: 'Ladestation' };
 const GRUND: Record<number, number> = { 1: 2000, 2: 3000, 3: 3800, 4: 4500, 5: 5200 }; // Haushaltsstrom ohne Heizung/Auto
 const YC: [number, number] = [850, 1250];
@@ -53,6 +59,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
   const [flaecheIn, setFlaecheIn] = useState(0);
   const [verbrauch, setVerbrauch] = useState(0);
   const [groesse, setGroesse] = useState<'roof' | 'need'>('need');
+  const [ohneAdr, setOhneAdr] = useState(false);
 
   // Von der Startseite: Auswahl und Adresse schon bekannt → direkt zur ersten Frage
   useEffect(() => {
@@ -64,7 +71,9 @@ export default function Energierechner({ start = [] as Teil[] }) {
   }, []);
 
   // Bildschirme: Auswahl, Adresse, dann nur die Fragen der gewählten Anlagen
-  const screens = useMemo(() => ['was', 'adresse', ...FRAGEN.filter((q) => (!q.teil || teile.has(q.teil)) && (!q.nur || q.nur.some((t) => teile.has(t)))).map((q) => q.k)], [teile]);
+  const fn = useRef<ReturnType<typeof funnel> | null>(null);
+  useEffect(() => { fn.current = funnel('energierechner'); }, []);
+  const screens = useMemo(() => ['was', 'adresse', ...FRAGEN.filter((q) => (!q.teil || teile.has(q.teil)) && (!q.nur || q.nur.some((t) => teile.has(t))) && (!q.ohneAdresse || ohneAdr)).map((q) => q.k)], [teile, ohneAdr]);
   const cur = screens[step];
   const total = screens.length + 1;
 
@@ -79,9 +88,10 @@ export default function Energierechner({ start = [] as Teil[] }) {
 
   const weiter = () => {
     if (cur === 'was' && !teile.size) { setMsg('Bitte wählen Sie mindestens eine Anlage.'); return; }
-    if (cur === 'adresse' && !hit) { setMsg('Bitte wählen Sie Ihre Adresse aus der Liste.'); return; }
+    if (cur === 'adresse' && !hit && !ohneAdr) { setMsg(teile.has('solar') ? 'Bitte wählen Sie Ihre Adresse aus der Liste.' : 'Bitte wählen Sie Ihre Adresse aus der Liste oder rechnen Sie ohne Adresse.'); return; }
     setMsg('');
-    if (step >= screens.length - 1) { setFertig(true); (window as any).haloraZaehlen?.('rechner_start'); return; }
+    if (step >= screens.length - 1) { setFertig(true); fn.current?.done(); (window as any).haloraZaehlen?.('rechner_ergebnis'); return; }
+    fn.current?.step(screens[step + 1]);
     setStep(step + 1);
   };
   useEffect(() => { document.querySelector('.ow')?.classList.toggle('is-res', fertig); }, [fertig]);
@@ -95,9 +105,12 @@ export default function Energierechner({ start = [] as Teil[] }) {
 
   // ---------- Rechnen ----------
   const personen = Math.max(1, parseInt(a1('personen', '3')) || 3);
+  // Ohne Adresse: Fläche und Baujahr aus den groben Antworten (Startwert, im Ergebnis änderbar)
+  useEffect(() => { if (ohneAdr && !hit && ant.flaeche?.[0] && FLAECHE[ant.flaeche[0]]) setFlaecheIn(FLAECHE[ant.flaeche[0]]); }, [ohneAdr, hit, ant.flaeche]);
+  const baujahr = geb?.baujahr || (ohneAdr ? BAUJAHR[a1('baujahr')] || 0 : 0);
   const wp = useMemo(() => teile.has('wp') && flaecheIn > 20
-    ? wpRechne({ heizung: a1('heizung', 'Öl'), verteilung: a1('verteilung', 'Radiatoren'), personen, renoviert: ant.renoviert || [], flaeche: flaecheIn, baujahr: geb?.baujahr || 0 })
-    : null, [teile, flaecheIn, geb, ant]);
+    ? wpRechne({ heizung: a1('heizung', 'Öl'), verteilung: a1('verteilung', 'Radiatoren'), personen, renoviert: ant.renoviert || [], flaeche: flaecheIn, baujahr })
+    : null, [teile, flaecheIn, geb, ant, baujahr]);
   const mfh = (geb?.wohnungen ?? 1) > 2;
   const lade = useMemo(() => teile.has('lade') ? ladeRechne({ anzahl: a1('anzahl', '1'), km: a1('km'), distanz: a1('distanz'), mfh }) : null, [teile, ant, mfh]);
   const grund = verbrauch || GRUND[Math.min(personen, 5)];
@@ -188,6 +201,11 @@ export default function Energierechner({ start = [] as Teil[] }) {
         ...(wp.heute > 0 ? [{ cells: [`Heizkosten heute (${a1('heizung', 'Öl')})`, `${chf(wp.heute)} pro Jahr`] }] : []),
         { cells: ['Stromkosten Wärmepumpe', `${chf(wp.kostenL)} pro Jahr`] },
         ...(wp.heute > 0 ? [{ cells: ['Ersparnis pro Jahr', wp.spar > 0 ? chf(wp.spar) : 'keine'], highlight: true }] : []),
+        ...(wp.ersatz && wp.mehr ? [
+          { cells: [`Vergleich: neue ${a1('heizung', 'Öl')}heizung`, chfR(...wp.ersatz)] },
+          { cells: ['Mehrkosten Wärmepumpe', chfR(...wp.mehr)] },
+          { cells: ['Mehrkosten sind bezahlt nach', wp.mehrJahre !== null && wp.mehrJahre <= 25 ? `etwa ${Math.round(wp.mehrJahre)} Jahren` : 'mehr als 25 Jahren'], highlight: true },
+        ] : []),
       ], note: 'Förderbeiträge von Kanton und Gemeinde klären wir für Ihre Adresse.' });
     }
     if (lade) {
@@ -210,6 +228,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
       notices: ['Alles Richtwerte inklusive Montage. Verbindlich ist die Offerte nach der kostenlosen Besichtigung.', ...(solarTeil?.notices ?? [])],
       cta: { label: teile.size > 1 ? 'Offerte für alles anfragen' : 'Offerte anfragen', url: `/offerte/?${off}`, text: 'Ihre Angaben sind im Formular bereits ausgefüllt. Wir antworten innert eines Arbeitstags.' },
       kwpBand: solarTeil?.kwpBand,
+      annahmen: SOLAR.version,
     };
   };
 
@@ -238,7 +257,10 @@ export default function Energierechner({ start = [] as Teil[] }) {
             <fieldset class="ow-p" key="adresse">
               <legend>Wo steht Ihr Haus?</legend>
               <p class="ow-h">{[teile.has('solar') && 'Ihr Dach', teile.has('wp') && 'Baujahr und Grösse'].filter(Boolean).join(' sowie ') || 'Die Gebäudedaten'} laden wir aus den Daten des Bundes.</p>
-              <AddressSearch lang="de" id="er-addr" label="Adresse" onPick={waehleAdresse} initial={hit?.label} />
+              <AddressSearch lang="de" id="er-addr" label="Adresse" onPick={(h: Hit) => { setOhneAdr(false); waehleAdresse(h); }} initial={hit?.label} />
+              {!teile.has('solar') && !hit && (
+                <p class="er-alt"><button type="button" class="ec-skip" onClick={() => { setOhneAdr(true); setMsg(''); fn.current?.step('ohne-adresse'); setStep(step + 1); }}>Ohne Adresse rechnen</button> · Wir fragen dann Fläche und Baujahr kurz nach.</p>
+              )}
             </fieldset>
           )}
           {q && (
@@ -301,7 +323,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
                   <div><dt>Anlage</dt><dd>{groesse === 'need' ? `${sol.kwp.low === sol.kwp.high ? num(sol.kwp.high, 'de', 1) : `${num(sol.kwp.low, 'de', 1)}–${num(sol.kwp.high, 'de', 1)}`} kWp, auf Ihren Verbrauch ausgelegt` : `${num(sum.kwpLow, 'de', 1)}–${num(sum.kwp, 'de', 1)} kWp · ${num(sum.modulesLow, 'de')}–${num(sum.modules, 'de')} Module`}</dd></div>
                   <div><dt>Strom pro Jahr</dt><dd>{zahl(Math.round(sol.mid.prod / 100) * 100)} kWh</dd></div>
                   <div><dt>Kosten</dt><dd>{chfSpan(sol.invest, 'de')}</dd></div>
-                  <div><dt>Förderung Bund</dt><dd>− {chfSpan(sol.subsidy, 'de')}</dd></div>
+                  <div><dt>Förderung Bund</dt><dd>{subsidyText(sol, 'de').value}<small class="er-kv__sub">{subsidyText(sol, 'de').sub}</small></dd></div>
                   {sol.tax.high > 0 && <div><dt>Steuerersparnis (geschätzt)</dt><dd>− {chfSpan(sol.tax, 'de')}</dd></div>}
                   <div><dt>Netto</dt><dd><b>{chfSpan(sol.net, 'de')}</b></dd></div>
                   {battery > 0 && <div><dt>Batteriespeicher</dt><dd>10 kWh, eingerechnet</dd></div>}
@@ -327,6 +349,11 @@ export default function Energierechner({ start = [] as Teil[] }) {
               {wp.heute > 0 && <div><dt>Heizkosten heute ({a1('heizung', 'Öl')})</dt><dd>{chf(wp.heute)} pro Jahr</dd></div>}
               <div><dt>Stromkosten Wärmepumpe</dt><dd>{chf(wp.kostenL)} pro Jahr{sol ? ', mit Sonnenstrom weniger' : ''}</dd></div>
               {wp.heute > 0 && <div><dt>Ersparnis pro Jahr</dt><dd><b>{wp.spar > 0 ? chf(wp.spar) : 'keine'}</b></dd></div>}
+              {wp.ersatz && wp.mehr && <>
+                <div><dt>Vergleich: neue {a1('heizung', 'Öl')}heizung<span class="er-kv__sub">die alte Heizung muss so oder so ersetzt werden</span></dt><dd>{chfR(...wp.ersatz)}</dd></div>
+                <div><dt>Mehrkosten Wärmepumpe</dt><dd>{chfR(...wp.mehr)}</dd></div>
+                <div><dt>Mehrkosten sind bezahlt nach</dt><dd><b>{wp.mehrJahre !== null && wp.mehrJahre <= 25 ? `etwa ${Math.round(wp.mehrJahre)} Jahren` : 'mehr als 25 Jahren'}</b></dd></div>
+              </>}
             </dl>
           ) : <p class="hs-msg">Bitte geben Sie die beheizte Fläche ein.</p>}
           <p class="wpr-note">{wp && wp.kw > 20 ? 'Bei grösseren Gebäuden ist die Schätzung grober. ' : ''}Förderbeiträge von Kanton und Gemeinde klären wir für Ihre Adresse.</p>

@@ -418,3 +418,53 @@
 .rm__legend i.rm__terr { background: #6e6e73; box-shadow: inset 0 0 0 1.5px #fff, 0 0 0 1px #6e6e73; }
 .rm__note { margin: 0; font-size: .8125rem; line-height: 1.45; color: var(--grey); overflow-wrap: anywhere; }
 .rm__note .tl-spin { margin-right: 8px; vertical-align: -3px; }
+/* Gewerbe: zwei Einstiege Kauf / Contracting */
+.sc-biz { display: grid; gap: 10px; padding: 20px; border: 1px solid var(--line); border-radius: 18px; margin: 24px 0; }
+.sc-biz p { margin: 0; color: var(--grey); font-size: .9375rem; }
+.sc-biz .tl-label { color: inherit; }
+.sc-biz__row { display: grid; gap: 10px; }
+@media (min-width: 640px) { .sc-biz__row { grid-template-columns: 1fr 1fr; } }
+.sc-biz__row .btn { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; text-align: left; min-height: 64px; padding: 12px 20px; border-radius: 16px; white-space: normal; }
+.sc-biz__row .btn b { white-space: nowrap; }
+.sc-biz__row .btn small { font-weight: 400; font-size: .8125rem; opacity: .8; }
+.sc-biz__row .btn { height: auto; line-height: 1.3; }
+.sc-biz__row .btn > * { align-self: stretch; text-align: left; }
+.sc-biz__row .btn { height: auto !important; padding: 14px 22px !important; }
+
+/* Was zahle ich wirklich? */
+.sc-pay { background: #fff; border: 1px solid var(--line, #e5e5ea); border-radius: 22px; padding: 22px 24px; }
+.sc-pay h3 { margin: 0 0 10px; }
+.sc-pay dl { margin: 0; display: grid; }
+.sc-pay dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line, #e5e5ea); }
+.sc-pay dl > div:first-child { border-top: 0; }
+.sc-pay dt { display: grid; gap: 2px; font-weight: 600; }
+.sc-pay dt small { font-weight: 400; color: var(--muted, #6e6e73); font-size: .85em; }
+.sc-pay dd { margin: 0; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sc-pay .is-total { border-top: 2px solid #1d1d1f; }
+.sc-pay .is-total dt, .sc-pay .is-total dd { font-size: 1.1em; }
+/* Angaben ändern */
+.sc-eyebrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.sc-change { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; text-underline-offset: 3px; font: inherit; font-size: .95em; cursor: pointer; opacity: .85; }
+@media (min-width: 1000px) { .sc-change { display: none; } }
+/* Mobile Ergebnisleiste */
+.sc-bar { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 60; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #1d1d1f; color: #fff; border-radius: 18px; padding: 10px 10px 10px 18px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+.sc-bar p { margin: 0; display: grid; line-height: 1.25; }
+.sc-bar span { font-size: .85em; opacity: .75; }
+.sc-bar .btn { min-height: 44px; padding: 0 18px; }
+@media (min-width: 1000px) { .sc-bar { display: none; } }
+/* Szenarien als Karten auf dem Handy */
+@media (max-width: 639px) {
+  .sc .tl-table, .sc .tl-table tbody, .sc .tl-table tr, .sc .tl-table th, .sc .tl-table td { display: block; }
+  .sc .tl-table thead { display: none; }
+  .sc .tl-table tr { border: 1px solid var(--line, #e5e5ea); border-radius: 16px; padding: 12px 16px; margin: 0 0 10px; }
+  .sc .tl-table tr.is-on { border-color: var(--gold, #e8a317); }
+  .sc .tl-table th[scope=row] { padding: 0 0 6px; text-align: left; }
+  .sc .tl-table td { display: flex; justify-content: space-between; padding: 4px 0; border: 0; text-align: right; }
+  .sc .tl-table td::before { content: attr(data-label); color: var(--muted, #6e6e73); text-align: left; }
+}
+@media (max-width: 639px) {
+  .sc .tl-table { min-width: 0 !important; width: 100%; }
+  .sc .tl-table caption { display: block; width: auto; text-align: left; }
+  .sc .tl-table-wrap { overflow: visible; }
+  .sc .tl-table td { white-space: normal; gap: 12px; }
+}

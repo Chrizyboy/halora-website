@@ -12,33 +12,36 @@
 //  5. Wärmepumpen-Modell (heatPumpAssessment) – realer Verbrauch vor Baujahr-Schätzung, Vorlauftemperatur → JAZ.
 // Grundsatz: keine Scheinpräzision – Tools zeigen Bandbreiten und verweisen auf Annahmen + Stichtag.
 
+import { PRONOVO, eiv, type Periode } from '../../lib/foerder';
+import { ANNAHMEN as AN } from '../../lib/annahmen';
+
 export const ASSUMPTIONS = {
-  stand: 'Oktober 2026',
-  vat: 0.081,
+  stand: AN.stand.de,
+  version: AN.version,
+  vat: AN.preise.mwst,
   // PV-Preis pro kWp exkl. MWST nach Anlagengrösse: Mediane aus 85 Offerten 12/2025–10/2026 (ohne Batterie, Ladestation,
   // Erweiterungen), geglättet und dazwischen interpoliert. Über 50 kWp vor allem Flachdächer Gewerbe (Ost/West, einfache Montage).
-  pvPricePoints: [
-    [4, 3000], [7, 2330], [10, 1950], [13, 1770], [16.5, 1680], [22, 1540], [30, 1380], [45, 1110], [76, 700], [180, 630], [400, 600],
-  ] as [number, number][],
-  // Pronovo Einmalvergütung (angebaute Anlagen), Leistungsbeitrag je kWp, gestaffelt
+  pvPricePoints: AN.preise.pvProKwp as unknown as [number, number][], // Quelle: src/lib/annahmen.ts
+  // Pronovo Einmalvergütung (angebaute Anlagen), Leistungsbeitrag je kWp, gestaffelt; Sätze bis 31.3.2027.
+  // Einzige Quelle: src/lib/foerder.ts (PRONOVO), hier nur für Anzeigen abgeleitet.
   pronovo: [
-    { upTo: 30, chfPerKwp: 360 },
-    { upTo: 100, chfPerKwp: 300 },
-    { upTo: Infinity, chfPerKwp: 250 },
+    { upTo: 30, chfPerKwp: PRONOVO.bis.auf },
+    { upTo: 100, chfPerKwp: PRONOVO.bis.gross },
+    { upTo: Infinity, chfPerKwp: PRONOVO.bis.sehrGross },
   ],
   // Batteriespeicher zusammen mit PV, inkl. Montage und MWST: lineare Anpassung an 61 Offerten bis 35 kWh
   // (exkl. MWST ≈ 2 556 CHF + 285 CHF/kWh; z. B. Sigenergy 9 kWh 3 967–4 350, 18.1 kWh ≈ 6 800–7 250 exkl.)
-  batteryPerKwh: 310,
-  batteryFixed: 2750,
+  batteryPerKwh: AN.preise.speicherProKwh,
+  batteryFixed: AN.preise.speicherFix,
   yieldDefault: 1050, // kWh/kWp: Median 1 059 aus 84 Offerten (Quartile 975–1 105)
   lifetime: 25,
   priceInflation: 0.021,
   degradation: 0.004,
   maintenanceShare: 0.01, // Unterhalt pro Jahr in % der Investition
-  taxRate: 0.25, // Grenzsteuersatz für Abzug bei Bestandsbauten
+  taxRate: AN.steuer.grenzsteuersatz, // Grenzsteuersatz für Abzug bei Bestandsbauten (src/lib/annahmen.ts)
   // Strompreis-Szenarien (CHF/kWh, Haushalt) und Rückvergütung zum Marktpreis
-  priceScenarios: { tief: 0.25, mittel: 0.272, hoch: 0.38 }, // mittel = «CH-Mittelwert 27.2 Rp./kWh» aus den Eturnity-Offerten
-  feedIn: 0.07,
+  priceScenarios: { ...AN.tarife.strom }, // src/lib/annahmen.ts
+  feedIn: AN.tarife.rueckliefer,
   co2: { grid: 0.1, oilPerLiter: 2.65, gasPerKwh: 0.228, petrolPerLiter: 2.37 }, // kg
   fuel: { oilChfPerLiter: 1.15, gasChfPerKwh: 0.14, petrolChfPerLiter: 1.85, oilKwhPerLiter: 10 },
   // Wärmepumpe
@@ -79,15 +82,9 @@ export function pvPricePerKwp(kwp: number) {
  * Beispiel 179.34 kWp: 30·360 + 70·300 + 79.34·250 = 51 635 (deckt sich mit Offerte 200008).
  * Ausführliche Konfiguration (Kategorien, Gültigkeit, Quelle): src/lib/subsidies.ts.
  */
-export function pronovoSubsidy(kwp: number) {
-  let rest = kwp, prev = 0, sum = 0;
-  for (const tier of A.pronovo) {
-    const part = Math.min(rest, tier.upTo - prev);
-    if (part <= 0) break;
-    sum += part * tier.chfPerKwp;
-    rest -= part; prev = tier.upTo;
-  }
-  return sum;
+export function pronovoSubsidy(kwp: number, periode: Periode = 'bis') {
+  // unter 2 kWp keine Einmalvergütung; Sätze je nach Inbetriebnahme bis 31.3.2027 oder ab 1.4.2027
+  return eiv(kwp, periode);
 }
 
 export interface Household {
@@ -97,6 +94,9 @@ export interface Household {
   hasHeatPump?: boolean; // geplant oder vorhanden
   ev: boolean;
   evKm?: number;
+  /** Wärmepumpe bzw. E-Auto gibt es schon, ihr Strom steckt bereits in consumption (nicht doppelt zählen) */
+  hpInBase?: boolean;
+  evInBase?: boolean;
 }
 
 export interface SolarInput {
@@ -109,22 +109,33 @@ export interface SolarInput {
 }
 
 /**
- * Eigenverbrauchsanteil – vereinfachtes Jahresmodell, kalibriert auf Richtwerte (25–35 % ohne, bis 70 % mit Speicher).
- *   r      = Last / Produktion
- *   share  = 0.18 + 0.32 · min(r, 1.5) / 1.5 (+0.05 E-Auto, +0.03 WP), max. 0.8
- *   direct = min(Prod · share, Last · (0.38 (+0.07 E-Auto, +0.04 WP)))
- *   battery= min(kWh · 250 Zyklen · 0.9 Wirkungsgrad, Prod − direct, (Last − direct) · 0.6)
+ * Eigenverbrauch nach Gebäudetyp (Rechner-Prüfung Punkt 11), vereinfachtes Jahresmodell.
+ *   p      = Produktion / Last,  r = 1 / p
+ *   share  = 0.18 + 0.32 · min(r, 1.5) / 1.5 (+0.05 E-Auto, +0.03 WP), max. 0.8   (wie viel Solarstrom zeitgleich gebraucht wird)
+ *   Deckel = höchster Anteil des Bedarfs, der ohne Speicher direkt vom Dach kommen kann, steigt mit p und flacht ab:
+ *            EFH      0.42 · (1 − e^(−1.3 p))  → p = 1: 31 %, p = 2: 39 %  (Abend und Nacht bleiben beim Netz)
+ *            MFH      0.52 · (1 − e^(−1.3 p))  → p = 1: 38 %, p = 2: 48 %  (mehrere Haushalte, Allgemeinstrom glätten die Last)
+ *            Betrieb  0.60 · (1 − e^(−1.5 p))  → p = 1: 47 %, p = 2: 57 %  (Verbrauch werktags am Tag)
+ *            + 7 Punkte E-Auto, + 4 Punkte WP (nur Wohnhaus)
+ *   direct = min(Prod · share, Last · Deckel)
+ *   battery= min(kWh · Zyklen · 0.9, Prod − direct, (Last − direct) · Abendanteil)
+ *            Zyklen/Abendanteil: Wohnhaus 250 / 0.5, Betrieb 200 / 0.4 (am Wochenende wenig Bedarf)
+ * Kalibriert an veröffentlichten Richtwerten (EnergieSchweiz, HTW-Unabhängigkeitsrechner): EFH 25–40 % Autarkie ohne, bis 70 % mit Speicher.
  * Für die detaillierte Speicherfrage gibt es batteryAssessment() (Monats-/Tagesprofil).
  */
-export function selfConsumption(prod: number, load: number, batteryKwh: number, opts: { ev?: boolean; hp?: boolean } = {}) {
-  if (prod <= 0) return { direct: 0, battery: 0, total: 0 };
-  const r = load / prod;
-  let share = 0.18 + 0.32 * Math.min(r, 1.5) / 1.5 + (opts.ev ? 0.05 : 0) + (opts.hp ? 0.03 : 0);
-  share = Math.min(0.8, share);
-  // Direktverbrauch ohne Speicher: typisch 25–35 % Autarkie im EFH, E-Auto und WP verschieben Last in den Tag
-  const direct = Math.min(prod * share, load * (0.38 + (opts.ev ? 0.07 : 0) + (opts.hp ? 0.04 : 0)));
-  // Speicher: ~250 Vollzyklen/Jahr, 90 % Wirkungsgrad, begrenzt durch Überschuss und Abend-/Nachtlast
-  const battery = batteryKwh > 0 ? Math.min(batteryKwh * 250 * 0.9, prod - direct, (load - direct) * 0.6) : 0;
+export type Gebaeudetyp = 'efh' | 'mfh' | 'betrieb';
+export const DECKEL: Record<Gebaeudetyp, { max: number; k: number }> = { efh: { max: 0.42, k: 1.3 }, mfh: { max: 0.52, k: 1.3 }, betrieb: { max: 0.6, k: 1.5 } };
+export function selfConsumption(prod: number, load: number, batteryKwh: number, opts: { ev?: boolean; hp?: boolean; business?: boolean; typ?: Gebaeudetyp } = {}) {
+  if (prod <= 0 || load <= 0) return { direct: 0, battery: 0, total: 0 };
+  const typ: Gebaeudetyp = opts.business ? 'betrieb' : opts.typ ?? 'efh';
+  const r = load / prod, p = prod / load;
+  const biz = typ === 'betrieb';
+  const share = biz ? Math.min(0.9, 0.3 + 0.45 * Math.min(r, 1.5) / 1.5)
+    : Math.min(0.8, 0.18 + 0.32 * Math.min(r, 1.5) / 1.5 + (opts.ev ? 0.05 : 0) + (opts.hp ? 0.03 : 0));
+  const d = DECKEL[typ];
+  const deckel = d.max * (1 - Math.exp(-d.k * p)) + (biz ? 0 : (opts.ev ? 0.07 : 0) + (opts.hp ? 0.04 : 0));
+  const direct = Math.min(prod * share, load * deckel);
+  const battery = batteryKwh > 0 ? Math.max(0, Math.min(batteryKwh * (biz ? 200 : 250) * 0.9, prod - direct, (load - direct) * (biz ? 0.4 : 0.5))) : 0;
   return { direct, battery, total: direct + battery };
 }
 
@@ -388,7 +399,7 @@ const OFFERS_2026 = 'Offerten 2026';
 export const ASSUMPTION_META: Record<string, AssumptionMeta> = {
   vat: { value: A.vat, source: 'ESTV, MWST-Normalsatz', stichtag: '2026-01-01', verified: true },
   pvPricePoints: { value: A.pvPricePoints, source: 'Offerten 2026, Mediane je Grössenklasse, interpoliert', stichtag: '2026-10-22', verified: true, note: 'Streuung je Dach ±15–25 %' },
-  pronovo: { value: A.pronovo, source: 'Pronovo EIV, abgeleitet aus ' + OFFERS_2026 + ', https://pronovo.ch', stichtag: '2026-10-06', verified: true, note: 'Inbetriebnahme vor 30.03.2027 (Offert-Fussnote); siehe subsidies.ts' },
+  pronovo: { value: PRONOVO, source: PRONOVO.quelle, stichtag: '2026-12-29', verified: true, note: 'bis 31.03.2027 und ab 01.04.2027 (Inbetriebnahme); ab 2 kWp; src/lib/foerder.ts' },
   batteryPerKwh: { value: A.batteryPerKwh, source: 'Offerten 2026, lineare Anpassung (61 Speicher mit PV)', stichtag: '2026-10-22', verified: true, note: 'inkl. Montage/MWST' },
   batteryFixed: { value: A.batteryFixed, source: 'Offerten 2026', stichtag: '2026-10-22', verified: true },
   yieldDefault: { value: A.yieldDefault, source: 'Offerten 2026 (Median 1 059 kWh/kWp)', stichtag: '2026-10-22', verified: true },
@@ -761,7 +772,7 @@ export function heatPumpAssessment(i: HeatPumpAssessmentInput) {
 const SRC_TEXT: Record<string, { de: [string, string]; fr: [string, string] }> = {
   priceScenarios: { de: ['Strompreis Bezug 0.25 / 0.27 / 0.38 CHF/kWh', 'Mittelwert wie in unseren Offerten (CH-Mittelwert), tief/hoch als Bandbreite'], fr: ['Prix d’achat de l’électricité 0,25 / 0,27 / 0,38 CHF/kWh', 'hypothèse de modèle, vérifiée avec les tarifs ElCom'] },
   feedIn: { de: ['Rückvergütung 0.07 CHF/kWh', 'Marktpreis-Niveau je nach Netzbetreiber'], fr: ['Rétribution 0,07 CHF/kWh', 'niveau du prix du marché selon brochure 2026, variable selon le gestionnaire de réseau'] },
-  pronovo: { de: ['Pronovo 360 / 300 / 250 CHF/kWp', 'abgeleitet aus Offerten 2026, massgebend ist pronovo.ch'], fr: ['Pronovo 360 / 300 / 250 CHF/kWc', 'dérivé des offres 2026, pronovo.ch fait foi'] },
+  pronovo: { de: [`Pronovo ab 2 kWp: bis 31.3.2027 ${PRONOVO.bis.auf} / ${PRONOVO.bis.gross} / ${PRONOVO.bis.sehrGross}, ab 1.4.2027 ${PRONOVO.ab.auf} / ${PRONOVO.ab.gross} / ${PRONOVO.ab.sehrGross} CHF/kWp`, 'Bundesrat 25.11.2026, massgebend ist pronovo.ch'], fr: [`Pronovo dès 2 kWc : jusqu’au 31.3.2027 ${PRONOVO.bis.auf} / ${PRONOVO.bis.gross} / ${PRONOVO.bis.sehrGross}, dès le 1.4.2027 ${PRONOVO.ab.auf} / ${PRONOVO.ab.gross} / ${PRONOVO.ab.sehrGross} CHF/kWc`, 'Conseil fédéral 25.11.2026, pronovo.ch fait foi'] },
   pvPricePoints: { de: ['PV-Preis pro kWp', 'Offerten 2026, interpoliert'], fr: ['Prix PV par kWc', 'offres 2026, interpolé'] },
   batteryPerKwh: { de: [`Speicherpreis ${A.batteryPerKwh} CHF/kWh + ${num(A.batteryFixed, 'de')} CHF inkl. MWST`, 'Speicher-Offerten 2026'], fr: [`Prix batterie ${A.batteryPerKwh} CHF/kWh + ${num(A.batteryFixed, 'fr')} CHF TTC`, '61 offres de batterie Halora 2026'] },
   batteryModel: { de: ['Speichermodell (nutzbare Kapazität, Verluste, Zyklen)', 'Datenblätter LFP und Modellannahmen'], fr: ['Modèle de batterie (capacité utile, pertes, cycles)', 'fiches techniques LFP et hypothèses de modèle'] },

@@ -8,9 +8,9 @@ import { offerUrl, readLeadParams, type Interest, type LeadParams } from '../../
 import { analyseRoof, defaultSelection, type RoofResult } from '../../../lib/roof';
 import { summarizeRoof, KWP_PER_MODULE } from '../../../lib/roofLayout';
 import {
-  chfSpan, manualKwpLow, numSpan, paybackText, pctSpan, scenarioTable, solarAssumptions, solarNotices, solarRange, SOLAR,
+  chfSpan, costBreakdown, manualKwpLow, storageCompare, storageRows, numSpan, paybackText, pctSpan, scenarioTable, solarAssumptions, solarNotices, solarRange, subsidyText, SOLAR,
 } from '../../../lib/solarScenarios';
-import { kwpBand, track } from '../../../lib/track';
+import { funnel, kwpBand, track } from '../../../lib/track';
 import { href } from '../../../data/site';
 import { ReportButton } from '../../report/ReportButton';
 import { buildSolarReport } from '../../report/solarReport';
@@ -26,6 +26,9 @@ import {
 
 const BATT = ['0', '5', '7.5', '10', '12.5', '15', '20'] as const;
 type Sizing = 'roof' | 'need';
+type Use = 'nein' | 'basis' | 'neu';
+type Building = 'efh' | 'mfh' | 'betrieb';
+type Periode3 = 'offen' | 'bis' | 'ab';
 const YIELD_CLAMP: [number, number] = [850, 1250];
 
 const T = {
@@ -61,8 +64,20 @@ const T = {
     kwp: 'Anlagenleistung', area: 'Geeignete Dachfläche',
     areaHint: (k: string) => `ergibt ca. ${k} kWp`,
     yield: 'Spezifischer Ertrag', yieldHint: 'Mittelland ca. 950–1 100, Voralpen bis 1 200 kWh/kWp',
-    cons: 'Stromverbrauch pro Jahr', consHint: 'ohne Wärmepumpe und E-Auto · 3–4 Personen ca. 4 500 kWh',
-    hp: 'Wärmepumpe vorhanden oder geplant', ev: 'E-Auto vorhanden oder geplant',
+    cons: 'Stromverbrauch heute pro Jahr', consHint: 'laut Stromrechnung · 3–4 Personen ohne Wärmepumpe und E-Auto ca. 4 500 kWh',
+    hp: 'Wärmepumpe', ev: 'Elektroauto',
+    useOpts: [['nein', 'Keine'], ['basis', 'Schon im Verbrauch'], ['neu', 'Kommt dazu']] as [Use, string][],
+    useLead: 'Was ist im Verbrauch schon enthalten, was kommt dazu?',
+    building: 'Gebäude', buildingOpts: [['efh', 'Einfamilienhaus'], ['mfh', 'Mehrfamilienhaus'], ['betrieb', 'Betrieb / Gewerbe']] as [Building, string][],
+    businessAuto: (k: string) => `Ab ${k} kWp rechnen wir wie bei einem Betrieb: Verbrauch tagsüber, ohne privaten Steuerabzug.`,
+    periode: 'Wann geht die Anlage etwa in Betrieb?', periodeOpts: [['offen', 'Weiss noch nicht'], ['bis', 'Bis 31.3.2027'], ['ab', 'Ab 1.4.2027']] as [Periode3, string][],
+    periodeHint: 'Ab 1. April 2027 zahlt Pronovo mehr pro kWp. Massgebend ist das Datum der Inbetriebnahme.',
+    payTitle: 'Was zahle ich wirklich?', stoTitle: 'Speicher: Was bringt er zusätzlich?', stoSub: (k: string, sel: boolean) => sel ? `Gleiche Anlage, ohne und mit Ihrem Speicher von ${k} kWh.` : `Gleiche Anlage, ohne und mit einem Speicher von ${k} kWh als Beispiel.`, change: 'Angaben ändern', barShow: 'Ergebnis', barNet: 'netto',
+    bizTitle: 'Für Ihren Betrieb', bizText: 'Wir prüfen beide Wege und rechnen sie für Ihren Betrieb durch.',
+    bizBuy: 'Kauf prüfen', bizContract: 'Contracting prüfen',
+    bizBuySub: 'Anlage gehört Ihnen, Förderung und Ertrag ebenfalls',
+    bizContractSub: 'ohne Investition, Sie kaufen den Solarstrom günstig vom Dach',
+    taxBiz: 'Betrieb: kein privater Steuerabzug',
     battery: 'Batteriespeicher', none: 'Ohne',
     existing: 'Bestehendes Gebäude (Investition steuerlich abziehbar)',
     result: 'Erste Einschätzung',
@@ -127,8 +142,20 @@ const T = {
     kwp: 'Puissance de l’installation', area: 'Surface de toit adaptée',
     areaHint: (k: string) => `soit env. ${k} kWc`,
     yield: 'Production spécifique', yieldHint: 'Plateau env. 950–1 100, Préalpes jusqu’à 1 200 kWh/kWc',
-    cons: 'Consommation annuelle', consHint: 'sans PAC ni voiture électrique · 3–4 personnes env. 4 500 kWh',
-    hp: 'Pompe à chaleur existante ou prévue', ev: 'Voiture électrique existante ou prévue',
+    cons: 'Consommation annuelle actuelle', consHint: 'selon la facture · 3–4 personnes sans PAC ni voiture électrique env. 4 500 kWh',
+    hp: 'Pompe à chaleur', ev: 'Voiture électrique',
+    useOpts: [['nein', 'Aucune'], ['basis', 'Déjà comprise'], ['neu', 'S’ajoute']] as [Use, string][],
+    useLead: 'Qu’est-ce qui est déjà compris dans la consommation, qu’est-ce qui s’ajoute ?',
+    building: 'Bâtiment', buildingOpts: [['efh', 'Maison individuelle'], ['mfh', 'Immeuble'], ['betrieb', 'Entreprise']] as [Building, string][],
+    businessAuto: (k: string) => `Dès ${k} kWc, nous calculons comme pour une entreprise : consommation de jour, sans déduction fiscale privée.`,
+    periode: 'Quand l’installation sera-t-elle mise en service ?', periodeOpts: [['offen', 'Je ne sais pas'], ['bis', 'Jusqu’au 31.3.2027'], ['ab', 'Dès le 1.4.2027']] as [Periode3, string][],
+    periodeHint: 'Dès le 1er avril 2027, Pronovo verse davantage par kWc. La date de mise en service fait foi.',
+    payTitle: 'Combien je paie vraiment ?', stoTitle: 'Batterie : que rapporte-t-elle en plus ?', stoSub: (k: string, sel: boolean) => sel ? `Même installation, sans et avec votre batterie de ${k} kWh.` : `Même installation, sans et avec une batterie de ${k} kWh à titre d’exemple.`, change: 'Modifier les données', barShow: 'Résultat', barNet: 'net',
+    bizTitle: 'Pour votre entreprise', bizText: 'Nous examinons les deux options pour votre entreprise.',
+    bizBuy: 'Examiner l’achat', bizContract: 'Examiner le contracting',
+    bizBuySub: 'l’installation vous appartient, avec subvention et rendement',
+    bizContractSub: 'sans investissement, vous achetez le courant solaire du toit',
+    taxBiz: 'entreprise : pas de déduction privée',
     battery: 'Batterie', none: 'Sans',
     existing: 'Bâtiment existant (investissement déductible des impôts)',
     result: 'Première estimation',
@@ -180,18 +207,35 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
   const [yieldIn, setYieldIn] = useState(ASSUMPTIONS.yieldDefault);
   const [sizing, setSizing] = useState<Sizing>('need');
   const [cons, setCons] = useState(4500);
-  const [hp, setHp] = useState(false);
-  const [ev, setEv] = useState(false);
+  const [hpUse, setHpUse] = useState<Use>('nein');
+  const [evUse, setEvUse] = useState<Use>('nein');
+  const [building, setBuilding] = useState<Building>('efh');
+  const [periode, setPeriode] = useState<Periode3>('offen');
+  const hp = hpUse === 'neu', ev = evUse === 'neu';
   const [bat, setBat] = useState<(typeof BATT)[number]>('0');
   const [existing, setExisting] = useState(true);
   const [price, setPrice] = useState(SOLAR.price);
   const [feedIn, setFeedIn] = useState(SOLAR.feedIn);
   const tracked = useRef({ start: false, done: false });
+  const fn = useRef<ReturnType<typeof funnel> | null>(null);
+  useEffect(() => { fn.current = funnel('solarrechner'); }, []);
+  // Mobile Ergebnisleiste: sichtbar, solange das Ergebnis nicht im Bild ist (nur unter 1000 px, Formular steht dann oben)
+  const heroRef = useRef<HTMLDivElement>(null);
+  const [heroSeen, setHeroSeen] = useState(true);
+  useEffect(() => {
+    const el = heroRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([e]) => setHeroSeen(e.isIntersecting || e.boundingClientRect.top < 0), { threshold: 0 });
+    io.observe(el);
+    return () => io.disconnect();
+  });
+  const goTo = (sel: string) => document.querySelector(sel)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   const start = () => { if (!tracked.current.start) { tracked.current.start = true; track('calc_start', { tool: 'solarrechner', lang: L }); } };
 
   async function pickAddress(h: Hit) {
     start();
+    fn.current?.step('dach');
     setHit(h); setManual(false); setRoofState('loading'); setAnalysis(null); setSelected(new Set());
     try {
       const r = await analyseRoof(h.x, h.y, h.egid, lang);
@@ -229,7 +273,8 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
   const toggleFace = (id: string) => setSelected((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
 
   const battery = Number(bat);
-  const h: Household = { consumption: cons, heating: hp ? 'wp' : 'oel', hasHeatPump: hp, ev };
+  // nur was neu dazukommt, erhöht den Verbrauch; was schon da ist, steckt in der Stromrechnung (nicht doppelt zählen)
+  const h: Household = { consumption: cons, heating: 'oel', hasHeatPump: hp, ev, hpInBase: hpUse === 'basis', evInBase: evUse === 'basis' };
   const load = householdLoad(h).total;
   const clampY = (y: number) => Math.max(YIELD_CLAMP[0], Math.min(YIELD_CLAMP[1], y || ASSUMPTIONS.yieldDefault));
   const yieldMid = useRoof ? clampY(sum!.yieldPerKwp) : yieldIn;
@@ -244,14 +289,21 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
     kwpLow = manualKwpLow(kwp);
   }
 
+  const rangeInput = { kwpLow, kwp, yieldPerKwp: yieldMid, yieldLow, household: h, battery, price, feedIn, existingBuilding: existing, business: building === 'betrieb', typ: building, periode };
   const range = useMemo(
-    () => (phase === 'calc' ? solarRange({ kwpLow, kwp, yieldPerKwp: yieldMid, yieldLow, household: h, battery, price, feedIn, existingBuilding: existing }) : null),
-    [phase, kwpLow, kwp, yieldMid, yieldLow, cons, hp, ev, battery, price, feedIn, existing],
+    () => (phase === 'calc' ? solarRange(rangeInput) : null),
+    [phase, kwpLow, kwp, yieldMid, yieldLow, cons, hpUse, evUse, battery, price, feedIn, existing, building, periode],
+  );
+  // Speicher-Vergleich mit derselben Anlage: gewählter Speicher, sonst 10 kWh als Beispiel
+  const storage = useMemo(
+    () => (phase === 'calc' && range ? storageCompare(rangeInput, battery > 0 ? battery : 10) : null),
+    [range],
   );
 
   useEffect(() => {
     if (range && !tracked.current.done) {
       tracked.current.done = true;
+      fn.current?.done();
       track('calc_done', { tool: 'solarrechner', lang: L, kwpBand: kwpBand(range.mid.kwp), source: useRoof ? 'roof' : 'manual' });
     }
   }, [range]);
@@ -260,7 +312,8 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
     lang: L, price, feedIn, priceEdited: price !== SOLAR.price, feedInEdited: feedIn !== SOLAR.feedIn,
     yieldPerKwp: yieldMid, yieldSource: useRoof ? 'roof' : yieldIn !== ASSUMPTIONS.yieldDefault ? 'manual' : 'default',
     roof: useRoof, kwp, battery, existingBuilding: existing, hp, ev, sizing: useRoof ? sizing : undefined,
-  }), [L, price, feedIn, yieldMid, useRoof, kwp, battery, existing, hp, ev, sizing]);
+    business: building === 'betrieb' || kwp >= SOLAR.businessKwp, typ: building, periode, hpInBase: hpUse === 'basis', evInBase: evUse === 'basis',
+  }), [L, price, feedIn, yieldMid, useRoof, kwp, battery, existing, hpUse, evUse, sizing, building, periode]);
   const notices = solarNotices(L, useRoof);
 
   const roofRange = sum && sum.kwp > 0 && (
@@ -278,7 +331,8 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
   useMeldung(phase === 'calc' && !!range && !!hit, () => hit && range ? { tool: 'solarrechner', adresse: hit.label, egid: hit.egid, leistungen: ['Solaranlage'], items: [
     ['Anlage', `${num(range.kwp.low, L, 1)}–${num(range.kwp.high, L, 1)} kWp`], ['Strom pro Jahr', `${num(Math.round(range.mid.prod / 100) * 100, L)} kWh`],
     ['Kosten nach Förderung', chfSpan(range.net, L)], ['Amortisation', paybackText(range.payback, L).short + ' Jahre'], ['Verbrauch', `${num(cons, L)} kWh`], ['Speicher', battery ? `${battery} kWh` : 'ohne'],
-    ['Wärmepumpe', hp ? 'ja' : 'nein'], ['Elektroauto', ev ? 'ja' : 'nein'],
+    ['Wärmepumpe', hpUse === 'neu' ? 'kommt dazu' : hpUse === 'basis' ? 'schon im Verbrauch' : 'nein'], ['Elektroauto', evUse === 'neu' ? 'kommt dazu' : evUse === 'basis' ? 'schon im Verbrauch' : 'nein'],
+    ['Gebäude', range.flags.business ? 'Betrieb' : building === 'mfh' ? 'Mehrfamilienhaus' : 'Einfamilienhaus'], ['Inbetriebnahme', periode === 'offen' ? 'offen' : periode === 'bis' ? 'bis 31.3.2027' : 'ab 1.4.2027'],
   ] } : null);
   if (phase === 'addr') {
     return (
@@ -336,7 +390,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
     interest, adresse: useRoof ? hit?.label : undefined, egid: useRoof ? hit?.egid : undefined,
     flaeche: useRoof ? Math.round(sum!.roofArea) : mode === 'area' ? area : undefined,
     kwp: r ? Math.round(r.mid.kwp * 10) / 10 : kwp, ertrag: r ? Math.round(r.mid.prod) : undefined, verbrauch: cons,
-    speicher: battery || undefined, heizung: hp ? 'wp' : undefined, quelle: 'solarrechner',
+    speicher: battery || undefined, heizung: hpUse !== 'nein' ? 'wp' : undefined, quelle: 'solarrechner',
   };
   const tb = r ? scenarioTable(r, L) : null;
   const buildReport = () => buildSolarReport({
@@ -345,6 +399,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
     roof: useRoof && analysis ? roofImageFromAnalysis(analysis.faces, selected, sum!.moduleRects, sum!.imageShift, sizing === 'need' ? kwp / KWP_PER_MODULE : undefined, sum!.moduleGroups) : undefined,
     roofText: useRoof ? t.roofText(num(sum!.modulesLow, L), num(sum!.modules, L), num(sum!.kwpLow, L, 1), num(sum!.kwp, L, 1)) : undefined,
     consumption: load, battery, extraKpis: [{ label: t.scoreKpi, value: `${score} / 100` }],
+    storage: storage ?? undefined,
   });
 
   return (
@@ -374,21 +429,25 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
             <button type="button" class="ec-skip sc-toaddr" onClick={() => { setManual(false); setPhase('addr'); }}>{t.toAddr}</button>
           </>
         )}
+        <Seg name="sc-building" label={t.building} value={building} options={t.buildingOpts} onChange={setBuilding} />
+        {building !== 'betrieb' && kwp >= SOLAR.businessKwp && <p class="tl-hint">{t.businessAuto(num(SOLAR.businessKwp, L))}</p>}
         <NumField id="sc-cons" label={t.cons} value={cons} onChange={setCons} unit="kWh" min={0} max={5000000} hint={t.consHint} />
-        <div class="tl-in__t">
-          <Toggle label={t.hp} checked={hp} onChange={setHp} />
-          <Toggle label={t.ev} checked={ev} onChange={setEv} />
-        </div>
+        <p class="tl-label">{t.useLead}</p>
+        <Seg name="sc-hp" label={t.hp} value={hpUse} options={t.useOpts} onChange={setHpUse} />
+        <Seg name="sc-ev" label={t.ev} value={evUse} options={t.useOpts} onChange={setEvUse} />
         <Seg name="sc-bat" label={t.battery} value={bat} options={BATT.map((b) => [b, b === '0' ? t.none : `${num(Number(b), L, 1)} kWh`] as [typeof b, string])} onChange={setBat} />
-        <Toggle label={t.existing} checked={existing} onChange={setExisting} />
+        {!(building === 'betrieb' || kwp >= SOLAR.businessKwp) && <Toggle label={t.existing} checked={existing} onChange={setExisting} />}
+        <Seg name="sc-periode" label={t.periode} value={periode} options={t.periodeOpts} onChange={setPeriode} />
+        <p class="tl-hint">{t.periodeHint}</p>
         <TariffFields lang={L} idPrefix="sc" price={price} feedIn={feedIn} onPrice={setPrice} onFeedIn={setFeedIn} />
       </form>
 
       <div class="tl-out" aria-live="polite">
         {r && pt && tb ? (
           <>
-            <div class="tl-out__hero fase fase--lg">
-              <p class="eyebrow">{t.result} · {numSpan(r.kwp, L, 0, 1)} {u}</p>
+            <div class="tl-out__hero fase fase--lg" id="sc-result" ref={heroRef}>
+              <p class="eyebrow sc-eyebrow">{t.result} · {numSpan(r.kwp, L, 0, 1)} {u}
+                <button type="button" class="sc-change tl-noprint" onClick={() => goTo('#sc-top')}>{t.change}</button></p>
               <dl class="tl-out__big">
                 <Kpi big label={t.payback} value={r.payback.low === null ? `> ${ASSUMPTIONS.lifetime}` : pt.short} unit={t.years} sub={pt.mid} />
                 <Kpi big label={t.gain} value={chfSpan(r.gain, L)} />
@@ -411,6 +470,23 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
               {mailOpen && <div class="sc-rep__mail tl-noprint"><MailForm lang={L} id="sc-mail-top" build={buildReport} /></div>}
             </div>
 
+            <section class="sc-pay" aria-label={t.payTitle}>
+              <h3 class="tl-label">{t.payTitle}</h3>
+              <dl>{costBreakdown(r, L).map((x) => (
+                <div class={x.total ? 'is-total' : ''}><dt>{x.label}<small>{x.sub}</small></dt><dd>{x.value}</dd></div>
+              ))}</dl>
+            </section>
+
+            {storage && (
+              <section class="sc-pay sc-sto" aria-label={t.stoTitle}>
+                <h3 class="tl-label">{t.stoTitle}</h3>
+                <p class="tl-hint">{t.stoSub(num(storage.kwh, L, storage.kwh % 1 ? 1 : 0), battery > 0)}</p>
+                <dl>{storageRows(storage, L).map((x) => (
+                  <div class={x.total ? 'is-total' : ''}><dt>{x.label}<small>{x.sub}</small></dt><dd>{x.value}</dd></div>
+                ))}</dl>
+              </section>
+            )}
+
             {(r.flags.small || r.flags.large || r.flags.noConsumption || r.flags.neverPays) && (
               <div class="tl-note sc-flags" role="note">
                 {r.flags.neverPays && <p>{t.never}</p>}
@@ -426,8 +502,8 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
               <Kpi label={t.autarky} value={pctSpan(r.autarky, L)} />
               <Kpi label={t.year1} value={chfSpan(r.year1, L, 10)} sub={t.year1Sub} />
               <Kpi label={t.invest} value={chfSpan(r.invest, L)} sub={t.investSub} />
-              <Kpi label={t.pronovo} value={'− ' + chfSpan(r.subsidy, L)} sub={t.pronovoSub} />
-              <Kpi label={t.tax} value={r.tax.high > 0 ? '− ' + chfSpan(r.tax, L) : '–'} sub={r.tax.high > 0 ? undefined : t.taxNone} />
+              <Kpi label={t.pronovo} {...subsidyText(r, L)} />
+              <Kpi label={t.tax} value={r.tax.high > 0 ? '− ' + chfSpan(r.tax, L) : '–'} sub={r.tax.high > 0 ? undefined : r.flags.business ? t.taxBiz : t.taxNone} />
               <Kpi label={t.co2} value={numSpan(r.co2, L, 0, 1)} unit="t" sub={t.perYear} />
             </dl>
 
@@ -441,7 +517,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
               <table class="tl-table">
                 <caption>{t.compare}</caption>
                 <thead><tr>{tb.head.map((c) => <th scope="col">{c}</th>)}</tr></thead>
-                <tbody>{tb.rows.map((row) => <tr class={row.highlight ? 'is-on' : ''}>{row.cells.map((c, i) => (i === 0 ? <th scope="row">{c}</th> : <td>{c}</td>))}</tr>)}</tbody>
+                <tbody>{tb.rows.map((row) => <tr class={row.highlight ? 'is-on' : ''}>{row.cells.map((c, i) => (i === 0 ? <th scope="row">{c}</th> : <td data-label={tb.head[i]}>{c}</td>))}</tr>)}</tbody>
               </table>
               <p class="tl-table__note">{tb.note}</p>
             </div>
@@ -453,6 +529,17 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
               <Gauge value={score} label={t.score} size={200} />
               <p>{t.scoreNote}</p>
             </div>
+
+            {r.flags.business && (
+              <div class="sc-biz tl-noprint">
+                <p class="tl-label">{t.bizTitle}</p>
+                <p>{t.bizText}</p>
+                <div class="sc-biz__row">
+                  <a class="btn" href={offerUrl(L, { ...params, quelle: 'solarrechner-gewerbe-kauf', anliegen: 'kauf' })}><b>{t.bizBuy}</b><small>{t.bizBuySub}</small></a>
+                  <a class="btn btn--ghost" href={offerUrl(L, { ...params, quelle: 'solarrechner-gewerbe-contracting', anliegen: 'contracting' })}><b>{t.bizContract}</b><small>{t.bizContractSub}</small></a>
+                </div>
+              </div>
+            )}
 
             <OfferCta lang={L} label={useRoof ? t.ctaRoof : t.cta} params={params}>
               <div class="sc-cta2">
@@ -475,6 +562,12 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
           <div class="tl-note" role="status"><p>{t.noneSelected}</p></div>
         )}
       </div>
+      {r && pt && !heroSeen && (
+        <div class="sc-bar tl-noprint" role="region" aria-label={t.result}>
+          <p><b>{r.payback.low === null ? `> ${ASSUMPTIONS.lifetime}` : pt.short} {t.years}</b><span>{chfSpan(r.net, L)} {t.barNet}</span></p>
+          <button type="button" class="btn" onClick={() => goTo('#sc-result')}>{t.barShow}</button>
+        </div>
+      )}
     </div>
   );
 }

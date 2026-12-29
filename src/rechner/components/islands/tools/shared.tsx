@@ -1,6 +1,7 @@
 // Gemeinsame Bausteine der Energie-Tools: Adresssuche (geo.admin / sonnendach), Eingaben, Gauge, Chart, CTA.
 // Alle Klassen mit Präfix "tl-" (Styles in src/styles/tools.css).
 import type { ComponentChildren } from 'preact';
+import { PRONOVO } from '../../../../lib/foerder';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ASSUMPTIONS, TOOL_ASSUMPTIONS, chf, num as rawNum } from '../../../lib/energy';
 import { offerUrl, type LeadParams } from '../../../lib/lead';
@@ -343,8 +344,8 @@ export function Assumptions({ lang, extra = [] }: { lang: Lang; extra?: string[]
       : `Production spécifique sans adresse : ${num(A.yieldDefault, lang)} kWh/kWc (Plateau) ; avec adresse selon toitsolaire.ch`,
     de ? `Anlagenpreis: ${chf(A.pvPricePoints[2][1], lang)}/kWp bei 10 kWp, gestaffelt nach Grösse, zzgl. ${pct(A.vat)} MWST (aus realen Offerten 2026)`
       : `Prix de l’installation : ${chf(A.pvPricePoints[2][1], lang)}/kWc pour 10 kWc, dégressif selon la taille, plus ${pct(A.vat)} TVA (offres réelles 2026)`,
-    de ? `Pronovo-Einmalvergütung: ${A.pronovo.map((p) => p.chfPerKwp).join(' / ')} CHF/kWp (bis 30 / bis 100 / über 100 kWp)`
-      : `Rétribution unique Pronovo : ${A.pronovo.map((p) => p.chfPerKwp).join(' / ')} CHF/kWc (jusqu’à 30 / jusqu’à 100 / plus de 100 kWc)`,
+    de ? `Pronovo-Einmalvergütung ab 2 kWp: ${PRONOVO.bis.auf} / ${PRONOVO.bis.gross} / ${PRONOVO.bis.sehrGross} CHF/kWp bei Inbetriebnahme bis 31.3.2027, ${PRONOVO.ab.auf} / ${PRONOVO.ab.gross} / ${PRONOVO.ab.sehrGross} CHF/kWp ab 1.4.2027 (bis 30 / 30–100 / ab 100 kWp)`
+      : `Rétribution unique Pronovo dès 2 kWc : ${PRONOVO.bis.auf} / ${PRONOVO.bis.gross} / ${PRONOVO.bis.sehrGross} CHF/kWc pour une mise en service jusqu’au 31.3.2027, ${PRONOVO.ab.auf} / ${PRONOVO.ab.gross} / ${PRONOVO.ab.sehrGross} CHF/kWc dès le 1.4.2027`,
     de ? `Batteriespeicher: ${chf(A.batteryPerKwh, lang)}/kWh + ${chf(A.batteryFixed, lang)} Grundkosten inkl. Montage und MWST; Ersatz nach 15 Jahren (70 % der Kosten)`
       : `Batterie : ${chf(A.batteryPerKwh, lang)}/kWh + ${chf(A.batteryFixed, lang)} de frais fixes, pose et TVA comprises ; remplacement après 15 ans (70 % du coût)`,
     de ? `Steuerabzug bei bestehenden Gebäuden: Grenzsteuersatz ${pct(A.taxRate, 0)} (je nach Kanton und Einkommen verschieden)`

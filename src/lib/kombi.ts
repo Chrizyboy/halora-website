@@ -3,7 +3,8 @@
 // zählt die Solaranlage selbst (ihr Eigenverbrauch steigt mit Wärmepumpe und Auto).
 import { E } from './energie';
 
-export const STROM = 0.27; // CHF pro kWh Netzstrom
+import { ANNAHMEN } from './annahmen';
+export const STROM = ANNAHMEN.tarife.strom.mittel; // CHF pro kWh Netzstrom (src/lib/annahmen.ts)
 
 // Heizwärme ohne Warmwasser in kWh pro m² und Jahr nach Baujahr
 export const spez = (j: number) => (!j ? 110 : j < 1950 ? 150 : j < 1970 ? 135 : j < 1980 ? 125 : j < 1990 ? 100 : j < 2000 ? 85 : j < 2010 ? 65 : j < 2016 ? 45 : 35);
@@ -38,7 +39,13 @@ export function wpRechne(x: WpIn) {
     : x.heizung === 'Elektro' ? waerme * STROM
     : x.heizung === 'Holz/Pellets' ? (waerme / 0.85) * 0.09 : 0;
   const stromL = waerme / jazL, stromS = waerme / jazS;
-  return { heiz, ww, waerme, kw, jazL, jazS, luft, sonde, heute, stromL, stromS, kostenL: stromL * STROM, kostenS: stromS * STROM, spar: heute > 0 ? heute - stromL * STROM : 0 };
+  const spar = heute > 0 ? heute - stromL * STROM : 0;
+  // Vergleich mit dem Ersatz der alten Heizung durch das gleiche System (Punkt 16): nur Mehrkosten der WP zählen
+  const alt = (ANNAHMEN.heizungErsatz as any)[x.heizung] as [number, number] | undefined;
+  const ersatz = alt ? (x.flaeche > 250 ? [alt[0] * 1.2, alt[1] * 1.3] as [number, number] : alt) : null;
+  const mehr: [number, number] | null = ersatz ? [Math.max(0, luft[0] - ersatz[1]), Math.max(0, luft[1] - ersatz[0])] : null;
+  const mehrJahre = mehr && spar > 0 ? (mehr[0] + mehr[1]) / 2 / spar : null;
+  return { heiz, ww, waerme, kw, jazL, jazS, luft, sonde, heute, stromL, stromS, kostenL: stromL * STROM, kostenS: stromS * STROM, spar, ersatz, mehr, mehrJahre };
 }
 
 export interface LadeIn { anzahl: string; km: string; distanz: string; mfh: boolean }
