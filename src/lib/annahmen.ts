@@ -8,12 +8,18 @@ export const ANNAHMEN = {
   stand: { de: 'Dezember 2026', fr: 'décembre 2026' },
   foerder: PRONOVO,
   tarife: {
-    // Strompreis Bezug Haushalt, CHF/kWh inkl. MWST. mittel = CH-Mittelwert der Eturnity-Offerten 2026, tief/hoch = Bandbreite
-    strom: { tief: 0.25, mittel: 0.272, hoch: 0.38 },
+    // Strompreis Bezug Haushalt, CHF/kWh INKL. MWST (das zahlt der Haushalt).
+    // mittel = ElCom-Median 2027 H4 (4'500 kWh), Standardprodukt: 26,56 Rp. exkl. MWST × 1,081 = 28,7 Rp.
+    // tief/hoch = Bandbreite für die Szenarien (Modellannahme)
+    strom: { tief: 0.25, mittel: 0.287, hoch: 0.38 },
+    // Strompreis Bezug Betrieb, CHF/kWh EXKL. MWST (Betriebe ziehen die MWST als Vorsteuer ab; Kosten darum ebenfalls exkl. MWST).
+    // ElCom-Median 2027, Standardprodukt: C2 (30'000 kWh) 24,35 Rp., C3 (150'000 kWh) 23,97 Rp.; C2 bis 100'000 kWh, darüber C3
+    betrieb: { c2: 0.2435, c3: 0.2397, grenzeKwh: 100000 },
+    quelleStrom: 'ElCom, Median 2027, Standardprodukt (strompreis.elcom.admin.ch)',
     // Rückliefertarif CHF/kWh (ab 2026 Mindestvergütung nach Netzbetreiber, Richtwert)
     rueckliefer: 0.07,
-    quelle: 'Eturnity-Offerten 2026 (CH-Mittelwert), ElCom-Tarife 2026, pvtarif.ch',
-    stand: 'Oktober 2026',
+    quelle: 'ElCom, Median 2027, Standardprodukt; Rückliefertarif: pvtarif.ch',
+    stand: 'Dezember 2026',
   },
   preise: {
     // PV-Preis CHF/kWp exkl. MWST nach Anlagengrösse: Mediane aus 85 Offerten 12/2025 bis 10/2026, geglättet

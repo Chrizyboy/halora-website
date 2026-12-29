@@ -180,7 +180,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
     if (sol && sum && roof) {
       solarTeil = buildSolarReport({
         lang: 'de', tool: 'solarrechner', range: sol, offerUrl: `/offerte/?${off}`, address: hit?.label, canton: hit?.canton,
-        assumptions: solarAssumptions({ lang: 'de', price: SOLAR.price, feedIn: SOLAR.feedIn, priceEdited: false, feedInEdited: false, yieldPerKwp: sum.yieldPerKwp, yieldSource: 'roof', roof: true, kwp: sum.kwp, battery, existingBuilding: true, hp: !!wp, ev: !!lade, periode } as any),
+        assumptions: solarAssumptions({ lang: 'de', price: sol ? sol.mid.price : SOLAR.price, business: sol?.flags.business, feedIn: SOLAR.feedIn, priceEdited: false, feedInEdited: false, yieldPerKwp: sum.yieldPerKwp, yieldSource: 'roof', roof: true, kwp: sum.kwp, battery, existingBuilding: true, hp: !!wp, ev: !!lade, periode } as any),
         notices: solarNotices('de', true),
         roof: roofImageFromAnalysis(roof.faces, sel, sum.moduleRects, sum.imageShift, groesse === 'need' ? sol.kwp.high / KWP_PER_MODULE : undefined, sum.moduleGroups),
         roofText: groesse === 'need' ? `${num(Math.round(sol.kwp.high / KWP_PER_MODULE), 'de')} Module · ${num(sol.kwp.high, 'de', 1)} kWp, auf Ihren Verbrauch ausgelegt` : `${num(sum.modulesLow, 'de')}–${num(sum.modules, 'de')} Module · ${num(sum.kwpLow, 'de', 1)}–${num(sum.kwp, 'de', 1)} kWp`,

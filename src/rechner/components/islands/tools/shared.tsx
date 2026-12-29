@@ -377,37 +377,39 @@ export const phonePrimary = (lang: Lang) => (lang === 'de' ? company.locations[0
 const TF = {
   de: {
     title: 'Ihre Tarife', lead: 'Passen Sie die Werte an Ihre Stromrechnung an. Alle Ergebnisse rechnen sofort neu.',
-    price: 'Strompreis (Netzbezug)', priceHint: (d: string) => `Standard ${d} Rp./kWh (mittleres Szenario, Stand ${SOLAR.stand.de}). Ihren Tarif finden Sie auf der Stromrechnung oder bei der ElCom.`,
+    price: 'Strompreis (Netzbezug)', priceHint: (d: string, b?: boolean) => `Standard ${d} Rp./kWh ${b ? 'exkl. MWST (Betrieb' : 'inkl. MWST (Haushalt'}, ElCom-Median 2027). Ihren Tarif finden Sie auf der Stromrechnung oder bei der ElCom.`,
     feed: 'Rückvergütung (Einspeisung)', feedHint: (d: string) => `Standard ${d} Rp./kWh (Stand ${SOLAR.stand.de}). Die Vergütung hängt von Ihrem Netzbetreiber ab. Tarife auf pvtarif.ch.`,
     unit: 'Rp./kWh', reset: 'Standardwerte',
   },
   fr: {
     title: 'Vos tarifs', lead: 'Adaptez les valeurs à votre facture d’électricité – tous les résultats sont recalculés aussitôt.',
-    price: 'Prix de l’électricité (réseau)', priceHint: (d: string) => `Par défaut ${d} ct./kWh (scénario moyen, état ${SOLAR.stand.fr}). Votre tarif figure sur votre facture ou auprès de l’ElCom.`,
+    price: 'Prix de l’électricité (réseau)', priceHint: (d: string, b?: boolean) => `Par défaut ${d} ct./kWh ${b ? 'hors TVA (entreprise' : 'TVA comprise (ménage'}, médiane ElCom 2027). Votre tarif figure sur votre facture ou auprès de l’ElCom.`,
     feed: 'Rétribution (injection)', feedHint: (d: string) => `Par défaut ${d} ct./kWh (état ${SOLAR.stand.fr}). La rétribution dépend de votre gestionnaire de réseau – tarifs sur pvtarif.ch.`,
     unit: 'ct./kWh', reset: 'Valeurs par défaut',
   },
 };
 
 /** Strompreis und Rückvergütung (in Rp./kWh) – editierbar mit Standardwert, Quelle und Stichtag. */
-export function TariffFields({ lang, idPrefix, price, feedIn, onPrice, onFeedIn }: {
+export function TariffFields({ lang, idPrefix, price, feedIn, onPrice, onFeedIn, std = SOLAR.price, business = false }: {
   lang: Lang; idPrefix: string; price: number; feedIn: number; onPrice: (chf: number) => void; onFeedIn: (chf: number) => void;
+  /** Standardpreis: Haushalt inkl. MWST, Betrieb exkl. MWST (ElCom-Median 2027) */
+  std?: number; business?: boolean;
 }) {
   const t = TF[lang];
   const r = (x: number) => Math.round(x * 1000) / 10;
-  const edited = r(price) !== r(SOLAR.price) || r(feedIn) !== r(SOLAR.feedIn);
+  const edited = r(price) !== r(std) || r(feedIn) !== r(SOLAR.feedIn);
   return (
     <fieldset class="tl-tariff">
       <legend class="tl-label">{t.title}</legend>
       <p class="tl-hint tl-tariff__lead">{t.lead}</p>
       <NumField id={idPrefix + '-price'} label={t.price} value={r(price)} onChange={(v) => onPrice(v / 100)} unit={t.unit} min={0} max={200} step={0.1}
-        hint={t.priceHint(num(r(SOLAR.price), lang, 1))} />
+        hint={t.priceHint(num(r(std), lang, 1), business)} />
       <NumField id={idPrefix + '-feed'} label={t.feed} value={r(feedIn)} onChange={(v) => onFeedIn(v / 100)} unit={t.unit} min={0} max={100} step={0.1}
         hint={t.feedHint(num(r(SOLAR.feedIn), lang, 1))} />
       <p class="tl-tariff__links">
         <a href="https://www.strompreis.elcom.admin.ch" target="_blank" rel="noopener">ElCom ↗</a>
         <a href="https://www.pvtarif.ch" target="_blank" rel="noopener">pvtarif.ch ↗</a>
-        {edited && <button type="button" class="ec-skip" onClick={() => { onPrice(SOLAR.price); onFeedIn(SOLAR.feedIn); }}>{t.reset}</button>}
+        {edited && <button type="button" class="ec-skip" onClick={() => { onPrice(std); onFeedIn(SOLAR.feedIn); }}>{t.reset}</button>}
       </p>
     </fieldset>
   );
