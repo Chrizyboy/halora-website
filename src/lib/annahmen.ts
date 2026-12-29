@@ -4,7 +4,7 @@
 import { PRONOVO } from './foerder';
 
 export const ANNAHMEN = {
-  version: '2026-12-29',
+  version: '2026-12-29.3',
   stand: { de: 'Dezember 2026', fr: 'décembre 2026' },
   foerder: PRONOVO,
   tarife: {
@@ -34,6 +34,12 @@ export const ANNAHMEN = {
     Gas: [15000, 22000] as [number, number],
     quelle: 'Richtwert Halora, Bestätigung durch die Geschäftsleitung offen',
     bestaetigt: false,
+    stand: 'Dezember 2026',
+  },
+  mobil: {
+    // E-Auto-Verbrauch ab Steckdose: rund 16 kWh/100 km Fahrzeugverbrauch plus rund 11 % Ladeverlust (TCS-Messung Heimladen 11 kW, Dezember 2025)
+    kwhPro100: 18,
+    quelle: 'TCS, Ladeverluste beim Heimladen (Dezember 2025); Fahrzeugverbrauch Richtwert',
     stand: 'Dezember 2026',
   },
   steuer: {
