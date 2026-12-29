@@ -37,7 +37,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
 
   const leistungen = fd.getAll('leistung').map(String).filter(Boolean);
   const d: Record<string, any> = {
-    Name: name, 'E-Mail': mail, Telefon: g('telefon'), Adresse: g('adresse'), PLZ: g('plz'), Ort: g('ort'),
+    Name: name, Firma: g('firmenname').slice(0, 120), 'E-Mail': mail, Telefon: g('telefon'), Adresse: g('adresse'), PLZ: g('plz'), Ort: g('ort'),
     Leistung: leistungen.map((l) => LABEL[l] || l).join(', '), Kunde: g('kunde'), Nachricht: g('nachricht'),
     Erreichbar: g('erreichbar'), Details: g('details'), Quelle: g('quelle') || request.headers.get('referer') || '',
     Anliegen: ['kauf', 'contracting'].includes(g('anliegen')) ? g('anliegen') : '',

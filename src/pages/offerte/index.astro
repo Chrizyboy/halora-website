@@ -99,6 +99,7 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
 
           <fieldset class="ow-p" data-k="kontakt" hidden>
             <legend>Wie erreichen wir Sie?</legend>
+            <label class="f" data-firma hidden><span>Firma</span><input name="firmenname" autocomplete="organization" maxlength="120" /></label>
             <div class="lf-g">
               <label class="f"><span>Vorname *</span><input name="vorname" autocomplete="given-name" required /></label>
               <label class="f"><span>Nachname *</span><input name="nachname" autocomplete="family-name" required /></label>
@@ -242,7 +243,10 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
   // Einzelauswahl: nach dem Antippen automatisch zur nächsten Frage
   let auto: number | undefined;
   f.addEventListener('change', (e) => { const t = e.target as HTMLInputElement; const p = cur(); if (t.type === 'radio' && p.hasAttribute('data-auto') && p.contains(t)) { clearTimeout(auto); auto = window.setTimeout(() => { save(); show(step + 1); }, 280); } else if (p.contains(t)) next.textContent = p.dataset.k === 'fotos' ? next.textContent! : 'Weiter'; });
-  f.addEventListener('change', (e) => { save(); if ((e.target as HTMLInputElement).name === 'leistung') { const onlySvc = sel().length > 0 && sel().every((v) => v === 'service'); (document.querySelector('[data-card-std]') as HTMLElement).hidden = onlySvc; (document.querySelector('[data-card-svc]') as HTMLElement).hidden = !onlySvc; } });
+  // Firmenname nur bei Betrieben, Landwirtschaft, Gemeinden oder Gewerbe-Anfragen aus dem Solarrechner
+  const firmaZeigen = () => { const k = (f.querySelector('[name=kunde]:checked') as HTMLInputElement | null)?.value || ''; (f.querySelector('[data-firma]') as HTMLElement).hidden = !(['gewerbe', 'landwirtschaft', 'gemeinde'].includes(k) || !!f.querySelector('input[type=hidden][name=anliegen]')); };
+  firmaZeigen();
+  f.addEventListener('change', (e) => { firmaZeigen(); save(); if ((e.target as HTMLInputElement).name === 'leistung') { const onlySvc = sel().length > 0 && sel().every((v) => v === 'service'); (document.querySelector('[data-card-std]') as HTMLElement).hidden = onlySvc; (document.querySelector('[data-card-svc]') as HTMLElement).hidden = !onlySvc; } });
 
   // Fotos: verkleinern auf max. 1800 px, als JPEG
   const thumbs = f.querySelector('[data-thumbs]') as HTMLElement; const inp = f.querySelector('[name=fotos_in]') as HTMLInputElement;
@@ -290,7 +294,7 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
       const r = await fetch(`https://api3.geo.admin.ch/rest/services/ech/MapServer/ch.bfs.gebaeude_wohnungs_register/${egid}_0?returnGeometry=false`, { signal: AbortSignal.timeout(2500) });
       const gklas = (await r.json())?.feature?.attributes?.gklas;
       const art = gklas === 1110 ? 'efh' : gklas === 1121 || gklas === 1122 ? 'mfh' : '';
-      if (art) { setVal('kunde', art); bekannt.add('kunde'); }
+      if (art) { setVal('kunde', art); bekannt.add('kunde'); firmaZeigen(); }
     } catch { /* Frage bleibt */ }
   }
   show(!bekannt.has('leistung') && (q.has('leistung') || q.has('interest')) ? 1 : 0);
