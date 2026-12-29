@@ -19,7 +19,15 @@ export const betriebPvProKwp = (kwp: number) => {
   return Math.min(...ANNAHMEN.preise.betrieb.kurve.map(([a, b]) => a * kwp + b)) / kwp;
 };
 /** Anlagenpreis CHF/kWp exkl. MWST: Haushalt eigene Staffel (Offerten 2026), Betrieb Marktpreis BFE */
-export const anlagePreisProKwp = (kwp: number, business?: boolean) => (business ? betriebPvProKwp(kwp) : pvPricePerKwp(kwp));
+/** Haushalt: bis 30 kWp eigene Staffel, 30–50 kWp linear zur BFE-Kurve, darüber Kurve (ANNAHMEN.preise.betrieb.uebergang) */
+export const haushaltPvProKwp = (kwp: number) => {
+  const [u0, u1] = ANNAHMEN.preise.betrieb.uebergang;
+  if (kwp <= u0) return pvPricePerKwp(kwp);
+  if (kwp >= u1) return betriebPvProKwp(kwp);
+  const w = (kwp - u0) / (u1 - u0);
+  return (1 - w) * pvPricePerKwp(kwp) + w * betriebPvProKwp(kwp);
+};
+export const anlagePreisProKwp = (kwp: number, business?: boolean) => (business ? betriebPvProKwp(kwp) : haushaltPvProKwp(kwp));
 
 /** Strompreis Betrieb exkl. MWST nach Jahresverbrauch: ElCom-Median 2027 C2 bis 100'000 kWh, darüber C3 (src/lib/annahmen.ts). */
 export const betriebPreis = (verbrauchKwh: number) => {
@@ -444,10 +452,10 @@ export function solarAssumptions(c: AssumptionContext): AssumptionItem[] {
     {
       label: de ? 'Anlagenpreis' : 'Prix de l’installation',
       value: c.business
-        ? (de ? `${n(Math.round(betriebPvProKwp(c.kwp)))} CHF/${u} exkl. MWST bei ${n(c.kwp, 1)} ${u} (Marktpreis, Aufdach, vor Förderung, ohne Speicher); bei 100–300 kWp liegt die mittlere Hälfte der Anlagen bei ${n(ANNAHMEN.preise.betrieb.spanne100bis300[0])}–${n(ANNAHMEN.preise.betrieb.spanne100bis300[1])} CHF/${u}`
+        ? (de ? `${n(Math.round(betriebPvProKwp(c.kwp)))} CHF/${u} exkl. MWST bei ${n(c.kwp, 1)} ${u} (Marktpreis, Aufdach, vor Förderung, ohne Speicher; Indach kostet deutlich mehr und wird in der Offerte berechnet); bei 100–300 kWp liegt die mittlere Hälfte der Anlagen bei ${n(ANNAHMEN.preise.betrieb.spanne100bis300[0])}–${n(ANNAHMEN.preise.betrieb.spanne100bis300[1])} CHF/${u}`
           : `${n(Math.round(betriebPvProKwp(c.kwp)))} CHF/${u} hors TVA pour ${n(c.kwp, 1)} ${u} (prix du marché, surimposé, avant subvention, sans batterie) ; pour 100–300 kWc, la moitié centrale des installations se situe entre ${n(ANNAHMEN.preise.betrieb.spanne100bis300[0])} et ${n(ANNAHMEN.preise.betrieb.spanne100bis300[1])} CHF/${u}`)
-        : de ? `${n(Math.round(pvPricePerKwp(c.kwp)))} CHF/${u} exkl. MWST bei ${n(c.kwp, 1)} ${u}, gestaffelt nach Grösse; inkl. Montage`
-        : `${n(Math.round(pvPricePerKwp(c.kwp)))} CHF/${u} hors TVA pour ${n(c.kwp, 1)} ${u}, dégressif selon la taille ; pose comprise`,
+        : de ? `${n(Math.round(haushaltPvProKwp(c.kwp)))} CHF/${u} exkl. MWST bei ${n(c.kwp, 1)} ${u}, gestaffelt nach Grösse, Aufdach; inkl. Montage${c.kwp > ANNAHMEN.preise.betrieb.uebergang[0] ? `; ab ${ANNAHMEN.preise.betrieb.uebergang[0]} ${u} gleitend zum Marktpreis (${ANNAHMEN.preise.betrieb.quelle})` : ''}. Indach kostet deutlich mehr und wird in der Offerte berechnet.`
+        : `${n(Math.round(haushaltPvProKwp(c.kwp)))} CHF/${u} hors TVA pour ${n(c.kwp, 1)} ${u}, dégressif selon la taille, surimposé ; pose comprise${c.kwp > ANNAHMEN.preise.betrieb.uebergang[0] ? ` ; dès ${ANNAHMEN.preise.betrieb.uebergang[0]} ${u} progressivement vers le prix du marché` : ''}. L’intégration en toiture coûte nettement plus et est calculée dans l’offre.`,
       source: c.business ? ANNAHMEN.preise.betrieb.quelle : offers, date: st,
     },
     { label: de ? 'Mehrwertsteuer' : 'TVA', value: c.business ? (de ? `nicht eingerechnet: Betriebe ziehen die MWST (${pct(A.vat)}) als Vorsteuer ab; Kosten und Strompreis darum beide exkl. MWST` : `non comptée : les entreprises récupèrent la TVA (${pct(A.vat)}) ; coûts et prix de l’électricité tous deux hors TVA`) : pct(A.vat), source: de ? 'Normalsatz ESTV' : 'Taux normal AFC', date: st },

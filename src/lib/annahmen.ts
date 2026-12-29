@@ -4,7 +4,7 @@
 import { PRONOVO } from './foerder';
 
 export const ANNAHMEN = {
-  version: '2026-12-29.5',
+  version: '2026-12-29.6',
   stand: { de: 'Dezember 2026', fr: 'décembre 2026' },
   foerder: PRONOVO,
   tarife: {
@@ -38,6 +38,8 @@ export const ANNAHMEN = {
       kurve: [[1628, 5278], [681, 76265]] as [number, number][],
       spanne100bis300: [907, 1597] as [number, number], // CHF/kWp, mittlere Hälfte der Anlagen 100–300 kW
       quelle: 'EnergieSchweiz/BFE, Preisbeobachtungsstudie 2025 (Planair, 3.8.2026)',
+      // Haushalt: gleitender Übergang von der eigenen Staffel zur Kurve (Entscheid Chris 29.12.2026), kein Preissprung bei 50 kWp
+      uebergang: [30, 50] as [number, number],
     },
     stand: 'Oktober 2026',
   },
