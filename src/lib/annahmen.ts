@@ -4,7 +4,7 @@
 import { PRONOVO } from './foerder';
 
 export const ANNAHMEN = {
-  version: '2026-12-29',
+  version: '2026-12-29.2',
   stand: { de: 'Dezember 2026', fr: 'décembre 2026' },
   foerder: PRONOVO,
   tarife: {
@@ -25,6 +25,13 @@ export const ANNAHMEN = {
     mwst: 0.081,
     quelle: '85 PV-Offerten und 61 Speicher-Offerten 12/2025 bis 10/2026',
     stand: 'Oktober 2026',
+  },
+  ertrag: {
+    // Ertrag mit Adresse wie sonnendach.ch: kWh/kWp = mittlere Einstrahlung der Dachfläche × Performance Ratio
+    performanceRatio: 0.8,
+    bundWirkungsgrad: 0.2, // geo.admin: stromertrag = gstrahlung × 0,16 = × 0,20 × 0,80
+    quelle: 'Bundesamt für Energie, sonnendach.ch (Performance Ratio 80 %)',
+    stand: 'Dezember 2026',
   },
   heizungErsatz: {
     // Vergleich (Rechner-Prüfung Punkt 16): was ein Ersatz der alten Heizung durch das gleiche System kosten würde,
