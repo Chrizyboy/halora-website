@@ -527,8 +527,8 @@ export function solarNotices(lang: Lang, roof: boolean, yieldPerKwp?: number) {
   const n = [
     de ? 'Erste Analyse, kein verbindliches Angebot. Alle Werte sind Richtwerte auf Basis öffentlicher Daten und unserer Offerten 2026.'
       : 'Première analyse, pas une offre ferme. Toutes les valeurs sont indicatives, basées sur des données publiques et nos offres 2026.',
-    de ? 'Kamine, Dachfenster, Lüftungen, Gauben, Schneefang, Statik und Zugang können die Belegung verändern. Die definitive Modulbelegung legen wir nach der Besichtigung vor Ort fest.'
-      : 'Cheminées, fenêtres de toit, ventilations, lucarnes, arrêts de neige, statique et accès peuvent modifier la disposition. La disposition définitive des modules est fixée après la visite sur place.',
+    de ? 'Das Luftbild zeigt nicht jedes Hindernis sicher, etwa Terrassen, Gauben, Oblichter oder Glasdächer. Kamine, Dachfenster, Lüftungen, Gauben, Schneefang, Statik und Zugang können die Belegung verändern. Die definitive Modulbelegung legen wir nach der Besichtigung vor Ort fest.'
+      : 'L’image aérienne ne montre pas chaque obstacle avec certitude, par exemple terrasses, lucarnes, lanterneaux ou toits vitrés. Cheminées, fenêtres de toit, ventilations, lucarnes, arrêts de neige, statique et accès peuvent modifier la disposition. La disposition définitive des modules est fixée après la visite sur place.',
     de ? 'Mögliche Zusatzkosten je nach Objekt (nicht eingerechnet): z. B. Dachsanierung, Anpassungen an Zähler oder Hausanschluss, besondere Gerüste oder statische Massnahmen.'
       : 'Coûts supplémentaires possibles selon l’objet (non inclus) : p. ex. réfection du toit, adaptation du compteur ou du raccordement, échafaudages particuliers ou mesures statiques.',
     de ? `Die Pronovo-Einmalvergütung ist voraussichtlich und gilt ab ${PRONOVO.minKwp} kWp. Massgebend ist das Datum der Inbetriebnahme: bis ${SOLAR.pronovoDeadline} gelten die bisherigen Sätze, ab ${SOLAR.pronovoFrom} die höheren. Die Rückvergütung hängt von Ihrem Netzbetreiber ab.`

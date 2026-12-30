@@ -119,7 +119,7 @@ export default function HeroSolar() {
         assumptions: solarAssumptions({ lang: L, price: r.mid.price, business: r.flags.business, feedIn: SOLAR.feedIn, priceEdited: false, feedInEdited: false, yieldPerKwp: yieldMid, yieldSource: 'roof', roof: true, kwp: sum.kwp, battery, existingBuilding: true, hp: false, ev: false }),
         notices: solarNotices(L, true, sum.yieldPerKwp),
         roof: roofImageFromAnalysis(analysis.faces, selected, scan.mask?.uncertain ? [] : sum.moduleRects, sum.imageShift),
-        roofText: `≈ ${num(sum.modulesLow, L)}–${num(sum.modules, L)} Module · ${num(sum.kwpLow, L, 1)}–${num(sum.kwp, L, 1)} kWp · Luftbild mit gewählten Flächen und möglicher Belegung`,
+        roofText: (scan.mask?.uncertain ? 'Grobe Schätzung (Lage auf dem Luftbild nicht eindeutig): ' : '') + `≈ ${num(sum.modulesLow, L)}–${num(sum.modules, L)} Module · ${num(sum.kwpLow, L, 1)}–${num(sum.kwp, L, 1)} kWp · Luftbild mit gewählten Flächen und möglicher Belegung`,
         bestandText: analysis.bestand ? `Laut Bundesregister ist an dieser Adresse schon eine Solaranlage mit ${num(analysis.bestand.kw, L, 1)} kW in Betrieb${analysis.bestand.seit ? ` (seit ${analysis.bestand.seit})` : ''}. Die Berechnung zeigt eine zusätzliche Anlage auf den gewählten Flächen. Ob dafür Platz ist und was die bestehende Anlage an Ihrem Verbrauch schon deckt, klären wir vor Ort.` : undefined,
         consumption: cons, battery,
         daten: { egid: hit?.egid, haushalt_kwh: cons, speicher_kwh: battery, module: sum.modules, dachflaeche_m2: Math.round(sum.roofArea), ertragsquelle: 'dach' },
@@ -142,7 +142,7 @@ export default function HeroSolar() {
             <BestandBox lang={L} kw={num(analysis.bestand.kw, L, 1)} kwNum={analysis.bestand.kw} seit={analysis.bestand.seit} adresse={hit?.label} egid={hit?.egid} quelle="startseite" />
           ) : r && pt && sum ? (
             <>
-              <p class="hs-kwp"><b>{num(sum.kwpLow, L, 1)}–{num(sum.kwp, L, 1)} kWp</b> · {num(sum.modulesLow, L)}–{num(sum.modules, L)} Module · {numSpan(r.prod, L, 100)} kWh im Jahr</p>
+              <p class="hs-kwp"><b>{num(sum.kwpLow, L, 1)}–{num(sum.kwp, L, 1)} kWp</b> · {num(sum.modulesLow, L)}–{num(sum.modules, L)} Module{scan.mask?.uncertain ? ' (grobe Schätzung)' : ''} · {numSpan(r.prod, L, 100)} kWh im Jahr</p>
               {analysis.bestand && <p class="hs-msg">{`Laut Bundesregister ist hier schon eine Solaranlage mit ${num(analysis.bestand.kw, L, 1)} kW in Betrieb${analysis.bestand.seit ? ` (seit ${analysis.bestand.seit})` : ''}. Die Zahlen zeigen eine zusätzliche Anlage; ob dafür Platz ist, klären wir vor Ort.`}</p>}
               {r.flags.gross ? <p class="hs-msg"><b>{grossText(L).title}.</b> {grossText(L).text}</p> : <dl class="hs-kpis">
                 <Kpi big label="Amortisation" value={r.payback.low === null ? `> ${ASSUMPTIONS.lifetime}` : pt.short} unit="Jahre" />

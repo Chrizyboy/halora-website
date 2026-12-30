@@ -199,7 +199,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
         assumptions: solarAssumptions({ lang: 'de', price: sol ? sol.mid.price : SOLAR.price, business: sol?.flags.business, feedIn: SOLAR.feedIn, priceEdited: false, feedInEdited: false, yieldPerKwp: planY, yieldSource: 'roof', roof: true, kwp: sol.kwp.high, battery, existingBuilding: true, hp: !!wp, ev: !!lade, periode } as any),
         notices: solarNotices('de', true, planY),
         roof: roofImageFromAnalysis(roof.faces, sel, scan.mask?.uncertain ? [] : sum.moduleRects, sum.imageShift, groesse === 'need' ? sol.kwp.high / KWP_PER_MODULE : undefined, sum.moduleGroups),
-        roofText: groesse === 'need' ? `${mz(Math.round(sol.kwp.high / KWP_PER_MODULE))} · ${num(sol.kwp.high, 'de', 1)} kWp, auf Ihren Verbrauch ausgelegt · Platz auf dem Dach für bis zu ${mz(sum.modules)}` : `${num(sum.modulesLow, 'de')}–${num(sum.modules, 'de')} Module · ${num(sum.kwpLow, 'de', 1)}–${num(sum.kwp, 'de', 1)} kWp`,
+        roofText: (scan.mask?.uncertain ? 'Grobe Schätzung (Lage auf dem Luftbild nicht eindeutig): ' : '') + (groesse === 'need' ? `${mz(Math.round(sol.kwp.high / KWP_PER_MODULE))} · ${num(sol.kwp.high, 'de', 1)} kWp, auf Ihren Verbrauch ausgelegt · Platz auf dem Dach für bis zu ${mz(sum.modules)}` : `${num(sum.modulesLow, 'de')}–${num(sum.modules, 'de')} Module · ${num(sum.kwpLow, 'de', 1)}–${num(sum.kwp, 'de', 1)} kWp`),
         consumption: grund + zusatz, battery,
         bestandText: roof.bestand ? `Laut Bundesregister ist an dieser Adresse schon eine Solaranlage mit ${num(roof.bestand.kw, 'de', 1)} kW in Betrieb${roof.bestand.seit ? ` (seit ${roof.bestand.seit})` : ''}. Die Berechnung zeigt eine zusätzliche Anlage auf den gewählten Flächen. Ob dafür Platz ist und was die bestehende Anlage an Ihrem Verbrauch schon deckt, klären wir vor Ort.` : undefined,
       });
@@ -343,7 +343,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
           {roof && roofState === 'ok' && !roof.bestand && (
             <div class="er-sol">
               <div class="hs-map"><RoofMap lang="de" faces={roof.faces} selected={sel} onToggle={(id) => setSel((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; })} modules={sum ? (groesse === 'need' && sol ? planModules(sum.moduleRects, sum.moduleGroups, sol.kwp.high / KWP_PER_MODULE) : sum.moduleRects) : []} scan={scan} /></div>
-              <RoofFaces faces={roof.faces} selected={sel} opts={{ blocked: scan.mask?.blocked }} perFace={sum?.perFace} onToggle={(id) => setSel((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; })} />
+              <RoofFaces faces={roof.faces} selected={sel} opts={{ blocked: scan.mask?.blocked }} perFace={sum?.perFace} grob={!!scan.mask?.uncertain} onToggle={(id) => setSel((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; })} />
               {sol && sum && pt && (
                 <>
                 <div class="er-in"><Seg name="er-groesse" label="Anlagengrösse" value={groesse} options={[['roof', 'Gewählte Dachfläche'], ['need', 'Auf Verbrauch ausgelegt']]} onChange={setGroesse} /></div>

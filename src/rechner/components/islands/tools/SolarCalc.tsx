@@ -350,7 +350,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
     <div class="ec-roof">
       <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>
       <div>
-        <p><b>{t.range(num(sum.modulesLow, L), num(sum.modules, L), num(sum.kwpLow, L, 1), num(sum.kwp, L, 1), num(sum.kwhLow, L), num(sum.kwh, L))}</b></p>
+        <p><b>{t.range(num(sum.modulesLow, L), num(sum.modules, L), num(sum.kwpLow, L, 1), num(sum.kwp, L, 1), num(sum.kwhLow, L), num(sum.kwh, L))}</b>{scan.mask?.uncertain ? (L === 'de' ? ' · grobe Schätzung' : ' · estimation grossière') : ''}</p>
         <p>{t.areas(sum.count, num(sum.roofArea, L), num(sum.usableArea, L))}</p>
         {sum.yieldPerKwp > 0 && sum.yieldPerKwp < TIEF_ERTRAG && <p class="ec-roof__note"><strong>{tiefErtragText(L)}</strong></p>}
         <p class="ec-roof__note">{t.estimate}</p>
@@ -393,7 +393,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
                   <>
                     {roofRange}
                     <RoofMap lang={L} faces={analysis.faces} selected={selected} onToggle={toggleFace} modules={sum?.moduleRects ?? []} scan={scan} />
-                    <RoofFaces faces={analysis.faces} selected={selected} onToggle={toggleFace} opts={{ blocked: scan.mask?.blocked }} perFace={sum?.perFace} />
+                    <RoofFaces faces={analysis.faces} selected={selected} onToggle={toggleFace} opts={{ blocked: scan.mask?.blocked }} perFace={sum?.perFace} grob={!!scan.mask?.uncertain} />
                     {!(sum && sum.kwp > 0) && <p class="tl-err" role="alert">{t.noneSelected}</p>}
                   </>
                 )}
@@ -445,7 +445,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
     lang: L, tool: 'solarrechner', range: r!, assumptions, notices, offerUrl: offerUrl(L, params),
     address: useRoof ? hit?.label : undefined, canton: hit?.canton,
     roof: useRoof && analysis ? roofImageFromAnalysis(analysis.faces, selected, scan.mask?.uncertain ? [] : sum!.moduleRects, sum!.imageShift, sizing === 'need' ? kwp / KWP_PER_MODULE : undefined, sum!.moduleGroups) : undefined,
-    roofText: useRoof ? (sizing === 'need' && kwp < sum!.kwp - 0.01
+    roofText: useRoof ? (scan.mask?.uncertain ? (L === 'de' ? 'Grobe Schätzung (Lage auf dem Luftbild nicht eindeutig): ' : 'Estimation grossière (position sur l’image incertaine) : ') : '') + (sizing === 'need' && kwp < sum!.kwp - 0.01
       ? t.roofTextNeed(num(Math.round(kwp / KWP_PER_MODULE), L), num(kwp, L, 1), num(sum!.modules, L), Math.round(kwp / KWP_PER_MODULE) === 1)
       : t.roofText(num(sum!.modulesLow, L), num(sum!.modules, L), num(sum!.kwpLow, L, 1), num(sum!.kwp, L, 1))) : undefined,
     bestandText: bestandTxt,
