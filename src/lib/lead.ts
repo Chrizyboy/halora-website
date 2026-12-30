@@ -92,7 +92,7 @@ export const pdfName = (id: string) => `Halora-Anfrage-${id}.pdf`;
 
 /** Angaben der Kundin/des Kunden für Kundenmail und PDF (ohne Herkunft, Quelle und interne Felder) */
 export const kundenZeilen = (d: Record<string, any>): [string, string][] => [
-  ['Name', d.Name], ['E-Mail', d['E-Mail']], ['Telefon', d.Telefon], ['Adresse', adresseVon(d)],
+  ['Name', d.Name], ['Firma', d.Firma], ['E-Mail', d['E-Mail']], ['Telefon', d.Telefon], ['Adresse', adresseVon(d)],
   ['Leistung', d.Leistung], ['Kundenart', d.Kunde], ['Erreichbar', d.Erreichbar],
 ];
 
@@ -100,7 +100,7 @@ export function internMail(id: string, d: Record<string, any>, dateien: { name: 
   const adr = adresseVon(d), tel = telLink(d.Telefon);
   const knoepfe = [tel && knopf(tel, 'Anrufen ' + d.Telefon, true), d['E-Mail'] && knopf(`mailto:${d['E-Mail']}?subject=${encodeURIComponent('Ihre Anfrage ' + id + ' bei Halora Energie')}`, 'Antworten'), adr && knopf(kartenLink(adr), 'Adresse auf der Karte')].filter(Boolean).join('');
   const rows: [string, string][] = [
-    ['Name', d.Name], ['Telefon', d.Telefon], ['E-Mail', d['E-Mail']], ['Adresse', adr], ['Leistung', d.Leistung], ['Kundenart', d.Kunde], ['Erreichbar', d.Erreichbar],
+    ['Name', d.Name], ['Firma', d.Firma], ['Telefon', d.Telefon], ['E-Mail', d['E-Mail']], ['Adresse', adr], ['Leistung', d.Leistung], ['Kundenart', d.Kunde], ['Erreichbar', d.Erreichbar],
   ];
   const fehlt = dateien.filter((f) => !f.angehaengt);
   return wrapMail(`<p class="d-gold" style="margin:0 0 6px;color:#B07A00;font-weight:600">Neue Anfrage ${esc(id)}</p>

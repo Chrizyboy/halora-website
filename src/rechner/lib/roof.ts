@@ -6,6 +6,7 @@
 
 import { ANNAHMEN } from '../../lib/annahmen';
 import { faceStat, LAYOUT } from './roofLayout';
+import { dach3d, type Face3D } from '../../lib/dach/bund3d';
 
 const API = 'https://api3.geo.admin.ch/rest/services';
 
@@ -57,6 +58,13 @@ export interface RoofFace {
   mstrahlung?: number; // mittlere Einstrahlung kWh/m² (sonnendach)
   sbYear?: number | null; // Jahr der Dachdaten (sb_datum_erstellung)
   stale?: boolean; // Dachdaten älter als das Gebäude → keine Ausrichtung aufs Luftbild
+  /** Höhe der Fläche (nur aus dem 3D-Modell) */
+  z?: number;
+  /** Fläche stammt aus dem 3D-Gebäudemodell swissBUILDINGS3D (exakter, aktueller Umriss) */
+  exakt?: boolean;
+  geschaetzt?: boolean; // Ertrag nicht direkt von sonnendach, sondern mit dem Ausrichtungsmodell umgerechnet (Prüfung 30.12.2026)
+  /** Gebäudehöhe über dem tiefsten Punkt, m (nur 3D-Modell) */
+  hoehe?: number;
   /** Standardmässig nicht belegt: Terrasse/tiefere Ebene, Kleinfläche, schmaler Streifen (Nutzer kann sie antippen). */
   exclude?: 'terrace' | 'lower' | 'small' | 'narrow' | 'canopy' | null;
 }
@@ -64,6 +72,8 @@ export interface RoofFace {
 export interface RoofResult {
   faces: RoofFace[];
   outdated?: { built: number; data: number } | null; // Dachdaten älter als das Gebäude
+  exakt?: boolean; // Dachflächen aus dem 3D-Gebäudemodell
+  bestand?: { kw: number; seit: string } | null; // bestehende PV-Anlage laut Bundesregister (Elektrizitätsproduktionsanlagen)
   center: [number, number];
   building: Building | null;
 }
@@ -182,6 +192,27 @@ function computeFace(p: any, rings: Ring[]) {
   return { flat, moduleRings, moduleArea, kwp, kwh: kwp * specific * ROOF.bonus, specific: specific * ROOF.bonus };
 }
 
+/** Bestehende Solaranlage am Gebäude laut Bundesregister (BFE, Elektrizitätsproduktionsanlagen, Pronovo-Daten). */
+async function loadBestand(x: number, y: number, sx: number, sy: number, egid?: string): Promise<{ kw: number; seit: string } | null> {
+  const e = 60;
+  const url = `${API}/api/MapServer/identify?geometryType=esriGeometryPoint&geometry=${x},${y}`
+    + `&imageDisplay=120,120,96&mapExtent=${x - e},${y - e},${x + e},${y + e}&tolerance=20`
+    + `&layers=all:ch.bfe.elektrizitaetsproduktionsanlagen&sr=2056&returnGeometry=true&lang=de`;
+  const res = await fetch(url).then((r) => r.json());
+  let kw = 0, seit = '';
+  for (const it of res.results || []) {
+    const a = it.attributes || it.properties || {};
+    if (a.sub_category_en !== 'Photovoltaic') continue;
+    const g = it.geometry || {};
+    const gx = g.x ?? g.coordinates?.[0], gy = g.y ?? g.coordinates?.[1];
+    const mine = (egid && String(a.egid) === String(egid)) || (gx != null && Math.hypot(gx - x, gy - y) < 3) || (gx != null && Math.hypot(gx - sx, gy - sy) < 3);
+    if (!mine) continue;
+    kw += parseFloat(String(a.total_power).replace(',', '.')) || 0;
+    seit = String(a.beginning_of_operation || '').slice(-4) || seit;
+  }
+  return kw > 0 ? { kw: Math.round(kw * 10) / 10, seit } : null;
+}
+
 /** Lädt alle Dachflächen im Umkreis und markiert die Flächen des Gebäudes an der Adresse. */
 export async function analyseRoof(x: number, y: number, egid?: string, lang: 'de' | 'fr' = 'de'): Promise<RoofResult> {
   const building = egid ? await loadBuilding(egid) : null;
@@ -191,6 +222,7 @@ export async function analyseRoof(x: number, y: number, egid?: string, lang: 'de
   const url = `${API}/api/MapServer/identify?geometryType=esriGeometryPoint&geometry=${sx},${sy}&geometryFormat=geojson`
     + `&imageDisplay=100,100,96&mapExtent=${sx - e},${sy - e},${sx + e},${sy + e}&tolerance=${Math.round((r / (2 * e)) * 100)}`
     + `&layers=all:ch.bfe.solarenergie-eignung-daecher&sr=2056&returnGeometry=true&limit=300&lang=${lang}`;
+  const bestandP = loadBestand(x, y, sx, sy, egid).catch(() => null);
   const res = await fetch(url).then((resp) => resp.json());
   const faces: RoofFace[] = (res.results || []).map((it: any) => {
     const p = it.properties, rings = ringsOf(it.geometry);
@@ -230,19 +262,92 @@ export async function analyseRoof(x: number, y: number, egid?: string, lang: 'de
       if ([...own].some((o) => o.building === f.building || adjacent(o, f, ROOF.adjacency))) { own.add(f); grew = true; }
     }
   }
+  // (>=: Baujahr = Datenjahr heisst oft Daten vor Fertigstellung)
   // Veraltete Dachdaten: Gebäude laut Register jünger als die Dachdaten und keine eigene Fläche mit der EGID der Adresse
   const ownList = [...own];
   const dataYear = building?.year && ownList.length && !ownList.some((f) => egid && f.egid === egid)
     ? Math.max(...ownList.map((f) => f.sbYear || 0)) : 0;
-  const outdated = dataYear > 0 && building!.year! > dataYear ? { built: building!.year!, data: dataYear } : null;
+  const outdated = dataYear > 0 && building!.year! >= dataYear ? { built: building!.year!, data: dataYear } : null;
   own.forEach((f) => { f.ownBuilding = true; if (outdated) f.stale = true; });
+  // Exakte, aktuelle Dachflächen aus dem 3D-Gebäudemodell des Bundes (swissBUILDINGS3D); sonnendach liefert dann nur den Ertrag.
+  // Behebt veraltete Bundesflächen (Neubau nach den sonnendach-Daten) und ungenaue Umrisse in der ganzen Schweiz (Prüfung 29.12.2026).
+  let exact: Face3D[] | null = null;
+  try { const [la, lo] = lv95ToWgs84(sx, sy); exact = await dach3d(la, lo, egid, sx, sy); } catch { exact = null; }
+  if (typeof location !== 'undefined' && location.search.includes('roofdebug')) (globalThis as any).__faces3d = exact; // QA
+  let list = faces;
+  if (exact?.length) {
+    const ownSd = faces.filter((f) => f.ownBuilding);
+    list = [...faces.filter((f) => !f.ownBuilding), ...exact.map((x, i) => faceFrom3d(x, i, ownSd, egid ?? null))];
+  }
   // Eigene Flächen: Leistung aus der echten Modulbelegung (Aiko-Modulmass, Randabstände) statt aus der Fläche
-  for (const f of own) {
-    const st = faceStat(f);
+  for (const f of list) {
+    if (!f.ownBuilding) continue;
+    const st = faceStat(f, {}, list);
     f.modules = st.modules; f.kwp = st.kwp; f.kwh = st.kwh; f.moduleArea = st.modules * LAYOUT.module.long * LAYOUT.module.short;
   }
-  classifyFaces(faces);
-  return { faces, center: lv95ToWgs84(sx, sy), building, outdated };
+  classifyFaces(list);
+  return { faces: list, center: lv95ToWgs84(sx, sy), building, outdated: exact?.length ? null : outdated, exakt: !!exact?.length, bestand: await bestandP };
+}
+
+const winkel = (a: number, b: number) => Math.abs((((a - b) % 360) + 540) % 360 - 180);
+
+/** Ertrag in kWh pro kWp (Mittelland), falls keine passende sonnendach-Fläche existiert. */
+function ertragModell(neigung: number, ausrichtung: number) {
+  const a = (neigung * Math.PI) / 180, c = Math.cos((ausrichtung * Math.PI) / 180);
+  const kwhKwp = 950 + 280 * Math.sin(a) * c - 250 * Math.sin(a) ** 2;
+  return kwhKwp;
+}
+
+/** RoofFace aus einer 3D-Fläche; Ertrag und Eignung von der passenden sonnendach-Fläche. */
+function faceFrom3d(x: Face3D, i: number, sd: RoofFace[], egid: string | null): RoofFace {
+  const flat = x.neigung < ROOF.flatBelow;
+  // Stichproben-Punkte der 3D-Fläche → überlappende sonnendach-Flächen mit ähnlicher Ausrichtung
+  const pts: [number, number][] = [];
+  const r0 = x.rings[0];
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [px, py] of r0) { x0 = Math.min(x0, px); y0 = Math.min(y0, py); x1 = Math.max(x1, px); y1 = Math.max(y1, py); }
+  const st = Math.max(0.5, Math.sqrt(((x1 - x0) * (y1 - y0)) / 60));
+  for (let px = x0 + st / 2; px < x1; px += st) for (let py = y0 + st / 2; py < y1; py += st)
+    if (x.rings.reduce((n, r) => n + (pointInRing(px, py, r) ? 1 : 0), 0) % 2 === 1) pts.push([px, py]);
+  const aehnlich = (f: RoofFace) => (flat && f.neigung < ROOF.flatBelow) || (winkel(f.ausrichtung, x.ausrichtung) < 30 && Math.abs(f.neigung - x.neigung) < 15);
+  let best: RoofFace | null = null, bestN = 0;
+  for (const f of sd) {
+    if (!aehnlich(f)) continue;
+    const n = pts.filter(([px, py]) => f.rings.some((r) => pointInRing(px, py, r))).length;
+    if (n > bestN) { bestN = n; best = f; }
+  }
+  if (!best) best = sd.filter(aehnlich).sort((a, b) => winkel(a.ausrichtung, x.ausrichtung) - winkel(b.ausrichtung, x.ausrichtung))[0] ?? null;
+  if (typeof location !== 'undefined' && location.search.includes('roofdebug')) ((globalThis as any).__vgl ??= []).push({ f: Math.round(x.flaeche), n3: Math.round(x.neigung), a3: Math.round(x.ausrichtung), nS: best?.neigung, aS: best?.ausrichtung }); // QA
+  // Ertrag: von der überlappenden sonnendach-Fläche (gleicher Standort, Verschattung, Klima). Weicht die neue Fläche in
+  // Neigung (> 5°) oder Ausrichtung (> 15°) ab, z. B. bei einem Neubau, wird der Wert im Verhältnis des Ausrichtungsmodells umgerechnet.
+  const gleich = best && Math.abs(best.neigung - x.neigung) <= 5 && (flat || winkel(best.ausrichtung, x.ausrichtung) <= 15);
+  const proM2 = best && best.flaeche > 0
+    ? (best.stromertrag / best.flaeche) * (gleich ? 1 : ertragModell(x.neigung, x.ausrichtung) / ertragModell(best.neigung, best.ausrichtung))
+    : ertragModell(x.neigung, x.ausrichtung) * ROOF.sonnendachEfficiency;
+  const p = {
+    flaeche: x.flaeche, stromertrag: proM2 * x.flaeche,
+    neigung: Math.round(x.neigung), ausrichtung: Math.round(x.ausrichtung),
+  };
+  const c = computeFace(p, x.rings);
+  const klasse = best?.klasse ?? (proM2 > 220 ? 4 : proM2 > 180 ? 3 : proM2 > 140 ? 2 : 1);
+  return {
+    id: `3d-${i}`,
+    klasse, flaeche: x.flaeche, stromertrag: p.stromertrag,
+    ausrichtung: p.ausrichtung, neigung: p.neigung, flat: c.flat,
+    egid,
+    // Flachdach-Ebenen nach Höhe trennen (je 0,5 m), Schrägdach ein Gebäudeteil
+    building: flat ? 100000 + Math.round(x.z * 2) : 1,
+    rings: x.rings,
+    latlngs: x.rings.map((ring) => ring.map(([ee, nn]) => lv95ToWgs84(ee, nn))),
+    moduleLatlngs: c.moduleRings.map((ring) => ring.map(([ee, nn]) => lv95ToWgs84(ee, nn))),
+    moduleArea: c.moduleArea, kwp: c.kwp, kwh: c.kwh, specific: c.specific,
+    ownBuilding: true,
+    geschaetzt: !gleich,
+    mstrahlung: best?.mstrahlung,
+    sbYear: best?.sbYear ?? null,
+    z: x.z, exakt: true, hoehe: x.top != null && x.ground != null ? x.top - x.ground : undefined,
+    exclude: null,
+  };
 }
 
 // ---------- Terrassen, tiefere Ebenen, Restflächen (Flachdach) ----------

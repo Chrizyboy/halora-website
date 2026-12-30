@@ -20,13 +20,13 @@ export const LAYOUT = {
   edge: 1.0, // m Abstand zur Attika / Dachkante (Flachdach)
   innerEdge: 0.5, // m Abstand an Stufen zwischen zwei Dachebenen (Flachdach)
   pitchedEdge: 0.3, // m Randabstand auf Schrägdächern
-  obstacleMargin: 0, // m zusätzlicher Abstand um erkannte Hindernisse (die Maske enthält Schatten und geschlossene Lücken bereits)
+  obstacleMargin: 0.2, // m Abstand um erkannte Hindernisse (EnergieSchweiz, «Photovoltaik Potenzial auf Dachflächen in der Schweiz», 5.7.2022, Kap. 2.4, Tab. 2)
   aisleEvery: 4, // Flachdach: nach so vielen Doppelreihen ein Wartungsgang
   aisle: 0.6, // m
   gap: 0.02, // m zwischen Modulen
   cell: 0.25, // m Rasterauflösung
   closeGaps: 1, // Zellen: Fugen bis 2 × 0,25 m zwischen Teilflächen derselben Ebene schliessen
-  eastWestFactor: 0.88, // Ost-West-Ertrag im Verhältnis zur sonnendach-Fläche (optimale Ausrichtung)
+  eastWestFactor: 1, // Prüfung 30.12.2026: kein Abzug ohne Beleg; sonnendach rechnet Flachdächer auf der Dachgeometrie mit PR 0,80
   obstacleReserve: 0.8, // ohne Luftbild: 20 % weniger Module für Hindernisse und Vorschriften
   obstacleReserveMasked: 0.9, // mit Luftbild-Hindernissen: nur noch 10 % für Unerkanntes (Statik, Vorschriften)
   planeTolerance: { azimuth: 12, tilt: 5, touch: 0.6 }, // Schrägdach: Flächen gelten als eine Dachebene
@@ -185,7 +185,33 @@ function gridLayout(parts: LayoutPart[], angle: number, edge: number, units: Uni
       }
       d += depC + (aisle && (row + 1) % aisle.every === 0 ? aisleC : 0);
     }
-    return out;
+    return tidy(out, lenC);
+  };
+  // Saubere Felder wie in einem Fachplan (Prüfung 29.12.2026): keine einzelnen Module allein in einer Reihe.
+  // Ein Modul ohne direkten Nachbarn links oder rechts in derselben Reihe fällt weg (nur wenn die Fläche mehr als ein Modul trägt).
+  const tidy = (slots: Slot[], lenC: number) => {
+    if (slots.length <= 1) return slots;
+    const byRow = new Map<number, Slot[]>();
+    for (const s of slots) { const k = Math.round(s.d * 1000); byRow.set(k, [...(byRow.get(k) ?? []), s]); }
+    const keep: Slot[] = [];
+    for (const row of byRow.values()) {
+      row.sort((a, b) => a.l - b.l);
+      for (let i = 0; i < row.length; i++) {
+        const nb = (i > 0 && Math.abs(row[i].l - row[i - 1].l - lenC) < 1e-6) || (i < row.length - 1 && Math.abs(row[i + 1].l - row[i].l - lenC) < 1e-6);
+        if (nb) keep.push(row[i]);
+      }
+    }
+    if (!keep.length) return slots;
+    // Felder mit mindestens drei Reihen: einzelne Reihen-Stücke ohne Nachbar oberhalb oder unterhalb fallen ebenfalls weg
+    const rows = [...new Set(keep.map((s) => Math.round(s.d * 1000)))].sort((a, b) => a - b);
+    if (rows.length < 3) return keep;
+    const at = new Set(keep.map((s) => `${Math.round(s.d * 1000)}|${Math.round(s.l * 1000)}`));
+    const ri = new Map(rows.map((r, i) => [r, i]));
+    const keep2 = keep.filter((s) => {
+      const i = ri.get(Math.round(s.d * 1000))!, l = Math.round(s.l * 1000);
+      return (i > 0 && at.has(`${rows[i - 1]}|${l}`)) || (i < rows.length - 1 && at.has(`${rows[i + 1]}|${l}`));
+    });
+    return keep2.length ? keep2 : keep;
   };
   // Varianten: Format, Reihenrichtung und gemeinsamer Gitterursprung (je Fläche ein Ursprung, keine Versätze pro Reihe)
   let best: { unit: Unit; alongU: boolean; slots: Slot[] } = { unit: units[0], alongU: true, slots: [] };
@@ -301,7 +327,7 @@ export interface RoofSummary {
   moduleRects: Rect[]; // alle Module für die Karte, beste Dachflächen zuerst
   moduleKwh: number[]; // Jahresertrag je Modul, parallel zu moduleRects
   moduleGrp: number[]; // Dachebene je Modul (0 = ertragsstärkste), parallel zu moduleRects
-  layout: FlatLayout | null;
+  layout: FlatLayout | null; // seit 29.12.2026 immer null (jede Fläche einzeln belegt)
   masked: boolean; // Hindernisse aus dem Luftbild berücksichtigt
   imageShift: [number, number]; // m – Lage des Dachs im Luftbild relativ zum Polygon (nur zum Zeichnen)
 }
@@ -310,56 +336,51 @@ export function summarizeRoof(faces: RoofFace[], selected: Set<string>, opts: La
   const sel = faces.filter((f) => selected.has(f.id));
   const flat = sel.filter((f) => f.flat), pitched = sel.filter((f) => !f.flat);
 
-  // Flachdach: alle gewählten Teilflächen gemeinsam belegen; Gebäudeteile (building_id) = Ebenen
-  const levels = [...new Set(flat.map((f) => f.building))];
-  const layout = flat.length
-    ? layoutFlat(flat.map((f) => ({ rings: f.rings, group: levels.indexOf(f.building) })), flat.reduce((s, f) => s + f.flaeche, 0), opts)
-    : null;
-  const flatSpecific = flat.length
-    ? (flat.reduce((s, f) => s + f.specific * f.flaeche, 0) / flat.reduce((s, f) => s + f.flaeche, 0)) * LAYOUT.eastWestFactor
-    : 0;
-
-  // Schrägdach: jede Dachebene einzeln (eigene Neigung und Ausrichtung), Teilflächen derselben Ebene vereint
-  let pModules = 0, pKwh = 0, pUsable = 0, pBlocked = 0;
-  const groups: { rects: Rect[]; kwh: number }[] = [];
-  for (const plane of pitchedPlanes(pitched)) {
-    const main = plane.reduce((a, b) => (b.flaeche > a.flaeche ? b : a));
-    const area = plane.reduce((s, f) => s + f.flaeche, 0);
-    const specific = plane.reduce((s, f) => s + f.specific * f.flaeche, 0) / (area || 1);
-    const g = layoutPitched({ rings: main.rings, ausrichtung: main.ausrichtung, neigung: main.neigung, parts: plane.map((f) => ({ rings: f.rings, group: 0 })) }, opts);
-    pModules += g.count;
-    pKwh += g.count * KWP_PER_MODULE * specific;
-    const slope = 1 / Math.cos((main.neigung * Math.PI) / 180); // geneigte Fläche statt Grundriss
-    pUsable += g.usableArea * slope;
-    pBlocked += g.blockedArea * slope;
-    groups.push({ rects: g.modules, kwh: KWP_PER_MODULE * specific });
-  }
-  const pKwp = pModules * KWP_PER_MODULE;
+  // Jede Dachfläche einzeln belegen (Rechner-Prüfung 29.12.2026): so gehört jedes Modul zu genau einer Fläche,
+  // und Kopfzeile, Flächenliste, Karte, kWp, Ertrag und Bericht zählen dieselben Module.
+  // Flächen werden nicht mehr zusammengelegt, weil die Bundesdaten keine Höhe kennen: zwei Flächen mit gleicher
+  // Neigung und Ausrichtung können auf verschiedenen Höhen liegen (Absatz, Gaube, Anbau).
   const R = opts.blocked ? LAYOUT.obstacleReserveMasked : LAYOUT.obstacleReserve;
-
-  if (layout?.modules.length) groups.push({ rects: layout.modules, kwh: (layout.kwp / layout.count) * flatSpecific });
-  // Innerhalb jeder Fläche kompakt ordnen: Reihen quer zur Längsachse, von einem Ende her – so ergibt eine Teilbelegung einen geschlossenen Block
-  for (const g of groups) g.rects = kompakt(g.rects);
-  groups.sort((x, y) => y.kwh - x.kwh);
+  const groups: { id: string; kwh: number; rects: Rect[] }[] = [];
+  const perFace = new Map<string, FaceStat>();
+  let modules = 0, modulesLow = 0, kwp = 0, kwpLow = 0, kwh = 0, kwhLow = 0, usable = 0, blocked = 0;
+  for (const f of sel) {
+    let rects: Rect[], n: number, nLow: number, specific: number;
+    if (f.flat) {
+      const l = layoutFlat([{ rings: f.rings, group: 0 }], f.flaeche, opts);
+      rects = l.modules; n = l.count; nLow = l.countLow; specific = f.specific * LAYOUT.eastWestFactor;
+      usable += l.usableArea; blocked += l.blockedArea;
+    } else {
+      const g = layoutPitched(f, opts);
+      rects = g.modules; n = g.count; nLow = Math.floor(g.count * R); specific = f.specific;
+      const slope = 1 / Math.cos((f.neigung * Math.PI) / 180); // geneigte Fläche statt Grundriss
+      usable += g.usableArea * slope; blocked += g.blockedArea * slope;
+    }
+    const fk = n * KWP_PER_MODULE;
+    perFace.set(f.id, { modules: n, kwp: fk, kwh: fk * specific });
+    modules += n; modulesLow += nLow; kwp += fk; kwpLow += nLow * KWP_PER_MODULE;
+    kwh += fk * specific; kwhLow += nLow * KWP_PER_MODULE * specific;
+    groups.push({ id: f.id, kwh: fk * specific, rects });
+  }
+  // nach Jahresertrag der Fläche ordnen: bei einer kleineren Anlage liegen die geplanten Module (die ersten n)
+  // zusammen auf der ertragreichsten Fläche
+  groups.sort((a, b) => b.kwh - a.kwh);
   const rects: Rect[] = groups.flatMap((g) => g.rects);
-  const moduleKwh = groups.flatMap((g) => g.rects.map(() => g.kwh));
-  const moduleGrp = groups.flatMap((g, gi) => g.rects.map(() => gi));
-  const kwp = (layout?.kwp ?? 0) + pKwp;
-  const kwh = (layout?.kwp ?? 0) * flatSpecific + pKwh;
+
   return {
     count: sel.length, flatCount: flat.length, pitchedCount: pitched.length,
     roofArea: sel.reduce((s, f) => s + f.flaeche, 0),
-    usableArea: (layout?.usableArea ?? 0) + pUsable,
-    blockedArea: (layout?.blockedArea ?? 0) + pBlocked,
-    modules: (layout?.count ?? 0) + pModules,
-    modulesLow: (layout?.countLow ?? 0) + Math.floor(pModules * R),
-    kwp, kwpLow: (layout?.kwpLow ?? 0) + pKwp * R,
-    kwh, kwhLow: (layout?.kwpLow ?? 0) * flatSpecific + pKwh * R,
+    usableArea: usable,
+    blockedArea: blocked,
+    modules, modulesLow,
+    kwp, kwpLow,
+    kwh, kwhLow,
     yieldPerKwp: kwp ? kwh / kwp : 0,
     moduleRects: rects,
-    moduleKwh,
-    moduleGrp,
-    layout,
+    moduleGroups: groups.map((g) => g.rects.length),
+    moduleFaces: groups.map((g) => g.id),
+    perFace,
+    layout: null,
     masked: !!opts.blocked,
     imageShift: opts.imageShift ?? [0, 0],
   };

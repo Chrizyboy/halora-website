@@ -5,17 +5,18 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { funnel } from '../../../lib/track';
 import { ASSUMPTIONS, recommendKwp, type Household } from '../../../lib/energy';
 import { analyseRoof, defaultSelection, orientationLabel, type RoofResult } from '../../../lib/roof';
-import { summarizeRoof, KWP_PER_MODULE } from '../../../lib/roofLayout';
+import { summarizeRoof, planRoof, KWP_PER_MODULE } from '../../../lib/roofLayout';
 import { chfSpan, paybackText, solarRange, subsidyText, SOLAR } from '../../../lib/solarScenarios';
 import { useRoofScan } from '../../../lib/roofImage';
+import BestandBox from './BestandBox';
 import RoofMap from './RoofMap';
 import RoofFaces from './RoofFaces';
 import { AddressSearch, MailForm, NumField, Seg, num, searchAddress, type Hit } from './shared';
 import { ReportButton } from '../../report/ReportButton';
-import { buildSolarReport, formatAddress } from '../../report/solarReport';
+import { buildSolarReport, formatAddress, solarDaten } from '../../report/solarReport';
 import { planModules, roofImageFromAnalysis } from '../../report/geo';
 import type { ReportBlock, ReportData } from '../../report/types';
-import { solarAssumptions, solarNotices } from '../../../lib/solarScenarios';
+import { solarAssumptions, solarNotices, grossText } from '../../../lib/solarScenarios';
 import { useMeldung } from '../../../lib/meldung';
 import { ladeGebaeude, wpRechne, ladeRechne, chf, chfR, zahl, STROM, type Gebaeude } from '../../../../lib/kombi';
 
@@ -43,7 +44,8 @@ const FLAECHE: Record<string, number> = { 'bis 120 m²': 110, '120 bis 180 m²':
 const BAUJAHR: Record<string, number> = { 'vor 1980': 1965, '1980 bis 2000': 1990, '2001 bis 2010': 2005, 'nach 2010': 2015 };
 const TEIL_NAME: Record<Teil, string> = { solar: 'Solaranlage', wp: 'Wärmepumpe', lade: 'Ladestation' };
 const GRUND: Record<number, number> = { 1: 2000, 2: 3000, 3: 3800, 4: 4500, 5: 5200 }; // Haushaltsstrom ohne Heizung/Auto
-const YC: [number, number] = [850, 1250];
+// Nur Schutz gegen Datenfehler: der Ertrag aus sonnendach.ch gilt unverändert (gleiche Zahl wie in der Dachvorschau)
+const YC: [number, number] = [600, 1500];
 
 export default function Energierechner({ start = [] as Teil[] }) {
   const [teile, setTeile] = useState<Set<Teil>>(new Set(start));
@@ -59,6 +61,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
   const [flaecheIn, setFlaecheIn] = useState(0);
   const [verbrauch, setVerbrauch] = useState(0);
   const [groesse, setGroesse] = useState<'roof' | 'need'>('need');
+  const [periode, setPeriode] = useState<'offen' | 'bis' | 'ab'>('offen');
   const [ohneAdr, setOhneAdr] = useState(false);
 
   // Von der Startseite: Auswahl und Adresse schon bekannt → direkt zur ersten Frage
@@ -81,7 +84,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
     setHit(h); setMsg('');
     if (tt.has('solar')) {
       setRoofState('loading'); setRoof(null);
-      analyseRoof(h.x, h.y, h.egid, 'de').then((r) => { setRoof(r); setSel(defaultSelection(r.faces)); setRoofState(r.faces.some((f) => f.ownBuilding && f.kwp > 0) ? 'ok' : 'none'); }).catch(() => setRoofState('none'));
+      analyseRoof(h.x, h.y, h.egid, 'de').then((r) => { setRoof(r); setSel(defaultSelection(r.faces)); setRoofState(!r.outdated && r.faces.some((f) => f.ownBuilding && f.kwp > 0) ? 'ok' : 'none'); }).catch(() => setRoofState('none'));
     }
     ladeGebaeude(h.egid).then((g) => { setGeb(g); if (g?.flaeche) setFlaecheIn(g.flaeche); }).catch(() => setGeb(null));
   }
@@ -119,42 +122,53 @@ export default function Energierechner({ start = [] as Teil[] }) {
   const sum = useMemo(() => (roof ? summarizeRoof(roof.faces, sel, { blocked: scan.mask?.blocked, imageShift: scan.mask?.shift }) : null), [roof, sel, scan.mask]);
   const battery = a1('speicher') === 'Ja' ? 10 : 0;
   const sol = useMemo(() => {
-    if (!teile.has('solar') || !sum || sum.kwp <= 0) return null;
-    const yc = (y: number) => Math.max(YC[0], Math.min(YC[1], y || ASSUMPTIONS.yieldDefault));
+    if (!teile.has('solar') || !sum || sum.kwp <= 0 || roof?.bestand) return null; // bestehende Anlage: keine neue Vollbelegung (Prüfung 30.12.2026)
+    const yc = (y: number) => Math.min(YC[1], y > 0 ? y : ASSUMPTIONS.yieldDefault); // nie anheben, nur nach oben begrenzt
     // Anlagengrösse: ganze gewählte Dachfläche oder auf den Verbrauch (Haushalt + Wärmepumpe + Auto) ausgelegt
-    const bedarf = recommendKwp(null, grund + (wp ? wp.stromL : 0) + (lade && !mfh ? lade.kwh : 0), yc(sum.yieldPerKwp)).kwp;
-    const kwp = groesse === 'need' ? Math.min(bedarf, sum.kwp) : sum.kwp, kwpLow = groesse === 'need' ? Math.min(bedarf, sum.kwpLow) : sum.kwpLow;
+    const bedarf = recommendKwp(null, grund + (wp ? wp.stromL : 0) + (lade && !mfh ? lade.kwh : 0), yc(sum.yieldPerKwp)).target;
+    // Prüfung 30.12.2026 (A01): ganze Module, Ertrag der wirklich belegten Flächen
+    let kwp = sum.kwp, kwpLow = sum.kwpLow, yMid = yc(sum.yieldPerKwp), yLow = yc(sum.kwpLow ? sum.kwhLow / sum.kwpLow : sum.yieldPerKwp);
+    if (groesse === 'need') {
+      const nNeed = Math.max(1, Math.round(bedarf / KWP_PER_MODULE));
+      const pm = planRoof(sum, Math.min(nNeed, sum.modules)), pl = planRoof(sum, Math.min(nNeed, sum.modulesLow));
+      kwp = pm.kwp; kwpLow = pl.kwp; yMid = yc(pm.yieldPerKwp); yLow = yc(pl.yieldPerKwp || pm.yieldPerKwp);
+    }
     const h: Household = { consumption: grund, heating: wp ? 'wp' : 'oel', hasHeatPump: !!wp, heatingDemand: wp ? wp.stromL * ASSUMPTIONS.jaz.luft : undefined, ev: !!lade, evKm: lade ? lade.km * lade.autos : undefined };
-    return solarRange({ kwpLow, kwp, yieldPerKwp: yc(sum.yieldPerKwp), yieldLow: yc(sum.kwpLow ? sum.kwhLow / sum.kwpLow : sum.yieldPerKwp), household: h, battery, price: SOLAR.price, feedIn: SOLAR.feedIn, existingBuilding: true });
-  }, [teile, sum, grund, wp, lade, battery, groesse, mfh]);
-  const bedarfKwp = sum && sum.kwp > 0 ? recommendKwp(null, grund + (wp ? wp.stromL : 0) + (lade && !mfh ? lade.kwh : 0), Math.max(YC[0], Math.min(YC[1], sum.yieldPerKwp || ASSUMPTIONS.yieldDefault))).kwp : 0;
+    return solarRange({ kwpLow, kwp, yieldPerKwp: yMid, yieldLow: yLow, household: h, battery, price: SOLAR.price, feedIn: SOLAR.feedIn, existingBuilding: true, periode });
+  }, [teile, roof, sum, grund, wp, lade, battery, groesse, mfh, periode]);
+  // ganze Module wie die geplante Anlage (gleiche Zahl wie «Auf Verbrauch ausgelegt»)
+  const bedarfKwp = sum && sum.kwp > 0 ? planRoof(sum, Math.min(sum.modules, Math.max(1, Math.round(recommendKwp(null, grund + (wp ? wp.stromL : 0) + (lade && !mfh ? lade.kwh : 0), Math.min(YC[1], sum.yieldPerKwp > 0 ? sum.yieldPerKwp : ASSUMPTIONS.yieldDefault)).target / KWP_PER_MODULE)))).kwp : 0;
 
   // ---------- Gesamtzahlen (Ergebnis, Bericht, Meldung) ----------
-  const invLow = (sol ? sol.net.low : 0) + (wp ? wp.luft[0] : 0) + (lade ? lade.preis[0] : 0);
-  const invHigh = (sol ? sol.net.high : 0) + (wp ? wp.luft[1] : 0) + (lade ? lade.preis[1] : 0);
-  const sparSol = sol ? sol.year1.mid : 0, sparWp = wp ? wp.spar : 0, sparLade = lade && !mfh ? lade.benzin - lade.kosten : 0;
+  // über 300 kWp keine Preise (Prüfung 30.12.2026, A07): Solar zählt dann nicht in Investition und Ersparnis
+  const gross = !!sol?.flags.gross;
+  const invLow = (sol && !gross ? sol.net.low : 0) + (wp ? wp.luft[0] : 0) + (lade ? lade.preis[0] : 0);
+  const invHigh = (sol && !gross ? sol.net.high : 0) + (wp ? wp.luft[1] : 0) + (lade ? lade.preis[1] : 0);
+  const sparSol = sol && !gross ? sol.year1.mid : 0, sparWp = wp ? wp.spar : 0, sparLade = lade && !mfh ? lade.benzin - lade.kosten : 0;
   const sparTot = sparSol + sparWp + sparLade;
   const nurLade = teile.size === 1 && teile.has('lade');
   // Amortisation nur für die Solaranlage: eine Wärmepumpe oder Ladestation ersetzt eine Heizung bzw. Tankfüllungen und wird nicht «zurückverdient».
-  const amort = sol && sparSol > 0 ? ((sol.net.low + sol.net.high) / 2) / sparSol : null;
+  // Gleiche Zahl wie Solarrechner und Bericht: mittleres Szenario mit Teuerung, Modulalterung und Ersatzkosten (nicht Investition ÷ Ersparnis im 1. Jahr).
+  const amort = sol ? sol.payback.mid : null;
   const amortLabel = teile.size > 1 ? 'Solaranlage rechnet sich nach' : 'Rechnet sich nach';
-  const amortTxt = amort && amort < 40 ? `ca. ${zahl(Math.round(amort))} Jahren` : 'über 30 Jahren';
+  const amortTxt = amort !== null ? `ca. ${zahl(Math.round(amort))} Jahren` : `über ${ASSUMPTIONS.lifetime} Jahren`;
   const zusatz = (wp ? wp.stromL : 0) + (lade && !mfh ? lade.kwh : 0);
   const off = new URLSearchParams();
   if (teile.has('solar')) off.append('leistung', 'photovoltaik');
   if (teile.has('wp')) off.append('leistung', 'waermepumpe');
   if (teile.has('lade')) off.append('leistung', 'ladestation');
   if (hit) { off.set('adresse', hit.label); if (hit.egid) off.set('egid', String(hit.egid)); }
-  if (teile.has('solar') || teile.has('wp')) off.set('verbrauch', String(grund));
+  // gleicher Verbrauch wie im Bericht: Haushalt plus neue Wärmepumpe und neues E-Auto
+  if (teile.has('solar') || teile.has('wp')) { off.set('verbrauch', String(Math.round(grund + (wp ? wp.stromL : 0) + (lade && !mfh ? lade.kwh : 0)))); off.set('haushalt', String(grund)); if (wp) off.set('waermepumpe', 'neu'); if (lade) off.set('eauto', 'neu'); }
   if (wp) off.set('wohnflaeche', String(flaecheIn));
   off.set('quelle', 'energierechner');
   if (wp) off.set('heizung', a1('heizung', 'Öl'));
   if (sol) { off.set('kwp', String(Math.round(sol.mid.kwp * 10) / 10)); off.set('ertrag', String(Math.round(sol.mid.prod))); }
 
   const zeilen = (): [string, string][] => {
-    const z: [string, string][] = [['Gewählt', [...teile].map((t) => TEIL_NAME[t]).join(', ')], [sol ? 'Investition (Solar nach Förderung und Steuern)' : 'Investition', chfR(invLow, invHigh)], [nurLade ? 'Ersparnis gegenüber Benzin' : 'Ersparnis pro Jahr', sparTot > 0 ? chf(sparTot) : 'keine'], ...(sol ? [[amortLabel, amortTxt] as [string, string]] : [])];
+    const z: [string, string][] = [['Gewählt', [...teile].map((t) => TEIL_NAME[t]).join(', ')], [sol ? (sol.flags.business ? 'Investition (Solar nach Förderung)' : 'Investition (Solar nach Förderung und Steuern)') : 'Investition', chfR(invLow, invHigh)], [nurLade ? 'Ersparnis gegenüber Benzin' : 'Ersparnis pro Jahr', sparTot > 0 ? chf(sparTot) : 'keine'], ...(sol ? [[amortLabel, amortTxt] as [string, string]] : [])];
     if (teile.has('solar') || teile.has('wp')) z.push(['Personen', String(personen)]);
-    if (sol && sum) z.push(['Solaranlage', `${sol.kwp.low === sol.kwp.high ? num(sol.kwp.high, 'de', 1) : `${num(sol.kwp.low, 'de', 1)}–${num(sol.kwp.high, 'de', 1)}`} kWp${groesse === 'need' ? ' (auf Verbrauch ausgelegt)' : ''}, ${zahl(Math.round(sol.mid.prod / 100) * 100)} kWh/Jahr`], ['Solar netto, nach Förderung und Steuern', chfSpan(sol.net, 'de')], ['Batteriespeicher', a1('speicher', 'keine Angabe')]);
+    if (sol && sum) z.push(['Solaranlage', `${sol.kwp.low === sol.kwp.high ? num(sol.kwp.high, 'de', 1) : `${num(sol.kwp.low, 'de', 1)}–${num(sol.kwp.high, 'de', 1)}`} kWp${groesse === 'need' ? ' (auf Verbrauch ausgelegt)' : ''}, ${zahl(Math.round(sol.mid.prod / 100) * 100)} kWh/Jahr`], [sol.flags.business ? 'Solar netto, nach Förderung' : 'Solar netto, nach Förderung und Steuern', chfSpan(sol.net, 'de')], ['Batteriespeicher', a1('speicher', 'keine Angabe')]);
     if (wp) z.push(['Heizung heute', a1('heizung', 'keine Angabe')], ['Wärmeverteilung', a1('verteilung', 'keine Angabe')], ['Erneuert', (ant.renoviert || []).join(', ') || 'keine Angabe'], ['Beheizte Fläche', `${zahl(flaecheIn)} m²`], ['Wärmepumpe', `${zahl(wp.kw, 1)} kW, Luft/Wasser ${chfR(...wp.luft)}`]);
     if (lade) z.push(['Ladestationen', `${a1('anzahl', '1')}, ${chfR(...lade.preis)}`], ['Fahrleistung', a1('km', 'keine Angabe')], ['Distanz Verteiler', a1('distanz', 'keine Angabe')]);
     return z;
@@ -165,7 +179,8 @@ export default function Energierechner({ start = [] as Teil[] }) {
     const adr = formatAddress(hit?.label);
     const blocks: ReportBlock[] = [
       { type: 'cover', eyebrow: 'Erste Einschätzung · ' + [...teile].map((t) => TEIL_NAME[t]).join(', '), title: (() => { const was = teile.size === 1 ? { solar: 'Ihre Solaranlage', wp: 'Ihre Wärmepumpe', lade: 'Ihre Ladestation' }[[...teile][0] as Teil] : 'Ihre Energie'; return adr ? `${was} für ${adr}` : `${was}: Einschätzung nach Ihren Angaben`; })(), meta: ['Energierechner Halora', 'Richtwerte inklusive Montage'] },
-      sol ? { type: 'highlight', label: amortLabel, value: amortTxt.replace('Jahren', 'Jahre'), sub: 'Solar-Investition geteilt durch Solar-Ersparnis', aside: [
+      sol && gross ? { type: 'highlight', label: 'Solaranlage', value: grossText('de').title, sub: grossText('de').text, aside: teile.size > 1 ? [{ label: 'Investition ohne Solaranlage', value: chfR(invLow, invHigh) }] : [] }
+      : sol ? { type: 'highlight', label: amortLabel, value: amortTxt.replace('Jahren', 'Jahre'), sub: sol ? `${paybackText(sol.payback, 'de').mid}; Spanne ${paybackText(sol.payback, 'de').short} Jahre (Strompreis tief bis hoch)` : '', aside: [
         { label: teile.size > 1 ? 'Investition gesamt, Solar nach Förderung' : 'Investition nach Förderung', value: chfR(invLow, invHigh) },
         { label: 'Ersparnis pro Jahr', value: sparTot > 0 ? chf(sparTot) : 'keine' },
         ...(teile.size > 1 && zusatz > 0 ? [{ label: 'Eigenverbrauch Solarstrom', value: `rund ${zahl(Math.round(sol.mid.selfShare * 100))} %` }] : []),
@@ -175,21 +190,25 @@ export default function Energierechner({ start = [] as Teil[] }) {
       ] },
     ];
     let solarTeil: ReportData | null = null;
+    const mz = (n: number) => `${num(n, 'de')} ${n === 1 ? 'Modul' : 'Module'}`;
     if (sol && sum && roof) {
+      // Prüfung 30.12.2026 (A01): Annahmen und Hinweise mit der geplanten Anlage, nicht mit dem ganzen Dach
+      const planY = sol.mid.yieldPerKwp;
       solarTeil = buildSolarReport({
         lang: 'de', tool: 'solarrechner', range: sol, offerUrl: `/offerte/?${off}`, address: hit?.label, canton: hit?.canton,
-        assumptions: solarAssumptions({ lang: 'de', price: SOLAR.price, feedIn: SOLAR.feedIn, priceEdited: false, feedInEdited: false, yieldPerKwp: sum.yieldPerKwp, yieldSource: 'roof', roof: true, kwp: sum.kwp, battery, existingBuilding: true, hp: !!wp, ev: !!lade } as any),
-        notices: solarNotices('de', true),
-        roof: roofImageFromAnalysis(roof.faces, sel, sum.moduleRects, sum.imageShift, groesse === 'need' ? sol.kwp.high / KWP_PER_MODULE : undefined, sum.moduleGroups),
-        roofText: groesse === 'need' ? `${num(Math.round(sol.kwp.high / KWP_PER_MODULE), 'de')} Module · ${num(sol.kwp.high, 'de', 1)} kWp, auf Ihren Verbrauch ausgelegt` : `${num(sum.modulesLow, 'de')}–${num(sum.modules, 'de')} Module · ${num(sum.kwpLow, 'de', 1)}–${num(sum.kwp, 'de', 1)} kWp`,
+        assumptions: solarAssumptions({ lang: 'de', price: sol ? sol.mid.price : SOLAR.price, business: sol?.flags.business, feedIn: SOLAR.feedIn, priceEdited: false, feedInEdited: false, yieldPerKwp: planY, yieldSource: 'roof', roof: true, kwp: sol.kwp.high, battery, existingBuilding: true, hp: !!wp, ev: !!lade, periode } as any),
+        notices: solarNotices('de', true, planY),
+        roof: roofImageFromAnalysis(roof.faces, sel, scan.mask?.uncertain ? [] : sum.moduleRects, sum.imageShift, groesse === 'need' ? sol.kwp.high / KWP_PER_MODULE : undefined, sum.moduleGroups),
+        roofText: (scan.mask?.uncertain ? 'Grobe Schätzung (Lage auf dem Luftbild nicht eindeutig): ' : '') + (groesse === 'need' ? `${mz(Math.round(sol.kwp.high / KWP_PER_MODULE))} · ${num(sol.kwp.high, 'de', 1)} kWp, auf Ihren Verbrauch ausgelegt · Platz auf dem Dach für bis zu ${mz(sum.modules)}` : `${num(sum.modulesLow, 'de')}–${num(sum.modules, 'de')} Module · ${num(sum.kwpLow, 'de', 1)}–${num(sum.kwp, 'de', 1)} kWp`),
         consumption: grund + zusatz, battery,
+        bestandText: roof.bestand ? `Laut Bundesregister ist an dieser Adresse schon eine Solaranlage mit ${num(roof.bestand.kw, 'de', 1)} kW in Betrieb${roof.bestand.seit ? ` (seit ${roof.bestand.seit})` : ''}. Die Berechnung zeigt eine zusätzliche Anlage auf den gewählten Flächen. Ob dafür Platz ist und was die bestehende Anlage an Ihrem Verbrauch schon deckt, klären wir vor Ort.` : undefined,
       });
       const dachTitel = solarTeil.blocks.findIndex((b) => b.type === 'heading');
-      blocks.push({ type: 'heading', text: 'Solaranlage', sub: groesse === 'need' ? `${num(Math.round(sol.kwp.high / KWP_PER_MODULE), 'de')} Module, ${num(sol.kwp.high, 'de', 1)} kWp, auf Ihren Verbrauch ausgelegt` : `${num(sum.modules, 'de')} Module, ${num(sum.kwp, 'de', 1)} kWp, ganze gewählte Dachfläche` }, ...solarTeil.blocks.filter((b, i) => b.type !== 'cover' && b.type !== 'highlight' && i !== dachTitel));
+      blocks.push({ type: 'heading', text: 'Solaranlage', sub: groesse === 'need' ? `${mz(Math.round(sol.kwp.high / KWP_PER_MODULE))}, ${num(sol.kwp.high, 'de', 1)} kWp, auf Ihren Verbrauch ausgelegt` : `${mz(sum.modules)}, ${num(sum.kwp, 'de', 1)} kWp, ganze gewählte Dachfläche` }, ...solarTeil.blocks.filter((b, i) => b.type !== 'cover' && b.type !== 'highlight' && i !== dachTitel));
       const fl = roof.faces.filter((f) => f.ownBuilding && f.flaeche >= 4).sort((a, b) => b.kwh - a.kwh);
-      if (fl.length) blocks.push({ type: 'table', caption: 'Ihre Dachflächen (Daten des Bundes)', head: ['Dachfläche', 'Eignung', 'Fläche', 'Neigung', 'Ausrichtung', 'Belegt'], rows: fl.map((f) => ({
-        cells: [f.flat ? 'Flachdach' : orientationLabel(f.ausrichtung, 'de'), ['', 'gering', 'mittel', 'gut', 'sehr gut', 'hervorragend'][f.klasse] || '–', `${zahl(Math.round(f.flaeche))} m²`, f.flat ? 'flach' : `${Math.round(f.neigung)}°`, f.flat ? '–' : `${Math.round(f.ausrichtung)}°`, sel.has(f.id) && f.kwp > 0 ? `${zahl(f.kwp, 1)} kWp` : 'nein'],
-        highlight: sel.has(f.id) && f.kwp > 0,
+      if (fl.length) blocks.push({ type: 'table', caption: 'Ihre Dachflächen (Daten des Bundes)', head: ['Dachfläche', 'Eignung', 'Fläche', 'Neigung', 'Ausrichtung', groesse === 'need' ? 'Platz für' : 'Belegt'], rows: fl.map((f) => ({
+        cells: [f.flat ? 'Flachdach' : orientationLabel(f.ausrichtung, 'de'), ['', 'gering', 'mittel', 'gut', 'sehr gut', 'hervorragend'][f.klasse] || '–', `${zahl(Math.round(f.flaeche))} m²`, f.flat ? 'flach' : `${Math.round(f.neigung)}°`, f.flat ? '–' : `${Math.round(f.ausrichtung)}°`, (sum.perFace.get(f.id)?.modules ?? 0) > 0 ? `${zahl(sum.perFace.get(f.id)!.kwp, 1)} kWp` : sel.has(f.id) ? 'kein Platz' : 'nicht gewählt'],
+        highlight: (sum.perFace.get(f.id)?.modules ?? 0) > 0,
       })), note: 'Ausrichtung: 0° = Süd, −90° = Ost, 90° = West.' });
     }
     if (wp) {
@@ -229,6 +248,14 @@ export default function Energierechner({ start = [] as Teil[] }) {
       cta: { label: teile.size > 1 ? 'Offerte für alles anfragen' : 'Offerte anfragen', url: `/offerte/?${off}`, text: 'Ihre Angaben sind im Formular bereits ausgefüllt. Wir antworten innert eines Arbeitstags.' },
       kwpBand: solarTeil?.kwpBand,
       annahmen: SOLAR.version,
+      // gleiche Zahlen wie im Bericht als eigene Felder fürs CRM
+      daten: Object.fromEntries(Object.entries({
+        tool: 'energierechner', teile: [...teile].join(','), egid: hit?.egid ? String(hit.egid) : undefined, haushalt_kwh: grund, personen,
+        ...(sol ? solarDaten(sol) : {}),
+        ...(sol && sum ? { module: Math.round(sol.mid.kwp / KWP_PER_MODULE), dachflaeche_m2: Math.round(sum.roofArea), auslegung: groesse, speicher_kwh: battery } : {}),
+        ...(wp ? { waermepumpe: 'neu', wp_strom_kwh: Math.round(wp.stromL), wp_waerme_kwh: Math.round(wp.waerme), wp_kw: wp.kw, wohnflaeche_m2: flaecheIn, heizung_heute: a1('heizung', ''), investition_wp_chf_von: wp.luft[0], investition_wp_chf_bis: wp.luft[1] } : {}),
+        ...(lade ? { eauto: 'neu', eauto_km: lade.km * lade.autos, eauto_kwh: Math.round(lade.kwh), ladestationen: lade.n } : {}),
+      }).filter(([, v]) => v !== undefined && v !== '')) as Record<string, string | number | boolean>,
     };
   };
 
@@ -293,9 +320,10 @@ export default function Energierechner({ start = [] as Teil[] }) {
       <div class="wpr-card er-sum">
         <p class="wpr-k">{hit?.label} · {[...teile].map((t) => TEIL_NAME[t]).join(', ')}</p>
         <dl class="wpr-big">
-          <div><dt>Investition{sol ? ', Solar nach Förderung und Steuern' : ''}</dt><dd><b>{chfR(invLow, invHigh)}</b></dd></div>
+          <div><dt>Investition{sol ? (sol.flags.business ? ', Solar nach Förderung' : ', Solar nach Förderung und Steuern') : ''}</dt><dd><b>{chfR(invLow, invHigh)}</b></dd></div>
           <div><dt>{nurLade ? 'Ersparnis gegenüber Benzin' : 'Ersparnis pro Jahr'}</dt><dd><b>{sparTot > 0 ? chf(sparTot) : 'keine'}</b></dd></div>
-          {sol ? <div><dt>{amortLabel}</dt><dd><b>{amort && amort < 40 ? `ca. ${zahl(Math.round(amort))}` : 'über 30'}</b> Jahren</dd></div>
+          {sol && gross ? <div><dt>Solaranlage</dt><dd><b>Grossprojekt</b> prüfen wir persönlich</dd></div>
+            : sol ? <div><dt>{amortLabel}</dt><dd><b>{amort !== null ? `ca. ${zahl(Math.round(amort))}` : `über ${ASSUMPTIONS.lifetime}`}</b> Jahren</dd></div>
             : wp ? <div><dt>Förderung</dt><dd><b>klären wir</b> für Ihre Adresse</dd></div>
             : lade ? <div><dt>Strom fürs Auto</dt><dd><b>{chf(lade.kosten)}</b> pro Jahr</dd></div> : null}
         </dl>
@@ -311,17 +339,20 @@ export default function Energierechner({ start = [] as Teil[] }) {
           <h2>Solaranlage</h2>
           {roofState === 'loading' && <p class="hs-msg"><span class="tl-spin" />Ihr Dach wird geladen …</p>}
           {roofState === 'none' && <p class="hs-msg">Für diese Adresse haben wir keine Dachdaten. Wir rechnen die Solaranlage bei der Beratung.</p>}
-          {roof && roofState === 'ok' && (
+          {roof?.bestand && roofState === 'ok' && <BestandBox lang="de" kw={num(roof.bestand.kw, 'de', 1)} kwNum={roof.bestand.kw} seit={roof.bestand.seit} adresse={hit?.label} egid={hit?.egid} quelle="energierechner" />}
+          {roof && roofState === 'ok' && !roof.bestand && (
             <div class="er-sol">
-              <div class="hs-map"><RoofMap lang="de" faces={roof.faces} selected={sel} onToggle={(id) => setSel((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; })} modules={sum ? (groesse === 'need' && sol ? planModules(sum.moduleRects, sum.moduleGroups, sol.kwp.high / KWP_PER_MODULE) : sum.moduleRects) : []} scan={scan} /></div>
-              <RoofFaces faces={roof.faces} selected={sel} opts={{ blocked: scan.mask?.blocked }} onToggle={(id) => setSel((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; })} />
+              <div class="hs-map"><RoofMap lang="de" faces={roof.faces} selected={sel} onToggle={(id) => setSel((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; })} modules={sum ? (groesse === 'need' && sol ? planModules(sum.moduleRects, sum.moduleGroups, sol.kwp.high / KWP_PER_MODULE) : sum.moduleRects) : []} scan={scan} blocked={scan.mask?.blocked} perFace={sum?.perFace} /></div>
+              <RoofFaces faces={roof.faces} selected={sel} opts={{ blocked: scan.mask?.blocked }} perFace={sum?.perFace} grob={!!scan.mask?.uncertain} onToggle={(id) => setSel((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; })} />
               {sol && sum && pt && (
                 <>
                 <div class="er-in"><Seg name="er-groesse" label="Anlagengrösse" value={groesse} options={[['roof', 'Gewählte Dachfläche'], ['need', 'Auf Verbrauch ausgelegt']]} onChange={setGroesse} /></div>
-                {groesse === 'roof' && sum.kwp > 2 * bedarfKwp && <p class="tl-hint">Das gewählte Dach ist deutlich grösser als Ihr Bedarf (ca. {num(bedarfKwp, 'de', 1)} kWp). Tipp: «Auf Verbrauch ausgelegt» vergleichen oder Flächen abwählen.</p>}
+                <div class="er-in"><Seg name="er-periode" label="Wann geht die Anlage etwa in Betrieb?" value={periode} options={[['offen', 'Weiss noch nicht'], ['bis', 'Bis 31.3.2027'], ['ab', 'Ab 1.4.2027']]} onChange={setPeriode} /></div>
+                {groesse === 'roof' && sum.kwp > 2 * bedarfKwp && <p class="tl-hint">Das gewählte Dach ist deutlich grösser als Ihr Bedarf ({num(bedarfKwp, 'de', 1)} kWp). Tipp: «Auf Verbrauch ausgelegt» vergleichen oder Flächen abwählen.</p>}
                 <dl class="er-kv">
                   <div><dt>Anlage</dt><dd>{groesse === 'need' ? `${sol.kwp.low === sol.kwp.high ? num(sol.kwp.high, 'de', 1) : `${num(sol.kwp.low, 'de', 1)}–${num(sol.kwp.high, 'de', 1)}`} kWp, auf Ihren Verbrauch ausgelegt` : `${num(sum.kwpLow, 'de', 1)}–${num(sum.kwp, 'de', 1)} kWp · ${num(sum.modulesLow, 'de')}–${num(sum.modules, 'de')} Module`}</dd></div>
                   <div><dt>Strom pro Jahr</dt><dd>{zahl(Math.round(sol.mid.prod / 100) * 100)} kWh</dd></div>
+                  {gross ? <div><dt>Preis</dt><dd><b>{grossText('de').title}</b><small class="er-kv__sub">{grossText('de').text}</small></dd></div> : <>
                   <div><dt>Kosten</dt><dd>{chfSpan(sol.invest, 'de')}</dd></div>
                   <div><dt>Förderung Bund</dt><dd>{subsidyText(sol, 'de').value}<small class="er-kv__sub">{subsidyText(sol, 'de').sub}</small></dd></div>
                   {sol.tax.high > 0 && <div><dt>Steuerersparnis (geschätzt)</dt><dd>− {chfSpan(sol.tax, 'de')}</dd></div>}
@@ -329,6 +360,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
                   {battery > 0 && <div><dt>Batteriespeicher</dt><dd>10 kWh, eingerechnet</dd></div>}
                   <div><dt>Ersparnis im ersten Jahr</dt><dd><b>{chf(sol.year1.mid)}</b></dd></div>
                   <div><dt>Amortisation</dt><dd>{pt.short} Jahre</dd></div>
+                  </>}
                 </dl>
                 </>
               )}

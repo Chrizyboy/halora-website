@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import 'leaflet/dist/leaflet.css';
 import { KLASSE_COLORS, orientationLabel, type RoofFace } from '../../../lib/roof';
 import { maskRects, type RoofScan } from '../../../lib/roofImage';
+import { faceZahlen, type FaceStat, type LayoutOpts } from '../../../lib/roofLayout';
+import { vorbehaltText } from '../../../lib/solarScenarios';
 
 // Luftbild des Dachs (swisstopo SWISSIMAGE) mit allen Dachflächen nach Eignung eingefärbt.
 // Antippen wählt eine Fläche an oder ab – wie auf "Karten der Schweiz", aber mit Auswahl.
@@ -14,7 +16,7 @@ const L10N = {
     tilt: 'Neigung',
     yield: 'Ertrag',
     select: 'Antippen zum Auswählen',
-    deselect: 'Antippen zum Abwählen',
+    deselect: 'Antippen zum Abwählen', module1: 'Modul', modulesN: 'Module',
     hint: 'Klicken Sie direkt aufs Dach: Fläche an- oder abwählen.',
     chip: 'Dachfläche antippen = an / aus',
     legend: 'Eignung laut Bund',
@@ -24,10 +26,12 @@ const L10N = {
     terrace: 'Terrasse/Attika, frei gelassen',
     canopy: 'Vordach, frei gelassen',
     excluded: { terrace: 'Terrasse, frei gelassen', lower: 'tiefere Dachebene/Terrasse, frei gelassen', small: 'Kleinfläche/Attika, frei gelassen', narrow: 'schmaler Streifen (Attika), frei gelassen', canopy: 'Vordach, frei gelassen' },
-    useAnyway: 'Antippen = trotzdem belegen',
+    useAnyway: 'Antippen = trotzdem belegen', possible: 'möglich:',
     scanning: 'Luftbild wird auf Hindernisse geprüft …',
-    scanOk: (m2: string) => `Luftbild geprüft: ${m2} m² Hindernisse wie Kamine und Dachfenster sind ausgespart.`,
-    scanNone: 'Luftbild geprüft: keine Hindernisse auf den gewählten Flächen.',
+    scanOk: (m2: string) => `Luftbild geprüft: ${m2} m² erkannte Hindernisse wie Kamine und Dachfenster sind mit 20 cm Abstand ausgespart.`,
+    scanNone: 'Auf dem Luftbild haben wir keine Hindernisse sicher erkannt.',
+    scanMany: 'Auf Ihrem Dach stehen viele Aufbauten. Wir prüfen persönlich, wie viel Fläche nutzbar ist.',
+    unsure: 'Lage nicht eindeutig: Wo das Dach auf dem Luftbild genau liegt, können wir hier nicht sicher bestimmen. Darum zeichnen wir keine Module und ziehen keine Hindernisse aus dem Luftbild ab. Die Zahlen rechnen wir aus den Dachdaten des Bundes, die Belegung prüfen wir vor Ort.',
     scanFail: 'Das Luftbild konnte nicht ausgewertet werden. Hindernisse sind deshalb nur pauschal berücksichtigt (20 % Reserve in der unteren Bandbreite).',
   },
   fr: {
@@ -36,7 +40,7 @@ const L10N = {
     tilt: 'inclinaison',
     yield: 'production',
     select: 'Touchez pour sélectionner',
-    deselect: 'Touchez pour retirer',
+    deselect: 'Touchez pour retirer', module1: 'module', modulesN: 'modules',
     hint: 'Cliquez directement sur le toit : ajouter ou retirer un pan.',
     chip: 'Toucher un pan = oui / non',
     legend: 'Aptitude selon la Confédération',
@@ -45,17 +49,21 @@ const L10N = {
     obstacle: 'obstacle détecté',
     terrace: 'terrasse/acrotère – sans modules',
     canopy: 'Avant-toit – laissé libre',
-    excluded: { terrace: 'terrasse – laissée libre', lower: 'niveau inférieur/terrasse – laissé libre', small: 'petite surface/acrotère – laissée libre', narrow: 'bande étroite (acrotère) – laissée libre', canopy: 'avant-toit – laissé libre' },
-    useAnyway: 'Toucher = l’équiper quand même',
+    excluded: { terrace: 'terrasse, laissée libre', lower: 'niveau inférieur/terrasse, laissé libre', small: 'petite surface/acrotère, laissée libre', narrow: 'bande étroite (acrotère), laissée libre', canopy: 'avant-toit, laissé libre' },
+    useAnyway: 'Toucher = l’équiper quand même', possible: 'possible :',
     scanning: 'Analyse de l’image aérienne (obstacles) …',
-    scanOk: (m2: string) => `Image aérienne analysée : ${m2} m² d’obstacles (cheminées, fenêtres de toit, ventilations, superstructures, ombres) détectés et évités. Les terrasses et parties de toit plus basses restent libres. Toit plat : 1 m de l’acrotère, 50 cm aux décrochements ; toit en pente : 30 cm de l’égout, du faîte et des rives.`,
-    scanNone: 'Image aérienne analysée : aucun obstacle détecté sur les pans choisis. Les terrasses et parties de toit plus basses restent libres. Toit plat : 1 m de l’acrotère, 50 cm aux décrochements ; toit en pente : 30 cm de l’égout, du faîte et des rives.',
+    scanOk: (m2: string) => `Image aérienne analysée : ${m2} m² d’obstacles reconnus (cheminées, fenêtres de toit) évités avec une marge de 20 cm.`,
+    scanMany: 'Votre toit comporte de nombreuses superstructures. Nous vérifions personnellement la surface utilisable.',
+    unsure: 'Position incertaine : nous ne pouvons pas déterminer avec certitude où se trouve le toit sur l’image aérienne. Nous ne dessinons donc pas de modules et ne déduisons pas d’obstacles de l’image. Les chiffres sont calculés à partir des données fédérales, la disposition est vérifiée sur place.',
+    scanNone: 'Image aérienne analysée : aucun obstacle reconnu avec certitude.',
     scanFail: 'L’image aérienne n’a pas pu être analysée. Les obstacles ne sont donc pris en compte que de manière forfaitaire (réserve de 20 % dans la fourchette basse).',
   },
 };
 
-export default function RoofMap({ lang, faces, selected, onToggle, modules = [], scan }: {
-  lang: Lang; faces: RoofFace[]; selected: Set<string>; onToggle: (id: string) => void; modules?: [number, number][][]; scan?: RoofScan;
+export default function RoofMap({ lang, faces, selected, onToggle, modules = [], scan, vorbehalt = true, blocked, perFace }: {
+  lang: Lang; faces: RoofFace[]; selected: Set<string>; onToggle: (id: string) => void; modules?: [number, number][][]; scan?: RoofScan; vorbehalt?: boolean;
+  // dieselben Zahlen wie die Liste (gewählt: Module der Karte; sonst einzeln belegt mit Luftbild-Hindernissen). Prüfung 30.12.2026, Winterthur
+  blocked?: LayoutOpts['blocked']; perFace?: Map<string, FaceStat>;
 }) {
   const moduleLayer = useRef<any>(null);
   const blockedLayer = useRef<any>(null);
@@ -69,11 +77,19 @@ export default function RoofMap({ lang, faces, selected, onToggle, modules = [],
   toggleRef.current = onToggle;
 
   const fmt = (n: number) => Math.round(n).toLocaleString(lang === 'de' ? 'de-CH' : 'fr-CH').replace(/[’'  ]/g, lang === 'de' ? '’' : ' ');
-  const tip = (f: RoofFace, on: boolean) =>
+  const stats = useMemo(() => faceZahlen(faces, selected, { blocked }, perFace), [faces, selected, blocked, perFace]);
+  const statsRef = useRef(stats);
+  statsRef.current = stats;
+  const tip = (f: RoofFace, on: boolean) => tipWith(f, on, statsRef.current?.get(f.id));
+  // gleiche Rundung und Schreibweise wie die Liste (RoofFaces)
+  const zahl = (s: { modules: number; kwp: number; kwh: number }) => `${s.modules} ${s.modules === 1 ? t.module1 : t.modulesN} · ${s.kwp.toLocaleString(lang === 'de' ? 'de-CH' : 'fr-CH', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kWp<br>${t.yield} ≈ ${fmt(Math.round(s.kwh / 100) * 100)} kWh/a`;
+  const tipWith = (f: RoofFace, on: boolean, s?: { modules: number; kwp: number; kwh: number }) =>
     `<strong>${t.classes[f.klasse]}</strong> · ${fmt(f.flaeche)} m²<br>`
     + `${f.flat ? t.flat : `${t.pitched} · ${orientationLabel(f.ausrichtung, lang)} · ${t.tilt} ${f.neigung}°`}<br>`
-    + (f.exclude && !on ? `${t.excluded[f.exclude]}<br><em>${t.useAnyway}</em>`
-      : f.kwp > 0 ? `${f.modules != null ? `${f.modules} Module` : `${t.modules} ${fmt(f.moduleArea)} m²`} · ${f.kwp.toFixed(1)} kWp<br>${t.yield} ≈ ${fmt(f.kwh)} kWh/a<br><em>${on ? t.deselect : t.select}</em>` : `<em>${t.none}</em>`);
+    + (f.exclude && !on ? `${t.excluded[f.exclude]}<br>${s && s.modules > 0 ? `${t.possible} ${zahl(s)}<br>` : ''}<em>${t.useAnyway}</em>`
+      : s && s.modules > 0 ? `${on ? '' : t.possible + ' '}${zahl(s)}<br><em>${on ? t.deselect : t.select}</em>`
+      : s ? `<em>${t.none}</em>`
+      : f.kwp > 0 ? `${f.modules != null ? `${f.modules} ${f.modules === 1 ? t.module1 : t.modulesN}` : `${t.modules} ${fmt(f.moduleArea)} m²`} · ${f.kwp.toFixed(1)} kWp<br>${t.yield} ≈ ${fmt(f.kwh)} kWh/a<br><em>${on ? t.deselect : t.select}</em>` : `<em>${t.none}</em>`);
 
   const style = (f: RoofFace, on: boolean) => (f.ownBuilding && f.exclude && !on
     // Terrasse/Attika: grau, gestrichelt – bewusst frei gelassen
@@ -143,7 +159,9 @@ export default function RoofMap({ lang, faces, selected, onToggle, modules = [],
       mod?.setStyle(moduleStyle(on));
       poly.setTooltipContent(tip(f, on));
     });
-  }, [selected, scan?.mask]);
+    if (location.search.includes('roofdebug')) (window as any).__roofTips = [...layers.current.values()].filter((l: any) => l.f.ownBuilding && l.f.flaeche >= 4).map((l: any) => tip(l.f, selected.has(l.f.id))); // QA
+    // ready: beim ersten Laden kann das Luftbild-Ergebnis vor den Flächen da sein; sonst bliebe der Umriss unverschoben (Prüfung 29.12.2026)
+  }, [selected, scan?.mask, ready, faces, stats]);
 
   // Flachdach-Module (Ost-West-Reihen) zeichnen
   useEffect(() => {
@@ -151,7 +169,8 @@ export default function RoofMap({ lang, faces, selected, onToggle, modules = [],
     if (!L || !m) return;
     moduleLayer.current?.remove();
     moduleLayer.current = null;
-    if (!modules.length) return;
+    // Lage auf dem Luftbild nicht eindeutig: keine Module zeichnen, sie lägen womöglich neben dem Dach (Prüfung 30.12.2026)
+    if (!modules.length || scan?.mask?.uncertain) return;
     // Alle Module als EIN SVG-Overlay mit Gleitkomma-Koordinaten (Web-Mercator-Meter): Leaflet rundet Polygon-Ecken auf
     // ganze Pixel, bei 8–15 px breiten Modulen wirkt das Feld sonst „wellig“. Das Overlay wird linear zwischen seinen
     // Eckpunkten skaliert – in Web Mercator exakt.
@@ -203,12 +222,14 @@ export default function RoofMap({ lang, faces, selected, onToggle, modules = [],
   let note = null;
   if (scan?.status === 'loading') note = <p class="rm__note rm__scan" role="status"><span class="tl-spin" />{t.scanning}</p>;
   else if (scan?.status === 'failed') note = <p class="rm__note" role="status">{t.scanFail}</p>;
-  else if (scan?.status === 'ok' && scan.mask) {
+  else if (scan?.status === 'ok' && scan.mask && modules.length) {
     const m = scan.mask;
-    let n = 0;
-    for (let q = 0; q < m.data.length; q++) if (m.data[q] && m.face[q] >= 0 && selected.has(m.faceIds[m.face[q]])) n++;
+    let n = 0, all = 0;
+    for (let q = 0; q < m.data.length; q++) if (m.face[q] >= 0 && selected.has(m.faceIds[m.face[q]])) { all++; if (m.data[q]) n++; }
     const m2 = n * m.cell * m.cell;
-    note = <p class="rm__note" role="status">{m2 >= 0.5 ? t.scanOk(fmt(m2)) : t.scanNone}</p>;
+    // viele Aufbauten (z. B. Lichtkuppeln auf Gewerbedächern): Zahl ist unsicher, persönlich prüfen
+    const viele = all > 0 && n / all >= 0.15;
+    note = m.uncertain ? <p class="rm__note" role="status"><strong>{t.unsure}</strong></p> : <p class="rm__note" role="status">{m2 >= 0.5 ? t.scanOk(fmt(m2)) : t.scanNone}{vorbehalt && <> {vorbehaltText(lang)}</>}{viele && <><br /><strong>{t.scanMany}</strong></>}</p>;
   }
 
   return (

@@ -1,6 +1,6 @@
 // «Ergebnis per E-Mail» aus Solar- oder Energierechner: Bericht an die Kundin/den Kunden, Kopie an info@, Eintrag im CRM.
 import type { APIRoute } from 'astro';
-import { anCrm, crmDaten } from '../../lib/crm';
+import { anCrm, crmDaten, rechnerDaten } from '../../lib/crm';
 import { esc, hasMail, knopf, saveDatei, saveLead, sendMail, telLink, wrapMail, type Att } from '../../lib/lead';
 // @ts-ignore (JS-Modul ohne Typen)
 import { reportPdf } from '../../lib/rechnerPdf.mjs';
@@ -48,6 +48,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   };
   const av = String(b.calcReport?.annahmen || b.report?.annahmen || '');
   if (/^\d{4}-\d{2}-\d{2}(\.\d+)?$/.test(av)) d.Annahmen = av;
+  const rw = rechnerDaten(b.calcReport?.daten || b.report?.daten); if (Object.keys(rw).length) d._rechner = rw;
   const herkunft = herkunftAus(b.herkunft);
   if (Object.keys(herkunft).length) { d.Herkunft = herkunftText(herkunft); d._herkunft = herkunft; }
   const id = await saveLead(d);

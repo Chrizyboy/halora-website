@@ -12,6 +12,8 @@ export interface Face3D {
   flaeche: number; // m², geneigte Fläche
   grundriss: number; // m², Projektion
   z: number; // mittlere Höhe (m ü. Ellipsoid)
+  ground?: number; // tiefster Punkt des Gebäudes (m ü. Ellipsoid)
+  top?: number; // höchster Dachpunkt des Gebäudes
 }
 
 const BASE = 'https://3d.geo.admin.ch/ch.swisstopo.swissbuildings3d.3d/v1/20261116/sb3_0/';
@@ -254,6 +256,11 @@ export async function dach3d(lat: number, lon: number, egid: string | undefined,
     if (faces) return faces;
     if (step === 0 && !meshes.length) continue;
   }
+  // EGID im 3D-Modell nicht gefunden (z. B. neue EGID nach Neubau): Gebäude nehmen, dessen Dach den Adresspunkt enthält
+  if (egid) {
+    const faces = extract(await tile(t0.x, t0.y), undefined, e, n);
+    if (faces) return faces;
+  }
   return null;
 }
 
@@ -313,6 +320,10 @@ function extract(meshes: Mesh[], egid: string | undefined, e: number, n: number)
     for (const t of tris) ground = Math.min(ground, V[t.a][2], V[t.b][2], V[t.c][2]);
     for (const v of V) ground = Math.min(ground, v[2]);
     const faces = facesFromTris(V, tris).filter((f) => f.neigung >= 10 || f.z - ground > 1.5);
+    // höchster Dachpunkt (First), nicht die mittlere Höhe der höchsten Fläche
+    let top = -Infinity;
+    for (const t of tris) top = Math.max(top, V[t.a][2], V[t.b][2], V[t.c][2]);
+    for (const f of faces) { f.ground = ground; f.top = top; }
     return faces.length ? faces : null;
   }
   return null;

@@ -238,7 +238,7 @@ export async function analyseRoof(x: number, y: number, egid?: string, lang: 'de
   const ownList = [...own];
   const dataYear = building?.year && ownList.length && !ownList.some((f) => egid && f.egid === egid)
     ? Math.max(...ownList.map((f) => f.sbYear || 0)) : 0;
-  const outdated = dataYear > 0 && building!.year! > dataYear ? { built: building!.year!, data: dataYear } : null;
+  const outdated = dataYear > 0 && building!.year! >= dataYear ? { built: building!.year!, data: dataYear } : null;
   own.forEach((f) => { f.ownBuilding = true; if (outdated) f.stale = true; });
   // Exakte Dachflächen aus dem 3D-Gebäudemodell; sonnendach liefert dann nur noch den Ertrag
   let exact: Face3D[] | null = null;

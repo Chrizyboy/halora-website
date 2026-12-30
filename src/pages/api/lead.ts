@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { anCrm, crmDaten } from '../../lib/crm';
+import { anCrm, crmDaten, rechnerDaten } from '../../lib/crm';
 import { saveLead, sendMail, internMail, kundenMail, hasMail, saveDatei, kundenZeilen, pdfName, type Att } from '../../lib/lead';
 import { anfragePdf } from '../../lib/anfragePdf';
 // @ts-ignore (JS-Modul ohne Typen)
@@ -37,12 +37,14 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
 
   const leistungen = fd.getAll('leistung').map(String).filter(Boolean);
   const d: Record<string, any> = {
-    Name: name, 'E-Mail': mail, Telefon: g('telefon'), Adresse: g('adresse'), PLZ: g('plz'), Ort: g('ort'),
+    Name: name, Firma: g('firmenname').slice(0, 120), 'E-Mail': mail, Telefon: g('telefon'), Adresse: g('adresse'), PLZ: g('plz'), Ort: g('ort'),
     Leistung: leistungen.map((l) => LABEL[l] || l).join(', '), Kunde: g('kunde'), Nachricht: g('nachricht'),
     Erreichbar: g('erreichbar'), Details: g('details'), Quelle: g('quelle') || request.headers.get('referer') || '',
     Anliegen: ['kauf', 'contracting'].includes(g('anliegen')) ? g('anliegen') : '',
+    Bestand: ['erweiterung', 'speicher'].includes(g('bestand')) ? g('bestand') : '', // CRM bestehende_anlage_weg: nur «erweiterung» | «speicher» | leer; lesbarer Text steht in Details
   };
   // Version der Rechner-Annahmen, mit der die mitgeschickte Berechnung gemacht wurde
+  try { if (calcRoh) { const c = JSON.parse(calcRoh); const r = rechnerDaten(c?.daten ?? c?.data?.daten); if (Object.keys(r).length) d._rechner = r; } } catch {}
   try { const v = calcRoh ? String(JSON.parse(calcRoh)?.annahmen || JSON.parse(calcRoh)?.data?.annahmen || '') : ''; if (/^\d{4}-\d{2}-\d{2}(\.\d+)?$/.test(v)) d.Annahmen = v; } catch {}
   // Herkunft (gclid, UTM, Einstiegsseite, Referrer): leere Werte fallen weg
   const herkunft = herkunftAus(fd.get('herkunft'));

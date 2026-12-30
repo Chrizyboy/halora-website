@@ -2,7 +2,7 @@
 // Eignung und der echten Modulbelegung mit unseren Aiko-Modulen. Ganze Zeile antippen = an/aus (wie auf der Karte).
 import { useMemo } from 'preact/hooks';
 import { KLASSE_COLORS, orientationLabel, type RoofFace } from '../../../lib/roof';
-import { faceStats, LAYOUT, type LayoutOpts } from '../../../lib/roofLayout';
+import { faceZahlen, LAYOUT, type FaceStat, type LayoutOpts } from '../../../lib/roofLayout';
 
 const KLASSE = ['', 'wenig geeignet', 'mittel geeignet', 'gut geeignet', 'sehr gut geeignet', 'hervorragend geeignet'];
 const z = (n: number) => Math.round(n).toLocaleString('de-CH').replace(/[’']/g, '’');
@@ -21,10 +21,11 @@ function Richtung({ f }: { f: RoofFace }) {
   );
 }
 
-export default function RoofFaces({ faces, selected, onToggle, opts }: { faces: RoofFace[]; selected: Set<string>; onToggle: (id: string) => void; opts?: LayoutOpts }) {
+export default function RoofFaces({ faces, selected, onToggle, opts, perFace, grob }: { faces: RoofFace[]; selected: Set<string>; onToggle: (id: string) => void; opts?: LayoutOpts; perFace?: Map<string, FaceStat>; grob?: boolean }) {
   const own = faces.filter((f) => f.ownBuilding && f.flaeche >= 4);
-  const stats = useMemo(() => faceStats(own, selected, opts ?? {}), [faces, opts?.blocked]);
+  const stats = useMemo(() => faceZahlen(faces, selected, opts ?? {}, perFace), [faces, opts?.blocked, perFace, selected]);
   if (!own.length) return null;
+  // gewählte Flächen: dieselben Module wie Karte und Rechnung (ohne Überlagerungen zwischen Flächen); übrige: einzeln belegt
   const st = (f: RoofFace) => stats.get(f.id) ?? { modules: f.modules ?? 0, kwp: f.kwp, kwh: f.kwh };
   const sorted = own.slice().sort((a, b) => st(b).kwh - st(a).kwh || b.flaeche - a.flaeche);
   const main = sorted.filter((f) => selected.has(f.id) || (st(f).modules >= MIN && !f.exclude));
@@ -35,13 +36,13 @@ export default function RoofFaces({ faces, selected, onToggle, opts }: { faces: 
   const row = (f: RoofFace) => {
     const on = selected.has(f.id), s = st(f), geht = f.kwp > 0 && s.modules > 0;
     const name = f.flat ? 'Flachdach' : `${orientationLabel(f.ausrichtung, 'de')}seite`;
-    const info = [f.flat ? 'flach' : `${Math.round(f.neigung)}° geneigt`, `${z(f.flaeche)} m²`, KLASSE[f.klasse] || ''].filter(Boolean).join(' · ');
+    const info = [f.flat ? 'flach' : `${Math.round(f.neigung)}° geneigt`, `${z(f.flaeche)} m²`, KLASSE[f.klasse] || '', f.geschaetzt ? 'Ertrag geschätzt' : '', on ? '' : 'nicht gewählt'].filter(Boolean).join(' · ');
     return (
       <li key={f.id}>
         <button type="button" class={'rf-row' + (on ? ' on' : '')} aria-pressed={on} disabled={!geht} onClick={() => onToggle(f.id)}>
           <Richtung f={f} />
           <span class="rf-t"><b>{name}</b><small>{info}</small></span>
-          <span class="rf-v">{geht ? <><b>{s.modules} Module</b><small>{kw(s.kwp)} kWp · {z(Math.round(s.kwh / 100) * 100)} kWh</small></> : <small>zu klein für Module</small>}</span>
+          <span class="rf-v">{geht ? <><b>{on ? '' : 'möglich: '}{s.modules} {s.modules === 1 ? 'Modul' : 'Module'}</b><small>{kw(s.kwp)} kWp · {z(Math.round(s.kwh / 100) * 100)} kWh</small></> : <small>zu klein für Module</small>}</span>
           <span class="rf-sw" aria-hidden="true"><i /></span>
         </button>
       </li>
@@ -52,7 +53,7 @@ export default function RoofFaces({ faces, selected, onToggle, opts }: { faces: 
     <div class="rf">
       <div class="rf-head">
         <p class="rf-h">Ihre Dachflächen</p>
-        <p class="rf-sum">{sel.length ? <><b>{total} Module</b> auf {sel.length} {sel.length === 1 ? 'Fläche' : 'Flächen'}</> : 'Keine Fläche gewählt'}</p>
+        <p class="rf-sum">{sel.length ? <><b>{total} {total === 1 ? 'Modul' : 'Module'}</b>{grob ? ' (grobe Schätzung)' : ''} auf {sel.length} {sel.length === 1 ? 'gewählten Fläche' : 'gewählten Flächen'}</> : 'Keine Fläche gewählt'}</p>
       </div>
       <ul class="rf-l">{main.map(row)}</ul>
       {rest.length > 0 && (

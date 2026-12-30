@@ -18,19 +18,35 @@ async function senden(daten: Record<string, any>) {
   if (!r.ok) throw new Error('CRM ' + r.status + ' ' + (await r.text()).slice(0, 200));
 }
 
+/** Rechner-Werte aus dem mitgeschickten Bericht (ReportData.daten): nur einfache Felder, begrenzt. */
+export function rechnerDaten(roh: unknown): Record<string, string | number | boolean> {
+  const out: Record<string, string | number | boolean> = {};
+  if (!roh || typeof roh !== 'object') return out;
+  for (const [k, v] of Object.entries(roh as Record<string, unknown>).slice(0, 50)) {
+    if (!/^[a-z][a-z0-9_]{1,40}$/.test(k)) continue;
+    if (typeof v === 'number' && Number.isFinite(v)) out[k] = v;
+    else if (typeof v === 'boolean') out[k] = v;
+    else if (typeof v === 'string' && v.length <= 120) out[k] = v;
+  }
+  return out;
+}
+
 export function crmDaten(id: string, d: Record<string, any>, dateien: string[] = []) {
   return {
     firma: 'Halora', quelle: 'website', nummer: id, eingang: new Date().toISOString(),
-    name: d.Name || '', email: d['E-Mail'] || '', telefon: d.Telefon || '',
+    // Firmenname der Kundin/des Kunden (nicht «firma», das ist der Absender Halora)
+    name: d.Name || '', firmenname: d.Firma || '', email: d['E-Mail'] || '', telefon: d.Telefon || '',
     adresse: d.Adresse || '', plz: d.PLZ || '', ort: d.Ort || '',
     leistungen: String(d.Leistung || '').split(',').map((s) => s.trim()).filter(Boolean),
     kundenart: d.Kunde || '', erreichbar: d.Erreichbar || '', nachricht: d.Nachricht || '', details: d.Details || '',
     seite: d.Quelle || '', dateien,
     // Gewerbe aus dem Solarrechner: «Kauf prüfen» / «Contracting prüfen» → im CRM als Grossprojekt führen
-    grossprojekt: !!d.Anliegen, anliegen: d.Anliegen || '', annahmen_version: d.Annahmen || '',
+    grossprojekt: !!d.Anliegen, anliegen: d.Anliegen || '', bestehende_anlage_weg: d.Bestand || '', annahmen_version: d.Annahmen || '',
     // Herkunft der Anfrage: gclid, gbraid, wbraid, fbclid, utm_source, utm_medium, utm_campaign, utm_term, utm_content,
     // einstieg (erste Seite der Sitzung), referrer. Nur Felder mit Wert; ohne Herkunft ein leeres Objekt.
     herkunft: (d._herkunft || {}) as Herkunft,
+    // Rechner-Werte als eigene Felder (gleiche Zahlen wie im Bericht); leer ohne Rechner. Feldliste: siehe solarDaten() und Energierechner
+    rechner: (d._rechner || {}) as Record<string, string | number | boolean>,
   };
 }
 
