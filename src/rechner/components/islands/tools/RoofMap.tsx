@@ -14,7 +14,7 @@ const L10N = {
     tilt: 'Neigung',
     yield: 'Ertrag',
     select: 'Antippen zum Auswählen',
-    deselect: 'Antippen zum Abwählen',
+    deselect: 'Antippen zum Abwählen', module1: 'Modul', modulesN: 'Module',
     hint: 'Klicken Sie direkt aufs Dach: Fläche an- oder abwählen.',
     chip: 'Dachfläche antippen = an / aus',
     hideModules: 'Module ausblenden', showModules: 'Module einblenden',
@@ -27,10 +27,10 @@ const L10N = {
     excluded: { terrace: 'Terrasse, frei gelassen', lower: 'tiefere Dachebene/Terrasse, frei gelassen', small: 'Kleinfläche/Attika, frei gelassen', narrow: 'schmaler Streifen (Attika), frei gelassen', canopy: 'Vordach, frei gelassen' },
     useAnyway: 'Antippen = trotzdem belegen',
     scanning: 'Luftbild wird auf Hindernisse geprüft …',
-    scanOk: (m2: string) => `Luftbild geprüft: ${m2} m² Hindernisse wie Kamine und Dachfenster sind mit 20 cm Abstand ausgespart. Nicht jedes Dachfenster, Lüftungsrohr oder jede bestehende Anlage ist auf dem Luftbild erkennbar, die Belegung prüfen wir vor Ort.`,
-    scanNone: 'Auf dem Luftbild haben wir auf den gewählten Flächen keine Hindernisse erkannt. Kleine Aufbauten wie Lüftungsrohre sehen wir erst vor Ort.',
+    scanOk: (m2: string) => `Luftbild geprüft: ${m2} m² Hindernisse wie Kamine und Dachfenster sind mit 20 cm Abstand ausgespart. Nicht jedes Hindernis ist auf dem Luftbild sicher erkennbar, etwa Terrassen, Gauben, Oblichter oder Glasdächer. Die Belegung prüfen wir vor Ort.`,
+    scanNone: 'Auf dem Luftbild haben wir keine Hindernisse sicher erkannt, Terrassen und Gauben prüfen wir vor Ort. Auch kleine Aufbauten wie Lüftungsrohre sehen wir erst vor Ort.',
     scanMany: 'Auf Ihrem Dach stehen viele Aufbauten. Wir prüfen persönlich, wie viel Fläche nutzbar ist.',
-    unsure: 'Die genaue Lage des Dachs auf dem Luftbild ist hier nicht eindeutig. Die Zeichnung kann deshalb etwas versetzt sein, die Belegung prüfen wir vor Ort.',
+    unsure: 'Lage nicht eindeutig: Wo das Dach auf dem Luftbild genau liegt, können wir hier nicht sicher bestimmen. Darum zeichnen wir keine Module und ziehen keine Hindernisse aus dem Luftbild ab. Die Zahlen rechnen wir aus den Dachdaten des Bundes, die Belegung prüfen wir vor Ort.',
     scanFail: 'Das Luftbild konnte nicht ausgewertet werden. Hindernisse sind deshalb nur pauschal berücksichtigt (20 % Reserve in der unteren Bandbreite).',
   },
   fr: {
@@ -39,7 +39,7 @@ const L10N = {
     tilt: 'inclinaison',
     yield: 'production',
     select: 'Touchez pour sélectionner',
-    deselect: 'Touchez pour retirer',
+    deselect: 'Touchez pour retirer', module1: 'module', modulesN: 'modules',
     hint: 'Cliquez directement sur le toit : ajouter ou retirer un pan.',
     chip: 'Toucher un pan = oui / non',
     legend: 'Aptitude selon la Confédération',
@@ -52,10 +52,10 @@ const L10N = {
     excluded: { terrace: 'terrasse – laissée libre', lower: 'niveau inférieur/terrasse – laissé libre', small: 'petite surface/acrotère – laissée libre', narrow: 'bande étroite (acrotère) – laissée libre', canopy: 'avant-toit – laissé libre' },
     useAnyway: 'Toucher = l’équiper quand même',
     scanning: 'Analyse de l’image aérienne (obstacles) …',
-    scanOk: (m2: string) => `Image aérienne analysée : ${m2} m² d’obstacles (cheminées, fenêtres de toit, ventilations, superstructures, ombres) détectés et évités avec une marge de 20 cm. Toutes les fenêtres de toit, ventilations ou installations existantes ne sont pas visibles sur l’image aérienne, nous vérifions la disposition sur place. Les terrasses et parties de toit plus basses restent libres. Toit plat : 1 m de l’acrotère, 50 cm aux décrochements ; toit en pente : 30 cm de l’égout, du faîte et des rives.`,
+    scanOk: (m2: string) => `Image aérienne analysée : ${m2} m² d’obstacles (cheminées, fenêtres de toit, ventilations, superstructures, ombres) détectés et évités avec une marge de 20 cm. Tous les obstacles ne sont pas reconnaissables avec certitude sur l’image aérienne, par exemple terrasses, lucarnes, lanterneaux ou toits vitrés ; nous vérifions la disposition sur place. Les terrasses et parties de toit plus basses restent libres. Toit plat : 1 m de l’acrotère, 50 cm aux décrochements ; toit en pente : 30 cm de l’égout, du faîte et des rives.`,
     scanMany: 'Votre toit comporte de nombreuses superstructures. Nous vérifions personnellement la surface utilisable.',
-    unsure: 'La position exacte du toit sur l’image aérienne n’est pas univoque ici. Le dessin peut donc être légèrement décalé, nous vérifions la disposition sur place.',
-    scanNone: 'Image aérienne analysée : aucun obstacle détecté sur les pans choisis. Les terrasses et parties de toit plus basses restent libres. Toit plat : 1 m de l’acrotère, 50 cm aux décrochements ; toit en pente : 30 cm de l’égout, du faîte et des rives.',
+    unsure: 'Position incertaine : nous ne pouvons pas déterminer avec certitude où se trouve le toit sur l’image aérienne. Nous ne dessinons donc pas de modules et ne déduisons pas d’obstacles de l’image. Les chiffres sont calculés à partir des données fédérales, la disposition est vérifiée sur place.',
+    scanNone: 'Image aérienne analysée : aucun obstacle reconnu avec certitude, nous vérifions terrasses et lucarnes sur place. Les terrasses et parties de toit plus basses restent libres. Toit plat : 1 m de l’acrotère, 50 cm aux décrochements ; toit en pente : 30 cm de l’égout, du faîte et des rives.',
     scanFail: 'L’image aérienne n’a pas pu être analysée. Les obstacles ne sont donc pris en compte que de manière forfaitaire (réserve de 20 % dans la fourchette basse).',
   },
 };
@@ -80,7 +80,7 @@ export default function RoofMap({ lang, faces, selected, onToggle, modules = [],
     `<strong>${t.classes[f.klasse]}</strong> · ${fmt(f.flaeche)} m²<br>`
     + `${f.flat ? t.flat : `${t.pitched} · ${orientationLabel(f.ausrichtung, lang)} · ${t.tilt} ${f.neigung}°`}<br>`
     + (f.exclude && !on ? `${t.excluded[f.exclude]}<br><em>${t.useAnyway}</em>`
-      : f.kwp > 0 ? `${f.modules != null ? `${f.modules} Module` : `${t.modules} ${fmt(f.moduleArea)} m²`} · ${f.kwp.toFixed(1)} kWp<br>${t.yield} ≈ ${fmt(f.kwh)} kWh/a<br><em>${on ? t.deselect : t.select}</em>` : `<em>${t.none}</em>`);
+      : f.kwp > 0 ? `${f.modules != null ? `${f.modules} ${f.modules === 1 ? t.module1 : t.modulesN}` : `${t.modules} ${fmt(f.moduleArea)} m²`} · ${f.kwp.toFixed(1)} kWp<br>${t.yield} ≈ ${fmt(f.kwh)} kWh/a<br><em>${on ? t.deselect : t.select}</em>` : `<em>${t.none}</em>`);
 
   const style = (f: RoofFace, on: boolean) => (f.ownBuilding && f.exclude && !on
     // Terrasse/Attika: grau, gestrichelt – bewusst frei gelassen
@@ -159,7 +159,8 @@ export default function RoofMap({ lang, faces, selected, onToggle, modules = [],
     if (!L || !m) return;
     moduleLayer.current?.remove();
     moduleLayer.current = null;
-    if (!modules.length || ohneModule) return;
+    // Lage auf dem Luftbild nicht eindeutig: keine Module zeichnen, sie lägen womöglich neben dem Dach (Prüfung 30.12.2026)
+    if (!modules.length || ohneModule || scan?.mask?.uncertain) return;
     // Alle Module als EIN SVG-Overlay mit Gleitkomma-Koordinaten (Web-Mercator-Meter): Leaflet rundet Polygon-Ecken auf
     // ganze Pixel, bei 8–15 px breiten Modulen wirkt das Feld sonst „wellig“. Das Overlay wird linear zwischen seinen
     // Eckpunkten skaliert – in Web Mercator exakt.
@@ -211,14 +212,14 @@ export default function RoofMap({ lang, faces, selected, onToggle, modules = [],
   let note = null;
   if (scan?.status === 'loading') note = <p class="rm__note rm__scan" role="status"><span class="tl-spin" />{t.scanning}</p>;
   else if (scan?.status === 'failed') note = <p class="rm__note" role="status">{t.scanFail}</p>;
-  else if (scan?.status === 'ok' && scan.mask) {
+  else if (scan?.status === 'ok' && scan.mask && modules.length) {
     const m = scan.mask;
     let n = 0, all = 0;
     for (let q = 0; q < m.data.length; q++) if (m.face[q] >= 0 && selected.has(m.faceIds[m.face[q]])) { all++; if (m.data[q]) n++; }
     const m2 = n * m.cell * m.cell;
     // viele Aufbauten (z. B. Lichtkuppeln auf Gewerbedächern): Zahl ist unsicher, persönlich prüfen
     const viele = all > 0 && n / all >= 0.15;
-    note = <p class="rm__note" role="status">{m2 >= 0.5 ? t.scanOk(fmt(m2)) : t.scanNone}{viele && <><br /><strong>{t.scanMany}</strong></>}{m.uncertain && <><br /><strong>{t.unsure}</strong></>}</p>;
+    note = m.uncertain ? <p class="rm__note" role="status"><strong>{t.unsure}</strong></p> : <p class="rm__note" role="status">{m2 >= 0.5 ? t.scanOk(fmt(m2)) : t.scanNone}{viele && <><br /><strong>{t.scanMany}</strong></>}</p>;
   }
 
   return (

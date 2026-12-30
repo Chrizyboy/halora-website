@@ -19,6 +19,7 @@ import { buildSolarReport } from '../../report/solarReport';
 import { roofImageFromAnalysis } from '../../report/geo';
 import RoofMap from './RoofMap';
 import RoofFaces from './RoofFaces';
+import BestandBox from './BestandBox';
 import { useRoofScan } from '../../../lib/roofImage';
 import { useMeldung } from '../../../lib/meldung';
 import {
@@ -50,6 +51,7 @@ const T = {
     bestandKunde: 'Sie haben angegeben, dass auf dem Dach schon eine Solaranlage ist. Die Berechnung zeigt eine zusätzliche Anlage auf den gewählten Flächen. Ob dafür Platz ist und was die bestehende Anlage an Ihrem Verbrauch schon deckt, klären wir vor Ort.',
     bestandWiderspruch: (kw: string, seit: string) => `Laut Bundesregister ist an dieser Adresse eine Solaranlage mit ${kw} kW gemeldet${seit ? ` (seit ${seit})` : ''}, Sie haben «Nein» angegeben. Wir rechnen ohne bestehende Anlage und klären das vor Ort.`,
     bestandErg: (kw: string, seit: string) => `Laut Bundesregister ist an dieser Adresse schon eine Solaranlage mit ${kw} kW in Betrieb${seit ? ` (seit ${seit})` : ''}. Die Berechnung zeigt eine zusätzliche Anlage auf den gewählten Flächen. Ob dafür Platz ist und was die bestehende Anlage an Ihrem Verbrauch schon deckt, klären wir vor Ort.`,
+    bestandManual: (kw: string, seit: string) => `Laut Bundesregister steht an dieser Adresse schon eine Solaranlage mit ${kw} kW${seit ? ` (seit ${seit})` : ''}. Diese Rechnung zeigt eine Anlage nach Ihrem Verbrauch und berücksichtigt die bestehende Anlage nicht. Ob auf dem Dach noch Platz ist und was die bestehende Anlage schon deckt, prüfen wir persönlich.`,
     bestand: (kw: string, seit: string) => `Laut Bundesregister ist an dieser Adresse schon eine Solaranlage in Betrieb (${kw} kW${seit ? `, seit ${seit}` : ''}). Die Zeichnung zeigt die mögliche Belegung ohne die bestehende Anlage. Für eine Erweiterung oder einen Ersatz beraten wir Sie gern.`,
     outdated: (data: number, built: number) => `Die Dachdaten des Bundes für diese Adresse stammen von ${data}, Ihr Gebäude wurde laut Gebäuderegister ${built} gebaut. Ein aktuelles Dachmodell gibt es noch nicht. Damit wir kein falsches Dach einzeichnen, rechnen Sie bitte mit eigenen Angaben weiter. Ihr Dach prüfen wir bei der Offerte genau.`,
     noneSelected: 'Bitte mindestens eine Dachfläche auf dem Luftbild antippen.',
@@ -67,8 +69,8 @@ const T = {
     toAddr: 'Doch mit Adresse rechnen',
     sizing: 'Anlagengrösse',
     sizingOpts: [['roof', 'Gewählte Dachfläche'], ['need', 'Auf Verbrauch ausgelegt']] as [Sizing, string][],
-    sizingHint: (k: string) => `Auf Verbrauch ausgelegt: ca. ${k} kWp. Seit 2026 lohnt sich Eigenverbrauch mehr als Einspeisung.`,
-    sizingTip: (k: string) => `Das gewählte Dach ist deutlich grösser als Ihr Bedarf. Tipp: «Auf Verbrauch ausgelegt» (ca. ${k} kWp) vergleichen oder Flächen abwählen.`,
+    sizingHint: (m: string, k: string, one?: boolean) => `Auf Verbrauch ausgelegt: ${m} ${one ? 'Modul' : 'Module'}, ${k} kWp. Seit 2026 lohnt sich Eigenverbrauch mehr als Einspeisung.`,
+    sizingTip: (k: string) => `Das gewählte Dach ist deutlich grösser als Ihr Bedarf. Tipp: «Auf Verbrauch ausgelegt» (${k} kWp) vergleichen oder Flächen abwählen.`,
     mode: 'Anlagengrösse angeben als',
     modes: [['kwp', 'Leistung (kWp)'], ['area', 'Dachfläche (m²)']] as ['kwp' | 'area', string][],
     kwp: 'Anlagenleistung', area: 'Geeignete Dachfläche',
@@ -137,6 +139,7 @@ const T = {
     bestandKunde: 'Vous avez indiqué qu’une installation solaire existe déjà sur le toit. Le calcul montre une installation supplémentaire sur les pans choisis. Nous vérifions sur place s’il y a la place et ce que l’installation existante couvre déjà de votre consommation.',
     bestandWiderspruch: (kw: string, seit: string) => `Selon le registre fédéral, une installation solaire de ${kw} kW est annoncée à cette adresse${seit ? ` (depuis ${seit})` : ''} ; vous avez répondu « Non ». Nous calculons sans installation existante et le vérifions sur place.`,
     bestandErg: (kw: string, seit: string) => `Selon le registre fédéral, une installation solaire de ${kw} kW est déjà en service à cette adresse${seit ? ` (depuis ${seit})` : ''}. Le calcul montre une installation supplémentaire sur les pans choisis. Nous vérifions sur place s’il y a la place et ce que l’installation existante couvre déjà de votre consommation.`,
+    bestandManual: (kw: string, seit: string) => `Selon le registre fédéral, une installation solaire de ${kw} kW existe déjà à cette adresse${seit ? ` (depuis ${seit})` : ''}. Ce calcul montre une installation selon votre consommation et ne tient pas compte de l’installation existante. Nous vérifions personnellement s’il reste de la place sur le toit et ce que l’installation existante couvre déjà.`,
     bestand: (kw: string, seit: string) => `Selon le registre fédéral, une installation solaire est déjà en service à cette adresse (${kw} kW${seit ? `, depuis ${seit}` : ''}). Le dessin montre la disposition possible sans l’installation existante. Nous vous conseillons volontiers pour une extension ou un remplacement.`,
     outdated: (data: number, built: number) => `Les données de toiture de la Confédération pour cette adresse datent de ${data}, votre bâtiment a été construit en ${built} selon le registre des bâtiments. Il n’existe pas encore de modèle de toit actuel. Pour ne pas dessiner un toit erroné, continuez avec vos propres indications. Nous vérifions votre toit en détail lors de l’offre.`,
     noneSelected: 'Veuillez toucher au moins un pan de toit sur la photo aérienne.',
@@ -154,8 +157,8 @@ const T = {
     toAddr: 'Calculer plutôt avec l’adresse',
     sizing: 'Taille de l’installation',
     sizingOpts: [['roof', 'Toiture choisie'], ['need', 'Selon la consommation']] as [Sizing, string][],
-    sizingHint: (k: string) => `Selon la consommation : env. ${k} kWc – depuis 2026, l’autoconsommation rapporte plus que l’injection.`,
-    sizingTip: (k: string) => `La toiture choisie dépasse nettement vos besoins. Conseil : comparez « Selon la consommation » (env. ${k} kWc) – ou retirez des pans.`,
+    sizingHint: (m: string, k: string, one?: boolean) => `Selon la consommation : ${m} ${one ? 'module' : 'modules'}, ${k} kWc. Depuis 2026, l’autoconsommation rapporte plus que l’injection.`,
+    sizingTip: (k: string) => `La toiture choisie dépasse nettement vos besoins. Conseil : comparez « Selon la consommation » (${k} kWc) ou retirez des pans.`,
     mode: 'Indiquer la taille de l’installation en',
     modes: [['kwp', 'Puissance (kWc)'], ['area', 'Surface de toit (m²)']] as ['kwp' | 'area', string][],
     kwp: 'Puissance de l’installation', area: 'Surface de toit adaptée',
@@ -291,7 +294,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
     setSelected((prev) => { const n = new Set(prev); ids.forEach((id) => n.delete(id)); return n; });
   }, [scan.mask]);
   const sum = useMemo(() => (analysis ? summarizeRoof(analysis.faces, selected, { blocked: scan.mask?.blocked, imageShift: scan.mask?.shift }) : null), [analysis, selected, scan.mask]);
-  const useRoof = !manual && !!sum && sum.kwp > 0;
+  const useRoof = !manual && !!sum && sum.kwp > 0 && !analysis?.bestand;
   const toggleFace = (id: string) => setSelected((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
 
   const battery = Number(bat);
@@ -354,7 +357,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
     <div class="ec-roof">
       <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>
       <div>
-        <p><b>{t.range(num(sum.modulesLow, L), num(sum.modules, L), num(sum.kwpLow, L, 1), num(sum.kwp, L, 1), num(sum.kwhLow, L), num(sum.kwh, L))}</b></p>
+        <p><b>{t.range(num(sum.modulesLow, L), num(sum.modules, L), num(sum.kwpLow, L, 1), num(sum.kwp, L, 1), num(sum.kwhLow, L), num(sum.kwh, L))}</b>{scan.mask?.uncertain ? (L === 'de' ? ' · grobe Schätzung' : ' · estimation grossière') : ''}</p>
         <p>{t.areas(sum.count, num(sum.roofArea, L), num(sum.usableArea, L))}</p>
         {sum.yieldPerKwp > 0 && sum.yieldPerKwp < TIEF_ERTRAG && <p class="ec-roof__note"><strong>{tiefErtragText(L)}</strong></p>}
         <p class="ec-roof__note">{t.estimate}</p>
@@ -386,18 +389,29 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
             {roofState === 'ok' && analysis?.outdated && <p class="tl-msg" role="status">{t.outdated(analysis.outdated.data, analysis.outdated.built)}</p>}
             {roofState === 'ok' && analysis && !analysis.outdated && (
               <>
-                {analysis.bestand && <p class="tl-msg" role="status"><strong>{t.bestand(num(analysis.bestand.kw, L, 1), analysis.bestand.seit)}</strong></p>}
-                {roofRange}
-                <RoofMap lang={L} faces={analysis.faces} selected={selected} onToggle={toggleFace} modules={sum?.moduleRects ?? []} scan={scan} />
-                <RoofFaces faces={analysis.faces} selected={selected} onToggle={toggleFace} opts={{ blocked: scan.mask?.blocked }} perFace={sum?.perFace} />
-                {!(sum && sum.kwp > 0) && <p class="tl-err" role="alert">{t.noneSelected}</p>}
+                {analysis.bestand ? (
+                  // Prüfung 30.12.2026: bestehende Anlage laut Bundesregister → keine neue Vollbelegung, persönlich prüfen
+                  <>
+                    <BestandBox lang={L} kw={num(analysis.bestand.kw, L, 1)} kwNum={analysis.bestand.kw} seit={analysis.bestand.seit} adresse={hit?.label} egid={hit?.egid} quelle="solarrechner"
+                      onManual={() => { start(); setManual(true); setPhase('calc'); }} />
+                    <RoofMap lang={L} faces={analysis.faces} selected={selected} onToggle={toggleFace} modules={[]} scan={scan} />
+                  </>
+                ) : (
+                  <>
+                    {roofRange}
+                    <RoofMap lang={L} faces={analysis.faces} selected={selected} onToggle={toggleFace} modules={sum?.moduleRects ?? []} scan={scan} />
+                    <RoofFaces faces={analysis.faces} selected={selected} onToggle={toggleFace} opts={{ blocked: scan.mask?.blocked }} perFace={sum?.perFace} grob={!!scan.mask?.uncertain} />
+                    {!(sum && sum.kwp > 0) && <p class="tl-err" role="alert">{t.noneSelected}</p>}
+                  </>
+                )}
               </>
             )}
             <div class="ec-nav">
-              {roofState === 'ok' && !analysis?.outdated
+              {roofState === 'ok' && !analysis?.outdated && analysis?.bestand ? null
+                : roofState === 'ok' && !analysis?.outdated
                 ? <button type="button" class="btn" disabled={!(sum && sum.kwp > 0)} onClick={() => { setManual(false); setPhase('calc'); }}>{t.next}</button>
                 : (roofState === 'error' || roofState === 'none' || !!analysis?.outdated) && <button type="button" class="btn" onClick={() => { setManual(true); setPhase('calc'); }}>{t.manualGo2}</button>}
-              {roofState !== 'error' && roofState !== 'none' && !analysis?.outdated && (
+              {roofState !== 'error' && roofState !== 'none' && !analysis?.outdated && !analysis?.bestand && (
                 <button type="button" class="ec-skip" onClick={() => { start(); setManual(true); setPhase('calc'); }}>{t.manualGo}</button>
               )}
             </div>
@@ -423,7 +437,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
   const mehr = (typeof location !== 'undefined' ? new URLSearchParams(location.search).get('mit') || '' : '').split(',').filter((m) => ['wp', 'klima', 'dach'].includes(m)) as Interest[];
   const interest: Interest[] = [...(battery > 0 ? ['pv', 'speicher'] : ['pv']) as Interest[], ...mehr];
   const params: LeadParams = {
-    interest, adresse: useRoof ? hit?.label : undefined, egid: useRoof ? hit?.egid : undefined,
+    interest, adresse: useRoof || analysis?.bestand ? hit?.label : undefined, egid: useRoof || analysis?.bestand ? hit?.egid : undefined, bestand_kw: analysis?.bestand && hit ? analysis.bestand.kw : undefined,
     flaeche: useRoof ? Math.round(sum!.roofArea) : mode === 'area' ? area : undefined,
     kwp: r ? Math.round(r.mid.kwp * 10) / 10 : kwp, ertrag: r ? Math.round(r.mid.prod) : undefined,
     // gleicher Verbrauch wie im Bericht: Haushalt plus neue Wärmepumpe und neues E-Auto
@@ -431,17 +445,15 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
     speicher: battery || undefined, heizung: hpUse !== 'nein' ? 'wp' : undefined, quelle: 'solarrechner',
   };
   const tb = r ? scenarioTable(r, L) : null;
-  // Bestehende Anlage: Bundesregister und/oder Angabe des Kunden (Prüfung 30.12.2026, B)
-  const bestandTxt = !useRoof ? undefined
-    : analysis?.bestand && pvDa === 'nein' ? t.bestandWiderspruch(num(analysis.bestand.kw, L, 1), analysis.bestand.seit)
-    : analysis?.bestand ? t.bestandErg(num(analysis.bestand.kw, L, 1), analysis.bestand.seit)
-    : pvDa === 'ja' ? t.bestandKunde : undefined;
+  // Bestehende Anlage (Prüfung 30.12.2026): Register → kein Dachweg, nur «Ohne Dach nach Verbrauch» mit Hinweis; sonst Angabe des Kunden
+  const bestandTxt = analysis?.bestand && hit ? t.bestandManual(num(analysis.bestand.kw, L, 1), analysis.bestand.seit)
+    : useRoof && pvDa === 'ja' ? t.bestandKunde : undefined;
   const gt = grossText(L);
   const buildReport = () => buildSolarReport({
     lang: L, tool: 'solarrechner', range: r!, assumptions, notices, offerUrl: offerUrl(L, params),
     address: useRoof ? hit?.label : undefined, canton: hit?.canton,
-    roof: useRoof && analysis ? roofImageFromAnalysis(analysis.faces, selected, sum!.moduleRects, sum!.imageShift, sizing === 'need' ? kwp / KWP_PER_MODULE : undefined, sum!.moduleGroups) : undefined,
-    roofText: useRoof ? (sizing === 'need' && kwp < sum!.kwp - 0.01
+    roof: useRoof && analysis ? roofImageFromAnalysis(analysis.faces, selected, scan.mask?.uncertain ? [] : sum!.moduleRects, sum!.imageShift, sizing === 'need' ? kwp / KWP_PER_MODULE : undefined, sum!.moduleGroups) : undefined,
+    roofText: useRoof ? (scan.mask?.uncertain ? (L === 'de' ? 'Grobe Schätzung (Lage auf dem Luftbild nicht eindeutig): ' : 'Estimation grossière (position sur l’image incertaine) : ') : '') + (sizing === 'need' && kwp < sum!.kwp - 0.01
       ? t.roofTextNeed(num(Math.round(kwp / KWP_PER_MODULE), L), num(kwp, L, 1), num(sum!.modules, L), Math.round(kwp / KWP_PER_MODULE) === 1)
       : t.roofText(num(sum!.modulesLow, L), num(sum!.modules, L), num(sum!.kwpLow, L, 1), num(sum!.kwp, L, 1))) : undefined,
     bestandText: bestandTxt,
@@ -469,8 +481,8 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
               <button type="button" class="ec-skip" onClick={() => { setRoofState('idle'); setAnalysis(null); setHit(null); setPhase('addr'); }}>{t.otherAddr}</button>
             </p>
             <Seg name="sc-sizing" label={t.sizing} value={sizing} options={t.sizingOpts} onChange={setSizing} />
-            {sizing === 'need' && <p class="tl-hint">{t.sizingHint(num(Math.min(need, sum!.kwp), L, 1))}</p>}
-            {sizing === 'roof' && sum!.kwp > 2 * need && <p class="tl-hint">{t.sizingTip(num(need, L, 1))}</p>}
+            {sizing === 'need' && <p class="tl-hint">{t.sizingHint(num(Math.round(kwp / KWP_PER_MODULE), L), num(kwp, L, 1), Math.round(kwp / KWP_PER_MODULE) === 1)}</p>}
+            {sizing === 'roof' && sum!.kwp > 2 * need && <p class="tl-hint">{t.sizingTip(num(planRoof(sum!, Math.min(Math.max(1, Math.round(needRaw / KWP_PER_MODULE)), sum!.modules)).kwp, L, 1))}</p>}
           </div>
         ) : (
           <>

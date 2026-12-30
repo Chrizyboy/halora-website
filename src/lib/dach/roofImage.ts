@@ -14,7 +14,9 @@ export const IMAGE = {
   maxTiles: 49,
   cell: 0.25, // m – gleiches Raster wie die Belegung
   edgeIgnore: 0.5, // m am Flächenrand nicht bewerten (Dachrand, Rinne, Wand im Bild) – dort gilt der Randabstand
-  shiftRange: 4, // m – Luftbild ist kein True-Orthofoto: Dächer kippen je nach Höhe vom Bildmittelpunkt weg
+  shiftRange: 4, // m – Luftbild ist kein True-Orthofoto: Dächer kippen je nach Höhe vom Bildmittelpunkt weg (ohne bekannte Höhe)
+  shiftRangeMax: 20, // m – nur im Rechner mit Kantenprüfung (ab 40 m); hier ohne Kantenprüfung höchstens shiftRangeKnown
+  shiftRangeKnown: 5, // m – Obergrenze bei bekannter Höhe (Prüfung 30.12.2026)
   shiftCoarse: 0.4, shiftStep: 0.1, // m – grobe Suche, dann Feinsuche
   shiftGain: 1.03, // Verschiebung nur übernehmen, wenn die Bewertung mindestens 3 % besser wird
   shiftPenalty: 0.02, // kleine Strafe je Meter Verschiebung
@@ -95,7 +97,8 @@ export async function analyseRoofImage(faces: RoofFace[]): Promise<RoofMask | nu
   const own = faces.filter((f) => f.ownBuilding && f.kwp > 0);
   const ownAll = faces.filter((f) => f.ownBuilding); // auch Flächen ohne Module: helfen beim Lageabgleich
   if (!own.length || typeof document === 'undefined') return null;
-  const pad = 3 + IMAGE.shiftRange;
+  const hoehe0 = ownAll.reduce((m, f) => Math.max(m, (f as any).hoehe ?? 0), 0) || undefined;
+  const pad = 3 + Math.max(IMAGE.shiftRange, maxShiftFor(hoehe0));
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const f of ownAll) for (const r of f.rings) for (const [x, y] of r) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
   minX -= pad; minY -= pad; maxX += pad; maxY += pad;
@@ -207,7 +210,9 @@ export async function analyseRoofImage(faces: RoofFace[]): Promise<RoofMask | nu
     if (f !== main && f.flaeche < IMAGE.canopy.area && (d.median[0] ?? 0) > IMAGE.canopy.lum) canopies.push(f.id);
   });
 
+  // Lage nicht eindeutig: Hindernisse aus dem Luftbild lägen am falschen Ort, darum keine abziehen (nur Dachdaten des Bundes)
   const blocked: Blocked = (x, y) => {
+    if (reg.uncertain) return false;
     const i = Math.floor((x - x0) / cell), j = Math.floor((y - y0) / cell);
     return i >= 0 && j >= 0 && i < w && j < h && data[j * w + i] === 1;
   };
@@ -313,23 +318,27 @@ export function fitScore(groups: Pt[][], faceGroups: number, sample: (x: number,
 /** Suche: grob im Raster 0,4 m über ± 4 m, dann fein 0,1 m um das Beste. Ohne mindestens 3 % Verbesserung bleibt es bei 0. */
 // Obergrenze der Verschiebung aus der Gebäudehöhe (Prüfung 29.12.2026): SWISSIMAGE kippt ein Dach um höchstens etwa
 // Höhe × tan(Blickwinkel) zur Seite; bei rund 17° am Bildrand sind das 0,3 × Höhe. Ein 5 m hohes Haus kann also nicht 4 m daneben liegen.
-export const maxShiftFor = (hoehe?: number) => (hoehe && hoehe > 0 ? Math.max(0.8, Math.min(IMAGE.shiftRange, 0.3 * hoehe + 0.5)) : IMAGE.shiftRange);
+export const maxShiftFor = (hoehe?: number) => (hoehe && hoehe > 0 ? Math.max(0.8, Math.min(IMAGE.shiftRangeKnown, 0.3 * hoehe + 0.5)) : IMAGE.shiftRange);
 export function searchShift(score: (dx: number, dy: number) => number, range: number = IMAGE.shiftRange) {
   const base = score(0, 0);
   let best: [number, number] = [0, 0], bestVal = base;
   const coarse: [number, number, number][] = [];
-  const scan = (range: number, step: number, cx: number, cy: number) => {
-    const k = Math.round(range / step);
+  // grosse Suchbereiche (Hochhäuser): gröberes Raster, Strafe je Meter im Verhältnis zum Bereich (sonst gewinnt immer «nah»)
+  const step0 = Math.max(IMAGE.shiftCoarse, range / 25);
+  const pen = IMAGE.shiftPenalty * Math.min(1, IMAGE.shiftRange / range);
+  const scan = (r: number, step: number, cx: number, cy: number) => {
+    const k = Math.round(r / step);
     for (let j = -k; j <= k; j++) for (let i = -k; i <= k; i++) {
       const dx = cx + i * step, dy = cy + j * step;
-      if (Math.hypot(dx, dy) > range + 1e-9) continue;
-      const v = score(dx, dy) * (1 + IMAGE.shiftPenalty * Math.hypot(dx, dy));
+      if (Math.hypot(dx, dy) > range + 1e-9 || Math.hypot(dx - cx, dy - cy) > r + 1e-9) continue;
+      const v = score(dx, dy) * (1 + pen * Math.hypot(dx, dy));
       coarse.push([dx, dy, v]);
       if (v < bestVal) { bestVal = v; best = [dx, dy]; }
     }
   };
-  scan(range, IMAGE.shiftCoarse, 0, 0);
+  scan(range, step0, 0, 0);
   const coarseBest = bestVal;
+  if (step0 > IMAGE.shiftCoarse) scan(step0, IMAGE.shiftCoarse, best[0], best[1]);
   scan(IMAGE.shiftCoarse, IMAGE.shiftStep, best[0], best[1]);
   const gain = base / score(best[0], best[1]);
   const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -338,7 +347,7 @@ export function searchShift(score: (dx: number, dy: number) => number, range: nu
   const ambiguous = Number.isFinite(alt) && alt <= coarseBest * IMAGE.ambiguity && Math.hypot(best[0], best[1]) > 1;
   if (!Number.isFinite(gain) || gain < IMAGE.shiftGain) return { shift: [0, 0] as [number, number], gain: Number.isFinite(gain) ? gain : 1, uncertain: false };
   // Bestes Ergebnis am Rand des erlaubten Bereichs: das Optimum liegt wohl ausserhalb, also unzuverlässig
-  const amRand = Math.hypot(best[0], best[1]) >= range - IMAGE.shiftCoarse / 2;
+  const amRand = Math.hypot(best[0], best[1]) >= range - step0 / 2;
   if (ambiguous || amRand) return { shift: [0, 0] as [number, number], gain, uncertain: true };
   return { shift: [r2(best[0]), r2(best[1])] as [number, number], gain, uncertain: false };
 }

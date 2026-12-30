@@ -41,6 +41,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     Leistung: leistungen.map((l) => LABEL[l] || l).join(', '), Kunde: g('kunde'), Nachricht: g('nachricht'),
     Erreichbar: g('erreichbar'), Details: g('details'), Quelle: g('quelle') || request.headers.get('referer') || '',
     Anliegen: ['kauf', 'contracting'].includes(g('anliegen')) ? g('anliegen') : '',
+    Bestand: ['erweiterung', 'speicher'].includes(g('bestand')) ? g('bestand') : '', // CRM bestehende_anlage_weg: nur «erweiterung» | «speicher» | leer; lesbarer Text steht in Details
   };
   // Version der Rechner-Annahmen, mit der die mitgeschickte Berechnung gemacht wurde
   try { if (calcRoh) { const c = JSON.parse(calcRoh); const r = rechnerDaten(c?.daten ?? c?.data?.daten); if (Object.keys(r).length) d._rechner = r; } } catch {}

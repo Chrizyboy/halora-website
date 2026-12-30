@@ -21,7 +21,8 @@ export const LAYOUT = {
   edge: 1.0, // m Abstand zur Attika / Dachkante (Flachdach)
   innerEdge: 0.5, // m Abstand an Stufen zwischen zwei Dachebenen (Flachdach)
   pitchedEdge: 0.3, // m Randabstand auf Schrägdächern
-  minModulesPerFace: 2, // Prüfung 30.12.2026: keine Einzelmodule auf einer Fläche
+  minModulesPerFace: 2,
+  aufbauHoehe: 0.3, // m – andere Dachfläche gilt als Aufbau (Lukarne), wenn sie an dieser Stelle so viel höher liegt // Prüfung 30.12.2026: keine Einzelmodule auf einer Fläche
   obstacleMargin: 0.2, // m Abstand um erkannte Hindernisse (EnergieSchweiz, «Photovoltaik Potenzial auf Dachflächen in der Schweiz», 5.7.2022, Kap. 2.4, Tab. 2)
   aisleEvery: 4, // Flachdach: nach so vielen Doppelreihen ein Wartungsgang
   aisle: 0.6, // m
@@ -359,6 +360,10 @@ export function summarizeRoof(faces: RoofFace[], selected: Set<string>, opts: La
       const slope = 1 / Math.cos((f.neigung * Math.PI) / 180); // geneigte Fläche statt Grundriss
       usable += g.usableArea * slope; blocked += g.blockedArea * slope;
     }
+    // Lukarnen, Gauben und höhere Dachteile aus dem 3D-Modell aussparen
+    const vorher = rects.length;
+    rects = ohneAufbauten(f, rects, faces);
+    if (rects.length < vorher) { const k = rects.length / (vorher || 1); n = rects.length; nLow = Math.min(n, Math.floor(nLow * k)); }
     const fk = n * KWP_PER_MODULE;
     perFace.set(f.id, { modules: n, kwp: fk, kwh: fk * specific });
     modules += n; modulesLow += nLow; kwp += fk; kwpLow += nLow * KWP_PER_MODULE;
@@ -422,10 +427,9 @@ export function summarizeRoof(faces: RoofFace[], selected: Set<string>, opts: La
 export interface FaceStat { modules: number; kwp: number; kwh: number }
 
 /** Echte Modulbelegung einer einzelnen Fläche mit dem Aiko-Modulmass (gleiche Regeln wie die Gesamtbelegung). */
-export function faceStat(f: RoofFace, opts: LayoutOpts = {}): FaceStat {
-  const n = f.flat
-    ? layoutFlat([{ rings: f.rings, group: 0 }], f.flaeche, opts).count
-    : layoutPitched(f, opts).count;
+export function faceStat(f: RoofFace, opts: LayoutOpts = {}, others?: RoofFace[]): FaceStat {
+  const l = f.flat ? layoutFlat([{ rings: f.rings, group: 0 }], f.flaeche, opts) : layoutPitched(f, opts);
+  const n = others ? ohneAufbauten(f, l.modules, others).length : l.count;
   const kwp = n * KWP_PER_MODULE;
   return { modules: n, kwp, kwh: kwp * f.specific * (f.flat ? LAYOUT.eastWestFactor : 1) };
 }
@@ -433,7 +437,7 @@ export function faceStat(f: RoofFace, opts: LayoutOpts = {}): FaceStat {
 /** Werte für alle eigenen Flächen (Nachbarn nur, wenn gewählt). */
 export function faceStats(faces: RoofFace[], selected: Set<string>, opts: LayoutOpts = {}) {
   const out = new Map<string, FaceStat>();
-  for (const f of faces) if (f.ownBuilding || selected.has(f.id)) out.set(f.id, faceStat(f, opts));
+  for (const f of faces) if (f.ownBuilding || selected.has(f.id)) out.set(f.id, faceStat(f, opts, faces));
   return out;
 }
 
@@ -478,4 +482,57 @@ export function rectsOverlap(a: Rect, b: Rect): boolean {
     if (amax - T <= bmin || bmax - T <= amin) return false;
   }
   return true;
+}
+
+// ---------- Aufbauten aus dem 3D-Modell (Lukarnen, Gauben, Vordächer) ----------
+
+/** Höhe der Dachebene einer 3D-Fläche an einem Punkt (lokal in Metern, WGS84-Eingabe). Nur Flächen mit z (3D-Modell). */
+function dachEbene(f: RoofFace) {
+  if (f.z == null || !f.latlngs?.length) return null;
+  const ring = f.latlngs[0];
+  const lat0 = ring[0][0], kx = 111320 * Math.cos((lat0 * Math.PI) / 180), ky = 110540;
+  const P = ring.map(([la, ln]) => [ln * kx, la * ky] as [number, number]);
+  let A = 0, cx = 0, cy = 0;
+  for (let i = 0; i + 1 < P.length; i++) { const [x1, y1] = P[i], [x2, y2] = P[i + 1], c = x1 * y2 - x2 * y1; A += c; cx += (x1 + x2) * c; cy += (y1 + y2) * c; }
+  if (Math.abs(A) < 1e-9) return null;
+  cx /= 3 * A; cy /= 3 * A;
+  const a = (f.ausrichtung * Math.PI) / 180, t = Math.tan((f.neigung * Math.PI) / 180), dx = -Math.sin(a), dy = -Math.cos(a);
+  const z = f.z;
+  const inside = (x: number, y: number) => f.latlngs.reduce((n, r) => {
+    let c = false;
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+      const xi = r[i][1] * kx, yi = r[i][0] * ky, xj = r[j][1] * kx, yj = r[j][0] * ky;
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+    }
+    return n + (c ? 1 : 0);
+  }, 0) % 2 === 1;
+  return { kx, ky, inside, h: (x: number, y: number) => z - t * ((x - cx) * dx + (y - cy) * dy) };
+}
+
+/** Module einer Fläche entfernen, wo im Grundriss eine andere, HÖHERE Dachfläche des Gebäudes liegt (Lukarne, Gaube auf dem
+ *  Hauptdach; Hauptdach über einem Vordach). Prüfung 30.12.2026: Module lagen in Muri über zwei Lukarnen. */
+export function ohneAufbauten(f: RoofFace, rects: Rect[], faces: RoofFace[]): Rect[] {
+  const me = dachEbene(f);
+  if (!me || !rects.length) return rects;
+  const andere = faces.filter((o) => o.ownBuilding && o.id !== f.id).map(dachEbene).filter((e): e is NonNullable<ReturnType<typeof dachEbene>> => !!e);
+  if (!andere.length) return rects;
+  const out = rects.filter((r) => {
+    const n = r.length > 4 ? 4 : r.length;
+    let mx = 0, my = 0;
+    for (let i = 0; i < n; i++) { mx += r[i][1]; my += r[i][0]; }
+    mx /= n; my /= n;
+    // Mitte und vier Punkte auf 80 % Richtung Ecken
+    const pts = [[mx, my], ...r.slice(0, n).map(([la, ln]) => [mx + (ln - mx) * 0.8, my + (la - my) * 0.8])];
+    return !pts.some(([ln, la]) => {
+      const x = ln * me.kx, y = la * me.ky, hMe = me.h(x, y);
+      return andere.some((o) => o.inside(x, y) && o.h(x, y) > hMe + LAYOUT.aufbauHoehe);
+    });
+  });
+  if (typeof window !== 'undefined' && /roofdebug/.test(location.search)) {
+    const w = window as unknown as { __aufbau?: Record<string, [number, number]> };
+    const dbg: number[][] = [];
+    for (const r of rects) { const [la, ln] = r[0]; const x = ln * me.kx, y = la * me.ky; andere.forEach((o, k) => { if (o.inside(x, y)) dbg.push([k, +(o.h(x, y) - me.h(x, y)).toFixed(2)]); }); }
+    (w.__aufbau ??= {})[f.id] = [rects.length, out.length, f.neigung, f.ausrichtung, f.z, dbg.slice(0, 30)] as never;
+  }
+  return out;
 }

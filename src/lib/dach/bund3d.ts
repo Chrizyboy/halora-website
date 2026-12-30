@@ -320,7 +320,9 @@ function extract(meshes: Mesh[], egid: string | undefined, e: number, n: number)
     for (const t of tris) ground = Math.min(ground, V[t.a][2], V[t.b][2], V[t.c][2]);
     for (const v of V) ground = Math.min(ground, v[2]);
     const faces = facesFromTris(V, tris).filter((f) => f.neigung >= 10 || f.z - ground > 1.5);
-    const top = faces.reduce((t, f) => Math.max(t, f.z), -Infinity);
+    // höchster Dachpunkt (First), nicht die mittlere Höhe der höchsten Fläche
+    let top = -Infinity;
+    for (const t of tris) top = Math.max(top, V[t.a][2], V[t.b][2], V[t.c][2]);
     for (const f of faces) { f.ground = ground; f.top = top; }
     return faces.length ? faces : null;
   }

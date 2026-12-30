@@ -289,7 +289,7 @@ export async function analyseRoof(x: number, y: number, egid?: string, lang: 'de
   // Eigene Flächen: Leistung aus der echten Modulbelegung (Aiko-Modulmass, Randabstände) statt aus der Fläche
   for (const f of list) {
     if (!f.ownBuilding) continue;
-    const st = faceStat(f);
+    const st = faceStat(f, {}, list);
     f.modules = st.modules; f.kwp = st.kwp; f.kwh = st.kwh; f.moduleArea = st.modules * LAYOUT.module.long * LAYOUT.module.short;
   }
   classifyFaces(list);
