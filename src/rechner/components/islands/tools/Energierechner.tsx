@@ -342,7 +342,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
           {roof?.bestand && roofState === 'ok' && <BestandBox lang="de" kw={num(roof.bestand.kw, 'de', 1)} kwNum={roof.bestand.kw} seit={roof.bestand.seit} adresse={hit?.label} egid={hit?.egid} quelle="energierechner" />}
           {roof && roofState === 'ok' && !roof.bestand && (
             <div class="er-sol">
-              <div class="hs-map"><RoofMap lang="de" faces={roof.faces} selected={sel} onToggle={(id) => setSel((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; })} modules={sum ? (groesse === 'need' && sol ? planModules(sum.moduleRects, sum.moduleGroups, sol.kwp.high / KWP_PER_MODULE) : sum.moduleRects) : []} scan={scan} /></div>
+              <div class="hs-map"><RoofMap lang="de" faces={roof.faces} selected={sel} onToggle={(id) => setSel((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; })} modules={sum ? (groesse === 'need' && sol ? planModules(sum.moduleRects, sum.moduleGroups, sol.kwp.high / KWP_PER_MODULE) : sum.moduleRects) : []} scan={scan} blocked={scan.mask?.blocked} perFace={sum?.perFace} /></div>
               <RoofFaces faces={roof.faces} selected={sel} opts={{ blocked: scan.mask?.blocked }} perFace={sum?.perFace} grob={!!scan.mask?.uncertain} onToggle={(id) => setSel((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; })} />
               {sol && sum && pt && (
                 <>

@@ -2,7 +2,7 @@
 // Eignung und der echten Modulbelegung mit unseren Aiko-Modulen. Ganze Zeile antippen = an/aus (wie auf der Karte).
 import { useMemo } from 'preact/hooks';
 import { KLASSE_COLORS, orientationLabel, type RoofFace } from '../../../lib/roof';
-import { faceStats, LAYOUT, type FaceStat, type LayoutOpts } from '../../../lib/roofLayout';
+import { faceZahlen, LAYOUT, type FaceStat, type LayoutOpts } from '../../../lib/roofLayout';
 
 const KLASSE = ['', 'wenig geeignet', 'mittel geeignet', 'gut geeignet', 'sehr gut geeignet', 'hervorragend geeignet'];
 const z = (n: number) => Math.round(n).toLocaleString('de-CH').replace(/[’']/g, '’');
@@ -23,10 +23,10 @@ function Richtung({ f }: { f: RoofFace }) {
 
 export default function RoofFaces({ faces, selected, onToggle, opts, perFace, grob }: { faces: RoofFace[]; selected: Set<string>; onToggle: (id: string) => void; opts?: LayoutOpts; perFace?: Map<string, FaceStat>; grob?: boolean }) {
   const own = faces.filter((f) => f.ownBuilding && f.flaeche >= 4);
-  const stats = useMemo(() => faceStats(own, selected, opts ?? {}), [faces, opts?.blocked]);
+  const stats = useMemo(() => faceZahlen(faces, selected, opts ?? {}, perFace), [faces, opts?.blocked, perFace, selected]);
   if (!own.length) return null;
   // gewählte Flächen: dieselben Module wie Karte und Rechnung (ohne Überlagerungen zwischen Flächen); übrige: einzeln belegt
-  const st = (f: RoofFace) => (selected.has(f.id) ? perFace?.get(f.id) : undefined) ?? stats.get(f.id) ?? { modules: f.modules ?? 0, kwp: f.kwp, kwh: f.kwh };
+  const st = (f: RoofFace) => stats.get(f.id) ?? { modules: f.modules ?? 0, kwp: f.kwp, kwh: f.kwh };
   const sorted = own.slice().sort((a, b) => st(b).kwh - st(a).kwh || b.flaeche - a.flaeche);
   const main = sorted.filter((f) => selected.has(f.id) || (st(f).modules >= MIN && !f.exclude));
   const rest = sorted.filter((f) => !main.includes(f));
