@@ -121,7 +121,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
   // ---------- Rechnen ----------
   const personen = Math.max(1, parseInt(a1('personen', '3')) || 3);
   // Warmwasser der Wärmepumpe: im Mehrfamilienhaus Wohnungen × 2,2 Personen (BFS, mittlere Haushaltsgrösse), sonst Antwort bzw. 3
-  const wwPersonen = typ === 'mfh' && (geb?.wohnungen ?? 0) > 0 ? Math.round(geb!.wohnungen! * 2.2) : personen;
+  const wwPersonen = typ === 'mfh' && (geb?.wohnungen ?? 0) >= 2 ? Math.round(geb!.wohnungen! * 2.2) : personen;
   // Ohne Adresse: Fläche und Baujahr aus den groben Antworten (Startwert, im Ergebnis änderbar)
   useEffect(() => { if (ohneAdr && !hit && ant.flaeche?.[0] && FLAECHE[ant.flaeche[0]]) setFlaecheIn(FLAECHE[ant.flaeche[0]]); }, [ohneAdr, hit, ant.flaeche]);
   const baujahr = geb?.baujahr || (ohneAdr ? BAUJAHR[a1('baujahr')] || 0 : 0);
@@ -174,7 +174,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
   if (teile.has('lade')) off.append('leistung', 'ladestation');
   if (hit) { off.set('adresse', hit.label); if (hit.egid) off.set('egid', String(hit.egid)); }
   // gleicher Verbrauch wie im Bericht: Haushalt plus neue Wärmepumpe und neues E-Auto
-  if (teile.has('solar') || teile.has('wp')) { off.set('verbrauch', String(Math.round(grund + (wp ? wp.stromL : 0) + (lade && !mfh ? lade.kwh : 0)))); off.set('haushalt', String(grund)); if (wp) off.set('waermepumpe', 'neu'); if (lade) off.set('eauto', 'neu'); }
+  if (teile.has('solar') || teile.has('wp')) { off.set('verbrauch', String(Math.round(grund + (wp ? wp.stromL : 0) + (lade && !mfh ? lade.kwh : 0)))); if (typ === 'efh') off.set('haushalt', String(grund)); if (wp) off.set('waermepumpe', 'neu'); if (lade) off.set('eauto', 'neu'); }
   if (wp) off.set('wohnflaeche', String(flaecheIn));
   off.set('quelle', 'energierechner');
   if (wp) off.set('heizung', a1('heizung', 'Öl'));
@@ -315,7 +315,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
                 <NumField id="er-verbrauch" label="Stromverbrauch pro Jahr" value={verbrauch > 0 ? verbrauch : null} onChange={setVerbrauch} onEmpty={() => setVerbrauch(0)} unit="kWh" min={1} max={5000000} placeholder={typ === 'betrieb' ? 'z. B. 40’000' : 'z. B. 15’000'} hint={typ === 'betrieb' ? 'laut Stromrechnung des Betriebs' : 'alle Wohnungen und Allgemeinstrom zusammen, laut Stromrechnungen'} />
               ) : <div class="ow-tiles txt">
                 {q.o.map((o) => (
-                  <label class="ow-tile"><input type={q.multi ? 'checkbox' : 'radio'} name={q.k} checked={(ant[q.k] || []).includes(o)} onChange={() => setA(q.k, o, q.multi)} /><span><b>{o}</b></span></label>
+                  <label class="ow-tile"><input type={q.multi ? 'checkbox' : 'radio'} name={q.k} checked={(ant[q.k] || []).includes(o)} onChange={() => q.multi && setA(q.k, o, true)} onClick={() => !q.multi && setA(q.k, o, false)} /><span><b>{o}</b></span></label>
                 ))}
               </div>}
             </fieldset>
@@ -440,7 +440,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
       )}
 
       <details class="wpr-ann er-ann"><summary>So rechnen wir</summary><ul>
-        <li>{typ === 'efh' ? <>Haushaltsstrom {zahl(grund)} kWh pro Jahr für {personen} {personen === 1 ? 'Person' : 'Personen'}.</> : <>Stromverbrauch heute {zahl(grund)} kWh pro Jahr laut Ihrer Angabe ({a1('gebaeude')}){typ === 'betrieb' ? ', Strompreis für Betriebe ohne MWST' : ''}.</>}{wp && typ === 'mfh' ? ` Warmwasser für ${wwPersonen} Personen (Wohnungen × 2,2).` : ''} Netzstrom {Math.round(STROM * 100)} Rp./kWh.</li>
+        <li>{typ === 'efh' ? <>Haushaltsstrom {zahl(grund)} kWh pro Jahr für {personen} {personen === 1 ? 'Person' : 'Personen'}.</> : <>Stromverbrauch heute {zahl(grund)} kWh pro Jahr laut Ihrer Angabe ({a1('gebaeude')}){typ === 'betrieb' && sol ? `, Strompreis für Betriebe ${zahl(sol.mid.price * 100, 1)} Rp./kWh ohne MWST (ElCom)` : ''}.</>}{wp && typ === 'mfh' ? ` Warmwasser für ${wwPersonen} Personen (Wohnungen × 2,2).` : ''}{typ === 'betrieb' && !wp && !lade ? '' : ` Netzstrom${typ === 'betrieb' ? ' für Wärmepumpe und Auto' : ''} ${Math.round(STROM * 100)} Rp./kWh.`}</li>
         {sol && <li>Solaranlage über {ASSUMPTIONS.lifetime} Jahre, Dachdaten von sonnendach.ch. Wärmepumpe und Auto erhöhen den Eigenverbrauch; ihr Sonnenstromanteil steckt in der Ersparnis der Solaranlage.</li>}
         {wp && <li>Wärmepumpe: {zahl(Math.round(wp.waerme / 100) * 100)} kWh Wärme pro Jahr, Jahresarbeitszahl {zahl(wp.jazL, 1)}. Gesamtinvestition mit Luft/Wasser-Wärmepumpe.</li>}
         {lade && <li>Elektroauto 18 kWh pro 100 km, Benziner 7 l pro 100 km zu CHF 1.80.</li>}
