@@ -62,6 +62,7 @@ export interface RoofFace {
   z?: number;
   /** Fläche stammt aus dem 3D-Gebäudemodell swissBUILDINGS3D (exakter, aktueller Umriss) */
   exakt?: boolean;
+  geschaetzt?: boolean; // Ertrag nicht direkt von sonnendach, sondern mit dem Ausrichtungsmodell umgerechnet (Prüfung 30.12.2026)
   /** Gebäudehöhe über dem tiefsten Punkt, m (nur 3D-Modell) */
   hoehe?: number;
   /** Standardmässig nicht belegt: Terrasse/tiefere Ebene, Kleinfläche, schmaler Streifen (Nutzer kann sie antippen). */
@@ -341,6 +342,7 @@ function faceFrom3d(x: Face3D, i: number, sd: RoofFace[], egid: string | null): 
     moduleLatlngs: c.moduleRings.map((ring) => ring.map(([ee, nn]) => lv95ToWgs84(ee, nn))),
     moduleArea: c.moduleArea, kwp: c.kwp, kwh: c.kwh, specific: c.specific,
     ownBuilding: true,
+    geschaetzt: !gleich,
     mstrahlung: best?.mstrahlung,
     sbYear: best?.sbYear ?? null,
     z: x.z, exakt: true, hoehe: x.top != null && x.ground != null ? x.top - x.ground : undefined,

@@ -5,7 +5,7 @@ import { ASSUMPTIONS, type Household } from '../../../lib/energy';
 import { offerUrl, type Interest, type LeadParams } from '../../../lib/lead';
 import { analyseRoof, defaultSelection, type RoofResult } from '../../../lib/roof';
 import { summarizeRoof } from '../../../lib/roofLayout';
-import { chfSpan, numSpan, paybackText, solarAssumptions, solarNotices, solarRange, SOLAR } from '../../../lib/solarScenarios';
+import { chfSpan, numSpan, paybackText, solarAssumptions, solarNotices, solarRange, grossText, SOLAR } from '../../../lib/solarScenarios';
 import { buildSolarReport } from '../../report/solarReport';
 import { roofImageFromAnalysis } from '../../report/geo';
 import { track } from '../../../lib/track';
@@ -119,6 +119,7 @@ export default function HeroSolar() {
         notices: solarNotices(L, true, sum.yieldPerKwp),
         roof: roofImageFromAnalysis(analysis.faces, selected, sum.moduleRects, sum.imageShift),
         roofText: `≈ ${num(sum.modulesLow, L)}–${num(sum.modules, L)} Module · ${num(sum.kwpLow, L, 1)}–${num(sum.kwp, L, 1)} kWp · Luftbild mit gewählten Flächen und möglicher Belegung`,
+        bestandText: analysis.bestand ? `Laut Bundesregister ist an dieser Adresse schon eine Solaranlage mit ${num(analysis.bestand.kw, L, 1)} kW in Betrieb${analysis.bestand.seit ? ` (seit ${analysis.bestand.seit})` : ''}. Die Berechnung zeigt eine zusätzliche Anlage auf den gewählten Flächen. Ob dafür Platz ist und was die bestehende Anlage an Ihrem Verbrauch schon deckt, klären wir vor Ort.` : undefined,
         consumption: cons, battery,
         daten: { egid: hit?.egid, haushalt_kwh: cons, speicher_kwh: battery, module: sum.modules, dachflaeche_m2: Math.round(sum.roofArea), ertragsquelle: 'dach' },
       });
@@ -138,11 +139,12 @@ export default function HeroSolar() {
           {r && pt && sum ? (
             <>
               <p class="hs-kwp"><b>{num(sum.kwpLow, L, 1)}–{num(sum.kwp, L, 1)} kWp</b> · {num(sum.modulesLow, L)}–{num(sum.modules, L)} Module · {numSpan(r.prod, L, 100)} kWh im Jahr</p>
-              <dl class="hs-kpis">
+              {analysis.bestand && <p class="hs-msg">{`Laut Bundesregister ist hier schon eine Solaranlage mit ${num(analysis.bestand.kw, L, 1)} kW in Betrieb${analysis.bestand.seit ? ` (seit ${analysis.bestand.seit})` : ''}. Die Zahlen zeigen eine zusätzliche Anlage; ob dafür Platz ist, klären wir vor Ort.`}</p>}
+              {r.flags.gross ? <p class="hs-msg"><b>{grossText(L).title}.</b> {grossText(L).text}</p> : <dl class="hs-kpis">
                 <Kpi big label="Amortisation" value={r.payback.low === null ? `> ${ASSUMPTIONS.lifetime}` : pt.short} unit="Jahre" />
                 <Kpi big label="Kosten nach Förderung" value={chfSpan(r.net, L)} />
-                <Kpi big label="Gewinn in 30 Jahren" value={chfSpan(r.gain, L)} />
-              </dl>
+                {!r.flags.business && <Kpi big label={`Gewinn nach ${ASSUMPTIONS.lifetime} Jahren`} value={chfSpan(r.gain, L)} />}
+              </dl>}
               <div class="hs-in">
                 <NumField id="hs-cons" label="Stromverbrauch pro Jahr" value={cons} onChange={setCons} unit="kWh" min={0} max={500000} />
                 <Seg name="hs-bat" label="Batteriespeicher" value={bat} options={BATT.map((b) => [b, b === '0' ? 'Ohne' : `${b} kWh`] as [typeof b, string])} onChange={setBat} />

@@ -1,7 +1,7 @@
 // Berichtsdaten für Solar-Ergebnisse (Energie-Check und Solarrechner).
 import { kwpBand } from '../../lib/track';
 import {
-  SOLAR, chfSpan, costBreakdown, storageRows, type storageCompare, numSpan, paybackText, pctSpan, scenarioTable, subsidyText, type AssumptionItem, type SolarRange,
+  SOLAR, chfSpan, costBreakdown, storageRows, type storageCompare, numSpan, paybackText, pctSpan, scenarioTable, subsidyText, grossAssumptions, grossText, type AssumptionItem, type SolarRange,
 } from '../../lib/solarScenarios';
 import type { ReportBlock, ReportData, ReportKpi, RoofImageInput } from './types';
 
@@ -15,7 +15,8 @@ export interface SolarReportInput {
   address?: string;
   canton?: string;
   roof?: RoofImageInput;
-  roofText?: string; // z. B. „≈ 18–23 Module · 8,1–10,4 kWp“
+  roofText?: string;
+  bestandText?: string; // bestehende Anlage laut BFE-Register (Prüfung 30.12.2026, A05) // z. B. „≈ 18–23 Module · 8,1–10,4 kWp“
   consumption?: number; // kWh/a (gesamt)
   battery?: number;
   score?: number;
@@ -59,10 +60,30 @@ export function buildSolarReport(p: SolarReportInput): ReportData {
       : (de ? 'Ihre Solaranlage: Einschätzung nach Ihren Angaben' : 'Votre installation solaire – estimation selon vos indications'),
     meta: [
       de ? `Annahmen Stand ${SOLAR.stand.de} (Version ${SOLAR.version})` : `Hypothèses état ${SOLAR.stand.fr} (version ${SOLAR.version})`,
-      p.roof ? (de ? 'Dachdaten: sonnendach.ch (BFE)' : 'Données de toit : toitsolaire.ch (OFEN)') : (de ? 'ohne Dachdaten' : 'sans données de toit'),
+      p.roof ? (de ? 'Dachdaten: swissBUILDINGS3D (swisstopo) und sonnendach.ch (BFE)' : 'Données de toit : swissBUILDINGS3D (swisstopo) et toitsolaire.ch (OFEN)') : (de ? 'ohne Dachdaten' : 'sans données de toit'),
       p.tool === 'energie-check' ? (de ? 'Energie-Check' : 'Check énergie') : (de ? 'Solarrechner' : 'Calculateur solaire'),
     ],
   });
+  if (p.bestandText) blocks.push({ type: 'notice', title: de ? 'Bestehende Solaranlage' : 'Installation solaire existante', items: [p.bestandText], tone: 'warn' });
+  // Über 300 kWp nur Dachpotenzial und Jahresertrag (Prüfung 30.12.2026, A07)
+  if (r.flags.gross) {
+    const g = grossText(L);
+    blocks.push({ type: 'highlight', label: de ? 'Jahresertrag' : 'Production annuelle', value: `${numSpan(r.prod, L, 100)} kWh`, sub: g.title,
+      aside: [{ label: de ? 'Anlagengrösse' : 'Taille de l’installation', value: `${numSpan(r.kwp, L, 0, 1)} ${u}` }] });
+    blocks.push({ type: 'heading', text: g.title });
+    blocks.push({ type: 'text', text: g.text });
+    if (p.roof) {
+      blocks.push({ type: 'heading', text: de ? 'Ihr Dach und die mögliche Belegung' : 'Votre toit et la disposition possible', sub: p.roofText });
+      blocks.push({ type: 'roof', roof: p.roof });
+    }
+    return {
+      lang: L, tool: p.tool, title: de ? 'Solar-Einschätzung' : 'Estimation solaire', address: p.address, canton: p.canton,
+      blocks, assumptions: grossAssumptions(p.assumptions ?? []), notices: p.notices,
+      cta: { label: de ? 'Grossprojekt prüfen lassen' : 'Faire examiner le grand projet', url: p.offerUrl, text: g.text },
+      kwpBand: kwpBand(r.mid.kwp), annahmen: SOLAR.version,
+      daten: { tool: p.tool, kwp: Math.round(r.mid.kwp * 10) / 10, ertrag_kwh: Math.round(r.mid.prod), grossprojekt: true, ...ohneLeer(p.daten ?? {}) },
+    };
+  }
   blocks.push({
     type: 'highlight',
     label: de ? 'Voraussichtliche Amortisation' : 'Amortissement prévisible',
@@ -91,7 +112,8 @@ export function buildSolarReport(p: SolarReportInput): ReportData {
     { label: de ? 'Voraussichtliche Einmalvergütung (Pronovo)' : 'Rétribution unique prévisible (Pronovo)', ...subsidyText(r, L) },
     { label: de ? 'Steuerersparnis (geschätzt)' : 'Économie d’impôts (estimation)', value: r.tax.high > 0 ? '− ' + chfSpan(r.tax, L) : '–', sub: r.tax.high > 0 ? (de ? 'bestehendes Gebäude' : 'bâtiment existant') : r.flags.business ? (de ? 'Betrieb: kein privater Steuerabzug' : 'entreprise : pas de déduction privée') : (de ? 'Neubau: nicht berücksichtigt' : 'construction neuve : non prise en compte') },
     { label: de ? 'Ertrag im 1. Jahr' : 'Gain la 1re année', value: chfSpan(r.year1, L, 10), sub: de ? 'Ersparnis + Rückvergütung − Unterhalt' : 'économie + rétribution − entretien' },
-    { label: de ? 'Gewinn nach 25 Jahren' : 'Gain après 25 ans', value: chfSpan(r.gain, L), sub: de ? 'inkl. Wechselrichterersatz' : 'remplacement de l’onduleur compris' },
+    // Betriebe: kein Gewinn nach 25 Jahren (Prüfung 30.12.2026, A08)
+    ...(r.flags.business ? [] : [{ label: de ? 'Gewinn nach 25 Jahren' : 'Gain après 25 ans', value: chfSpan(r.gain, L), sub: de ? 'inkl. Wechselrichterersatz' : 'remplacement de l’onduleur compris' }]),
     { label: de ? 'CO₂ vermieden' : 'CO₂ évité', value: `${numSpan(r.co2, L, 0, 1)} t`, sub: de ? 'pro Jahr' : 'par an' },
     ...(p.extraKpis ?? []),
   ];

@@ -52,8 +52,10 @@ export const SOLAR = {
   batteryReplaceShare: 0.7,
   pronovoDeadline: '31.03.2027',
   pronovoFrom: '01.04.2027',
-  // ab dieser Grösse (oder Gebäudetyp Betrieb) rechnen wir als Gewerbe: kein privater Steuerabzug, Verbrauch eines Betriebs
+  // ab dieser Grösse zeigt der Rechner zusätzlich «Kauf prüfen» / «Contracting prüfen»; gerechnet wird weiter nach Gebäudetyp (Prüfung 30.12.2026, A02)
   businessKwp: 50,
+  // darüber kein Preis und keine Wirtschaftlichkeit: Die BFE-Kostenkurve gilt nur bis 300 kW (Prüfung 30.12.2026, A07)
+  grossKwp: 300,
   // Szenarien ändern nur Annahmen, nie die Anlagengrösse: Ertrag, Strompreis, Rückliefertarif
   yieldFactor: { konservativ: 0.93, optimistisch: 1.04 },
   feedInFactor: { konservativ: 0.7, optimistisch: 1 },
@@ -155,7 +157,7 @@ export interface SolarRange {
   selfShare: Span; autarky: Span; co2: Span;
   /** Amortisation in Jahren: low/high = kürzeste/längste, null = nicht innert Lebensdauer */
   payback: { low: number | null; mid: number | null; high: number | null };
-  flags: { noRoof: boolean; small: boolean; large: boolean; noConsumption: boolean; neverPays: boolean; noSubsidy: boolean; business: boolean };
+  flags: { noRoof: boolean; small: boolean; large: boolean; noConsumption: boolean; neverPays: boolean; noSubsidy: boolean; business: boolean; gross: boolean };
   periode: 'bis' | 'ab' | 'offen';
   /** Einmalvergütung je Stichtag (mittleres Szenario) */
   subsidyBis: number; subsidyAb: number;
@@ -175,7 +177,8 @@ export function solarRange(inp: RangeInput): SolarRange | null {
   const yMid = pos(inp.yieldPerKwp) || A.yieldDefault;
   const yLow = Math.min(yMid, pos(inp.yieldLow ?? yMid) || yMid);
   const feedIn = clamp(inp.feedIn ?? SOLAR.feedIn, SOLAR.limits.feedIn);
-  const business = !!inp.business || kwp >= SOLAR.businessKwp;
+  // Prüfung 30.12.2026 (A02): nur der Gebäudetyp «Betrieb» rechnet als Betrieb; Haushalte wechseln bei 50 kWp nicht
+  const business = !!inp.business;
   // Standardpreis: Haushalt inkl. MWST, Betrieb exkl. MWST nach Verbrauch (C2/C3). Eine eigene Angabe gilt unverändert.
   const ownPrice = inp.price !== undefined && Math.abs(inp.price - SOLAR.price) > 1e-9;
   const price = clamp(ownPrice ? inp.price! : business ? betriebPreis(inp.household.consumption) : SOLAR.price, SOLAR.limits.price);
@@ -210,6 +213,7 @@ export function solarRange(inp: RangeInput): SolarRange | null {
       neverPays: all.every((s) => s.payback === null),
       noSubsidy: scenarios.mittel.subsidyBis <= 0,
       business,
+      gross: kwp > SOLAR.grossKwp,
     },
     periode, subsidyBis: scenarios.mittel.subsidyBis, subsidyAb: scenarios.mittel.subsidyAb,
   };
@@ -308,7 +312,13 @@ export function storageRows(c: NonNullable<ReturnType<typeof storageCompare>>, l
     { label: de ? 'Mehr eigener Solarstrom' : 'Plus d’électricité solaire autoconsommée', value: `+ ${rounded(c.selfKwh, 100, lang)} kWh`, sub: de ? 'pro Jahr, statt ins Netz zu liefern' : 'par an, au lieu de l’injecter' },
     { label: de ? 'Autarkie' : 'Autarcie', value: `${pc(c.autarky.ohne)} → ${pc(c.autarky.mit)}`, sub: de ? 'ohne → mit Speicher' : 'sans → avec batterie' },
     { label: de ? 'Mehrertrag pro Jahr' : 'Gain supplémentaire par an', value: (c.extraYear >= 0 ? '+ ' : '− ') + `CHF ${rounded(Math.abs(c.extraYear), 10, lang)}`, sub: de ? 'gesparter Netzstrom minus entgangene Rücklieferung' : 'électricité réseau économisée moins injection perdue' },
-    {
+    // Betriebe: kein Gewinn nach 25 Jahren (Prüfung 30.12.2026, A08), nur ob sich der Speicher rechnet
+    c.business ? {
+      label: de ? 'Speicher finanziell' : 'Batterie sur le plan financier',
+      value: c.gainDiff > 0 && c.payback !== null && c.payback <= life ? (de ? `rechnet sich nach etwa ${Math.round(c.payback)} Jahren` : `rentable après env. ${Math.round(c.payback)} ans`) : (de ? 'rechnet sich nicht' : 'pas rentable'),
+      sub: de ? `inkl. Ersatz nach ${SOLAR.batteryReplaceYear} Jahren` : `remplacement après ${SOLAR.batteryReplaceYear} ans compris`,
+      total: true,
+    } : {
       label: de ? `Wirkung auf den Gewinn nach ${life} Jahren` : `Effet sur le gain après ${life} ans`,
       value: (c.gainDiff >= 0 ? '+ ' : '− ') + ch(c.gainDiff),
       sub: c.gainDiff > 0 && c.payback !== null && c.payback <= life
@@ -339,7 +349,7 @@ export function costBreakdown(r: SolarRange, lang: Lang) {
       sub: m.tax > 0 ? (de ? 'mit der nächsten Steuererklärung, je nach Kanton und Einkommen' : 'avec la prochaine déclaration, selon canton et revenu')
         : r.flags.business ? (de ? 'Betrieb: kein privater Steuerabzug' : 'entreprise : pas de déduction privée') : (de ? 'Neubau: kein Abzug' : 'construction neuve : pas de déduction'),
     },
-    { label: de ? 'Ihre Nettokosten' : 'Votre coût net', value: c(m.net), sub: de ? 'damit rechnen Amortisation und Gewinn' : 'base de l’amortissement et du gain', total: true },
+    { label: de ? 'Ihre Nettokosten' : 'Votre coût net', value: c(m.net), sub: r.flags.business ? (de ? 'damit rechnet die Amortisation' : 'base de l’amortissement') : (de ? 'damit rechnen Amortisation und Gewinn' : 'base de l’amortissement et du gain'), total: true },
   ];
   return rows;
 }
@@ -357,6 +367,7 @@ export interface AssumptionContext {
   priceEdited?: boolean; feedInEdited?: boolean;
   yieldPerKwp: number;
   yieldSource: 'roof' | 'manual' | 'default';
+  geschaetzt?: boolean; // gewählte Flächen aus dem 3D-Modell mit umgerechnetem Ertrag
   roof?: boolean; // Dachanalyse verwendet
   kwp: number;
   battery?: number;
@@ -414,7 +425,7 @@ export function solarAssumptions(c: AssumptionContext): AssumptionItem[] {
     {
       label: de ? 'Spezifischer Ertrag' : 'Production spécifique',
       value: `${n(c.yieldPerKwp)} kWh/${u} ${de ? 'pro Jahr' : 'par an'} · ${c.yieldSource === 'roof'
-        ? (de ? 'Einstrahlung Ihrer Dachflächen × Performance Ratio 80 % (wie sonnendach.ch); Ost-West-Flachdach −12 % (Annahme)' : 'rayonnement de vos surfaces × performance ratio 80 % (comme toitsolaire.ch) ; toit plat est-ouest −12 % (hypothèse)')
+        ? (de ? 'Einstrahlung Ihrer Dachflächen × Performance Ratio 80 % (wie sonnendach.ch)' + (c.geschaetzt ? '; einzelne Flächen aus dem 3D-Modell mit geschätztem Ertrag' : '') : 'rayonnement de vos surfaces × performance ratio 80 % (comme toitsolaire.ch)' + (c.geschaetzt ? ' ; certains pans issus du modèle 3D avec production estimée' : ''))
         : c.yieldSource === 'manual' ? own : (de ? 'Mittelland-Richtwert' : 'valeur indicative Plateau')}`,
       source: de ? 'sonnendach.ch, Bundesamt für Energie BFE' : 'toitsolaire.ch, Office fédéral de l’énergie OFEN',
       url: 'https://www.sonnendach.ch', date: st,
@@ -423,9 +434,9 @@ export function solarAssumptions(c: AssumptionContext): AssumptionItem[] {
   if (c.roof) items.push({
     label: de ? 'Modulbelegung' : 'Disposition des modules',
     value: de
-      ? `Module ${LAYOUT.module.wp} Wp (${n(LAYOUT.module.long, 2)} × ${n(LAYOUT.module.short, 2)} m) · Randabstand Flachdach ${n(LAYOUT.edge, 1)} m, Schrägdach ${n(LAYOUT.pitchedEdge, 1)} m · konservativ ${pct(1 - (c.masked ? LAYOUT.obstacleReserveMasked : LAYOUT.obstacleReserve), 0)} weniger Module für Hindernisse`
-      : `Modules ${LAYOUT.module.wp} Wc (${n(LAYOUT.module.long, 2)} × ${n(LAYOUT.module.short, 2)} m) · recul toit plat ${n(LAYOUT.edge, 1)} m, toit en pente ${n(LAYOUT.pitchedEdge, 1)} m · prudent : ${pct(1 - (c.masked ? LAYOUT.obstacleReserveMasked : LAYOUT.obstacleReserve), 0)} de modules en moins pour les obstacles`,
-    source: de ? 'Dachgeometrie sonnendach.ch (BFE), Belegung Halora' : 'Géométrie toitsolaire.ch (OFEN), disposition Halora',
+      ? `Module ${LAYOUT.module.wp} Wp (${n(LAYOUT.module.long, 2)} × ${n(LAYOUT.module.short, 2)} m) · Randabstand Flachdach ${n(LAYOUT.edge, 1)} m, Schrägdach ${n(LAYOUT.pitchedEdge, 1)} m · Abstand ${n(LAYOUT.obstacleMargin, 2)} m um erkannte Hindernisse · konservativ ${pct(1 - (c.masked ? LAYOUT.obstacleReserveMasked : LAYOUT.obstacleReserve), 0)} weniger Module für Hindernisse`
+      : `Modules ${LAYOUT.module.wp} Wc (${n(LAYOUT.module.long, 2)} × ${n(LAYOUT.module.short, 2)} m) · recul toit plat ${n(LAYOUT.edge, 1)} m, toit en pente ${n(LAYOUT.pitchedEdge, 1)} m · marge de ${n(LAYOUT.obstacleMargin, 2)} m autour des obstacles détectés · prudent : ${pct(1 - (c.masked ? LAYOUT.obstacleReserveMasked : LAYOUT.obstacleReserve), 0)} de modules en moins pour les obstacles`,
+    source: de ? 'Dachgeometrie swissBUILDINGS3D (swisstopo) und sonnendach.ch (BFE), Abstand nach EnergieSchweiz «Photovoltaik Potenzial auf Dachflächen» (2022), Belegung Halora' : 'Géométrie swissBUILDINGS3D (swisstopo) et toitsolaire.ch (OFEN), marge selon SuisseEnergie « Potentiel photovoltaïque des toitures » (2022), disposition Halora',
     date: st,
   });
   else items.push({
@@ -538,10 +549,13 @@ export function scenarioTable(r: SolarRange, lang: Lang) {
   const n = (x: number, d = 0) => sep(num(x, lang, d), lang);
   const pb = (x: number | null) => (x === null ? (de ? `über ${A.lifetime} J.` : `plus de ${A.lifetime} ans`) : `${n(x, 1)} ${de ? 'J.' : 'ans'}`);
   void u;
+  // Betriebe ohne Spalte «Gewinn» (Prüfung 30.12.2026, A08)
+  const biz = r.flags.business;
+  const head = de
+    ? ['Szenario', 'Strompreis', 'Rücklieferung', 'Ertrag 1. Jahr', 'Nettokosten', 'Amortisation', `Gewinn ${A.lifetime} J.`]
+    : ['Scénario', 'Prix électricité', 'Injection', 'Gain 1re année', 'Coût net', 'Amortissement', `Gain ${A.lifetime} ans`];
   return {
-    head: de
-      ? ['Szenario', 'Strompreis', 'Rücklieferung', 'Ertrag 1. Jahr', 'Nettokosten', 'Amortisation', `Gewinn ${A.lifetime} J.`]
-      : ['Scénario', 'Prix électricité', 'Injection', 'Gain 1re année', 'Coût net', 'Amortissement', `Gain ${A.lifetime} ans`],
+    head: biz ? head.slice(0, -1) : head,
     rows: SCENARIO_KEYS.map((k) => {
       const s = r.scenarios[k];
       return {
@@ -554,7 +568,7 @@ export function scenarioTable(r: SolarRange, lang: Lang) {
           `CHF ${rounded(s.year1, 10, lang)}`,
           `CHF ${rounded(s.net, 100, lang)}`,
           pb(s.payback),
-          `CHF ${rounded(s.gain, 100, lang)}`,
+          ...(biz ? [] : [`CHF ${rounded(s.gain, 100, lang)}`]),
         ],
       };
     }),
@@ -562,4 +576,13 @@ export function scenarioTable(r: SolarRange, lang: Lang) {
       ? 'Alle Szenarien mit derselben Anlage. Konservativ: etwas weniger Ertrag, tieferer Strompreis und Rückliefertarif · Mittel: Ihre Angaben · Optimistisch: etwas mehr Ertrag und höherer Strompreis.'
       : 'Tous les scénarios avec la même installation. Prudent : production un peu plus faible, prix et rétribution plus bas · Moyen : vos données · Optimiste : production un peu plus élevée et prix plus haut.',
   };
+}
+
+/** Über SOLAR.grossKwp: nur Annahmen zu Dach und Ertrag zeigen, keine zu Preisen und Wirtschaftlichkeit (A07). */
+const GROSS_LABELS = new Set(['Spezifischer Ertrag', 'Production spécifique', 'Modulbelegung', 'Disposition des modules', 'Anlagengrösse ohne Dachdaten', 'Taille sans données de toit', 'Leistungsverlust der Module', 'Perte de rendement des modules', 'CO₂-Faktor Netzstrom', 'Facteur CO₂ électricité du réseau']);
+export const grossAssumptions = <T extends { label: string }>(items: T[]) => items.filter((x) => GROSS_LABELS.has(x.label));
+export function grossText(lang: Lang) {
+  return lang === 'de'
+    ? { title: 'Grossprojekt prüfen', text: `Über ${SOLAR.grossKwp} kWp rechnen wir Preis und Wirtschaftlichkeit nicht mit Richtwerten: Die Marktpreise des Bundes reichen nur bis ${SOLAR.grossKwp} kW. Wir prüfen Ihr Dach persönlich und rechnen Kauf und Contracting mit einer Offerte durch.` }
+    : { title: 'Examiner un grand projet', text: `Au-delà de ${SOLAR.grossKwp} kWc, nous ne calculons ni prix ni rentabilité avec des valeurs indicatives : les prix du marché de la Confédération ne vont que jusqu’à ${SOLAR.grossKwp} kW. Nous examinons votre toit personnellement et calculons l’achat et le contracting dans une offre.` };
 }

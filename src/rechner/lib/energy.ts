@@ -253,7 +253,8 @@ export function recommendKwp(roofArea: number | null | undefined, loadTotal: num
   const target = Math.max(T.minKwp, (loadTotal * T.sizeFactor) / yieldPerKwp);
   const roofMax = roofArea ? roofArea * T.kwpPerM2 : Infinity;
   const kwp = Math.min(target, roofMax);
-  return { kwp: Math.max(1, Math.round(kwp * 2) / 2), roofMax, limitedByRoof: roofMax < target };
+  // kwp: auf 0,5 kWp gerundet (ohne Dachdaten); target: ungerundet, für die Auslegung mit ganzen Modulen
+  return { kwp: Math.max(1, Math.round(kwp * 2) / 2), target: kwp, roofMax, limitedByRoof: roofMax < target };
 }
 
 /** Spezifischer Ertrag aus sonnendach-Daten (kWh / kWp), auf plausible Werte begrenzt. */

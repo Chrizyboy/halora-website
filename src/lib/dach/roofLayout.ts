@@ -20,13 +20,13 @@ export const LAYOUT = {
   edge: 1.0, // m Abstand zur Attika / Dachkante (Flachdach)
   innerEdge: 0.5, // m Abstand an Stufen zwischen zwei Dachebenen (Flachdach)
   pitchedEdge: 0.3, // m Randabstand auf Schrägdächern
-  obstacleMargin: 0, // m zusätzlicher Abstand um erkannte Hindernisse (die Maske enthält Schatten und geschlossene Lücken bereits)
+  obstacleMargin: 0.2, // m Abstand um erkannte Hindernisse (EnergieSchweiz, «Photovoltaik Potenzial auf Dachflächen in der Schweiz», 5.7.2022, Kap. 2.4, Tab. 2)
   aisleEvery: 4, // Flachdach: nach so vielen Doppelreihen ein Wartungsgang
   aisle: 0.6, // m
   gap: 0.02, // m zwischen Modulen
   cell: 0.25, // m Rasterauflösung
   closeGaps: 1, // Zellen: Fugen bis 2 × 0,25 m zwischen Teilflächen derselben Ebene schliessen
-  eastWestFactor: 0.88, // Ost-West-Ertrag im Verhältnis zur sonnendach-Fläche (optimale Ausrichtung)
+  eastWestFactor: 1, // Prüfung 30.12.2026: kein Abzug ohne Beleg; sonnendach rechnet Flachdächer auf der Dachgeometrie mit PR 0,80
   obstacleReserve: 0.8, // ohne Luftbild: 20 % weniger Module für Hindernisse und Vorschriften
   obstacleReserveMasked: 0.9, // mit Luftbild-Hindernissen: nur noch 10 % für Unerkanntes (Statik, Vorschriften)
   planeTolerance: { azimuth: 12, tilt: 5, touch: 0.6 }, // Schrägdach: Flächen gelten als eine Dachebene

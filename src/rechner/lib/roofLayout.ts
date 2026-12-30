@@ -21,13 +21,14 @@ export const LAYOUT = {
   edge: 1.0, // m Abstand zur Attika / Dachkante (Flachdach)
   innerEdge: 0.5, // m Abstand an Stufen zwischen zwei Dachebenen (Flachdach)
   pitchedEdge: 0.3, // m Randabstand auf Schrägdächern
-  obstacleMargin: 0, // m zusätzlicher Abstand um erkannte Hindernisse (die Maske enthält Schatten und geschlossene Lücken bereits)
+  minModulesPerFace: 2, // Prüfung 30.12.2026: keine Einzelmodule auf einer Fläche
+  obstacleMargin: 0.2, // m Abstand um erkannte Hindernisse (EnergieSchweiz, «Photovoltaik Potenzial auf Dachflächen in der Schweiz», 5.7.2022, Kap. 2.4, Tab. 2)
   aisleEvery: 4, // Flachdach: nach so vielen Doppelreihen ein Wartungsgang
   aisle: 0.6, // m
   gap: 0.02, // m zwischen Modulen
   cell: 0.25, // m Rasterauflösung
   closeGaps: 1, // Zellen: Fugen bis 2 × 0,25 m zwischen Teilflächen derselben Ebene schliessen
-  eastWestFactor: 0.88, // Ost-West-Ertrag im Verhältnis zur sonnendach-Fläche (optimale Ausrichtung)
+  eastWestFactor: 1, // Prüfung 30.12.2026: kein Abzug ohne Beleg; sonnendach rechnet Flachdächer auf der Dachgeometrie mit PR 0,80
   obstacleReserve: 0.8, // ohne Luftbild: 20 % weniger Module für Hindernisse und Vorschriften
   obstacleReserveMasked: 0.9, // mit Luftbild-Hindernissen: nur noch 10 % für Unerkanntes (Statik, Vorschriften)
   planeTolerance: { azimuth: 12, tilt: 5, touch: 0.6 }, // Schrägdach: Flächen gelten als eine Dachebene
@@ -327,6 +328,7 @@ export interface RoofSummary {
   moduleRects: Rect[]; // alle Module für die Karte
   moduleGroups: number[]; // Anzahl Module je Fläche, in der Reihenfolge von moduleRects (ertragreichste zuerst)
   moduleFaces: string[]; // Flächen-ID je Gruppe in moduleGroups
+  moduleYields: number[]; // kWh/kWp je Gruppe in moduleGroups
   perFace: Map<string, FaceStat>; // Module, kWp, kWh je gewählter Fläche (dieselben Module wie auf der Karte)
   layout: FlatLayout | null; // seit 29.12.2026 immer null (jede Fläche einzeln belegt)
   masked: boolean; // Hindernisse aus dem Luftbild berücksichtigt
@@ -342,7 +344,7 @@ export function summarizeRoof(faces: RoofFace[], selected: Set<string>, opts: La
   // Flächen werden nicht mehr zusammengelegt, weil die Bundesdaten keine Höhe kennen: zwei Flächen mit gleicher
   // Neigung und Ausrichtung können auf verschiedenen Höhen liegen (Absatz, Gaube, Anbau).
   const R = opts.blocked ? LAYOUT.obstacleReserveMasked : LAYOUT.obstacleReserve;
-  const groups: { id: string; kwh: number; rects: Rect[] }[] = [];
+  const groups: { id: string; kwh: number; spec: number; low: number; rects: Rect[] }[] = [];
   const perFace = new Map<string, FaceStat>();
   let modules = 0, modulesLow = 0, kwp = 0, kwpLow = 0, kwh = 0, kwhLow = 0, usable = 0, blocked = 0;
   for (const f of sel) {
@@ -361,12 +363,39 @@ export function summarizeRoof(faces: RoofFace[], selected: Set<string>, opts: La
     perFace.set(f.id, { modules: n, kwp: fk, kwh: fk * specific });
     modules += n; modulesLow += nLow; kwp += fk; kwpLow += nLow * KWP_PER_MODULE;
     kwh += fk * specific; kwhLow += nLow * KWP_PER_MODULE * specific;
-    groups.push({ id: f.id, kwh: fk * specific, rects });
+    groups.push({ id: f.id, kwh: fk * specific, spec: specific, low: nLow, rects });
   }
   // nach Jahresertrag der Fläche ordnen: bei einer kleineren Anlage liegen die geplanten Module (die ersten n)
   // zusammen auf der ertragreichsten Fläche
   groups.sort((a, b) => b.kwh - a.kwh);
+  // Prüfung 30.12.2026: kein Modul über einem Modul einer anderen Fläche (z. B. Vordach unter dem Hauptdach) und keine
+  // Einzelmodule. Die ertragreichere Fläche behält ihre Module, danach werden Zahlen und Ertrag neu gezählt.
+  const kept: Rect[] = [];
+  let ueberlagert = 0;
+  for (const g of groups) {
+    const before = g.rects.length;
+    g.rects = g.rects.filter((r) => !kept.some((k) => rectsOverlap(r, k)));
+    ueberlagert += before - g.rects.length;
+    if (g.rects.length < LAYOUT.minModulesPerFace) g.rects = [];
+    const lost = before - g.rects.length;
+    if (lost) {
+      const st = perFace.get(g.id)!;
+      const sp = st.kwp ? st.kwh / st.kwp : 0;
+      const n = g.rects.length, lowShare = st.modules ? (g.low / st.modules) : 0;
+      const nLow = Math.min(n, Math.floor(n * lowShare));
+      modules -= lost; kwp -= lost * KWP_PER_MODULE; kwh -= lost * KWP_PER_MODULE * sp;
+      modulesLow += nLow - g.low; kwpLow += (nLow - g.low) * KWP_PER_MODULE; kwhLow += (nLow - g.low) * KWP_PER_MODULE * sp;
+      perFace.set(g.id, { modules: n, kwp: n * KWP_PER_MODULE, kwh: n * KWP_PER_MODULE * sp });
+      g.kwh = n * KWP_PER_MODULE * sp; g.low = nLow;
+    }
+    kept.push(...g.rects);
+  }
   const rects: Rect[] = groups.flatMap((g) => g.rects);
+  if (typeof location !== 'undefined' && location.search.includes('roofdebug')) { // QA: verbleibende Überlagerungen zwischen Flächen
+    let o = 0; const gi = groups.flatMap((g, k) => g.rects.map(() => k));
+    for (let a = 0; a < rects.length; a++) for (let b = a + 1; b < rects.length; b++) if (gi[a] !== gi[b] && rectsOverlap(rects[a], rects[b])) o++;
+    (globalThis as any).__overlap = { entfernt: ueberlagert, rest: o, groups: groups.map((g) => [g.id, g.rects.length]) };
+  }
 
   return {
     count: sel.length, flatCount: flat.length, pitchedCount: pitched.length,
@@ -380,6 +409,7 @@ export function summarizeRoof(faces: RoofFace[], selected: Set<string>, opts: La
     moduleRects: rects,
     moduleGroups: groups.map((g) => g.rects.length),
     moduleFaces: groups.map((g) => g.id),
+    moduleYields: groups.map((g) => g.spec),
     perFace,
     layout: null,
     masked: !!opts.blocked,
@@ -405,4 +435,47 @@ export function faceStats(faces: RoofFace[], selected: Set<string>, opts: Layout
   const out = new Map<string, FaceStat>();
   for (const f of faces) if (f.ownBuilding || selected.has(f.id)) out.set(f.id, faceStat(f, opts));
   return out;
+}
+
+// ---------- Geplante Anlage (Auslegung nach Verbrauch) ----------
+
+/** Ganze Module für eine kleinere Anlage: dieselbe Reihenfolge wie planModules (ertragreichste Fläche zuerst);
+ *  kWp und Ertrag kommen von den wirklich belegten Flächen (Prüfung 30.12.2026). */
+export function planRoof(sum: Pick<RoofSummary, 'moduleGroups' | 'moduleYields'>, n: number) {
+  let left = Math.max(0, Math.round(n)), modules = 0, kwh = 0;
+  sum.moduleGroups.forEach((size, i) => {
+    const t = Math.min(size, left); left -= t; modules += t;
+    kwh += t * KWP_PER_MODULE * (sum.moduleYields[i] ?? 0);
+  });
+  const kwp = modules * KWP_PER_MODULE;
+  return { modules, kwp, kwh, yieldPerKwp: kwp ? kwh / kwp : 0 };
+}
+
+/** Überlappen zwei Modul-Rechtecke (WGS84, konvex) im Grundriss? Trennachsen-Test in Metern, 5 cm Toleranz. */
+const geoCache = new WeakMap<Rect, { P: [number, number][]; b: number[] }>();
+function geo(r: Rect) {
+  let g = geoCache.get(r);
+  if (!g) {
+    const kx = 111320 * Math.cos((r[0][0] * Math.PI) / 180), ky = 110540;
+    const P = r.map(([la, ln]) => [ln * kx, la * ky] as [number, number]);
+    const xs = P.map((p) => p[0]), ys = P.map((p) => p[1]);
+    g = { P, b: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
+    geoCache.set(r, g);
+  }
+  return g;
+}
+export function rectsOverlap(a: Rect, b: Rect): boolean {
+  const ga = geo(a), gb = geo(b), T = 0.05;
+  if (ga.b[2] - T <= gb.b[0] || gb.b[2] - T <= ga.b[0] || ga.b[3] - T <= gb.b[1] || gb.b[3] - T <= ga.b[1]) return false;
+  const A = ga.P, B = gb.P;
+  for (const P of [A, B]) for (let i = 0; i < P.length; i++) {
+    const [x1, y1] = P[i], [x2, y2] = P[(i + 1) % P.length];
+    const nx = y1 - y2, ny = x2 - x1, len = Math.hypot(nx, ny);
+    if (len < 1e-6) continue; // geschlossene Ringe: letzter Punkt = erster Punkt
+    let amin = Infinity, amax = -Infinity, bmin = Infinity, bmax = -Infinity;
+    for (const [x, y] of A) { const v = (x * nx + y * ny) / len; amin = Math.min(amin, v); amax = Math.max(amax, v); }
+    for (const [x, y] of B) { const v = (x * nx + y * ny) / len; bmin = Math.min(bmin, v); bmax = Math.max(bmax, v); }
+    if (amax - T <= bmin || bmax - T <= amin) return false;
+  }
+  return true;
 }
