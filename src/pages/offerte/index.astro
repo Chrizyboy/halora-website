@@ -210,6 +210,8 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
         const el = f.querySelector('[data-dach]') as HTMLElement; const zus: string[] = [];
         if (+d.verbrauch > 0) { const neu = [d.wp === 'neu' && 'neue Wärmepumpe', d.ev === 'neu' && 'neues E-Auto'].filter(Boolean); zus.push(`Verbrauch ≈ ${tsd(Math.round(+d.verbrauch / 100) * 100)} kWh pro Jahr` + (neu.length && +d.haushalt > 0 ? ` (davon Haushalt ≈ ${tsd(Math.round(+d.haushalt / 100) * 100)} kWh, dazu ${neu.join(' und ')})` : '')); if (d.wp === 'basis' || d.ev === 'basis') zus.push([d.wp === 'basis' && 'Wärmepumpe', d.ev === 'basis' && 'E-Auto'].filter(Boolean).join(' und ') + ' schon vorhanden'); const v = +d.verbrauch; setVal('verbrauch', v < 4000 ? 'unter 4’000 kWh' : v <= 8000 ? '4’000–8’000 kWh' : 'über 8’000 kWh'); bekannt.add('verbrauch'); }
         if (+d.speicher > 0) { zus.push(`Speicher ${String(d.speicher).replace('.', ',')} kWh`); setVal('pv_extra', 'Batteriespeicher'); }
+        // ab 150 kWp Indikativpreis (SOLAR.indikativKwp, Entscheid Chris 30.12.2026)
+        if (+d.kwp >= 150) zus.push('Preis aus dem Rechner ist ein Indikativpreis, wir prüfen ihn mit Ihrem Dach');
         if (zus.length) { el.innerHTML += ' ' + zus.join(', ') + '.'; el.dataset.v += ', ' + zus.join(', ').replace(/≈/g, 'ca.'); }
       }
       if (d.projekt) { const el = f.querySelector('[data-dach]') as HTMLElement; el.hidden = false; el.innerHTML = '<b>Aus Ihrem Energierechner:</b><br>' + String(d.projekt).split('\n').map((l: string) => l.replace(/[&<>]/g, '')).join('<br>'); el.dataset.v = (el.dataset.v ? el.dataset.v + '\n' : '') + 'Energierechner:\n' + d.projekt; }

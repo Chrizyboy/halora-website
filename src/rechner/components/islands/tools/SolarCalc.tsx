@@ -8,7 +8,7 @@ import { offerUrl, readLeadParams, type Interest, type LeadParams } from '../../
 import { analyseRoof, defaultSelection, type RoofResult } from '../../../lib/roof';
 import { summarizeRoof, planRoof, KWP_PER_MODULE } from '../../../lib/roofLayout';
 import {
-  chfSpan, costBreakdown, manualKwpLow, storageCompare, storageRows, numSpan, paybackText, pctSpan, scenarioTable, solarAssumptions, solarNotices, schutzText, vorbehaltText, grossAssumptions, grossText, solarRange, subsidyText, SOLAR,
+  chfSpan, costBreakdown, manualKwpLow, storageCompare, storageRows, numSpan, paybackText, pctSpan, scenarioTable, solarAssumptions, solarNotices, schutzText, vorbehaltText, grossAssumptions, grossText, indikativText, solarRange, subsidyText, SOLAR,
   betriebPreis,
   TIEF_ERTRAG, tiefErtragText,
 } from '../../../lib/solarScenarios';
@@ -455,6 +455,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
   const bestandTxt = analysis?.bestand && hit ? t.bestandManual(num(analysis.bestand.kw, L, 1), analysis.bestand.seit)
     : useRoof && pvDa === 'ja' ? t.bestandKunde : undefined;
   const gt = grossText(L);
+  const ind = r?.flags.indikativ ? indikativText(L, r.mid.kwp) : null;
   const buildReport = () => buildSolarReport({
     lang: L, tool: 'solarrechner', range: r!, assumptions, notices, offerUrl: offerUrl(L, params),
     address: useRoof ? hit?.label : undefined, canton: hit?.canton,
@@ -519,7 +520,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
 
       <div class="tl-out" aria-live="polite">
         {r && r.flags.gross ? (
-          // Prüfung 30.12.2026 (A07): über 300 kWp nur Dachpotenzial und Jahresertrag, keine Preise
+          // über SOLAR.grossKwp (1'000 kWp) nur Dachpotenzial und Jahresertrag, keine Preise (Entscheid Chris 30.12.2026)
           <>
             <div class="tl-out__hero fase fase--lg" id="sc-result" ref={heroRef}>
               <p class="eyebrow sc-eyebrow">{t.result} · {numSpan(r.kwp, L, 0, 1)} {u}
@@ -555,6 +556,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
                 <Kpi big label={t.net} value={chfSpan(r.net, L)} sub={r.flags.business ? (L === 'de' ? 'nach Förderung' : 'après subvention') : t.netSub} />
               </dl>
               <p class="sc-sum"><b>{t.payback}{L === 'fr' ? ' : ' : ': '}{pt.range}</b> · {pt.mid}</p>
+              {ind && <p class="tl-msg" role="status"><strong>{ind.title}.</strong> {ind.text}</p>}
               <a class="btn tl-cta__main sc-offer tl-noprint" href={offerUrl(L, params)}>
                 {useRoof ? t.ctaRoof : t.cta}
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" /></svg>

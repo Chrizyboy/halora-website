@@ -16,7 +16,7 @@ import { ReportButton } from '../../report/ReportButton';
 import { buildSolarReport, formatAddress, solarDaten } from '../../report/solarReport';
 import { planModules, roofImageFromAnalysis } from '../../report/geo';
 import type { ReportBlock, ReportData } from '../../report/types';
-import { solarAssumptions, solarNotices, schutzText, grossText } from '../../../lib/solarScenarios';
+import { solarAssumptions, solarNotices, schutzText, grossText, indikativText } from '../../../lib/solarScenarios';
 import { useMeldung } from '../../../lib/meldung';
 import { ladeGebaeude, wpRechne, ladeRechne, chf, chfR, zahl, STROM, type Gebaeude } from '../../../../lib/kombi';
 
@@ -155,8 +155,10 @@ export default function Energierechner({ start = [] as Teil[] }) {
   const bedarfKwp = sum && sum.kwp > 0 ? planRoof(sum, Math.min(sum.modules, Math.max(1, Math.round(recommendKwp(null, grund + (wp ? wp.stromL : 0) + (lade && !mfh ? lade.kwh : 0), Math.min(YC[1], sum.yieldPerKwp > 0 ? sum.yieldPerKwp : ASSUMPTIONS.yieldDefault)).target / KWP_PER_MODULE)))).kwp : 0;
 
   // ---------- Gesamtzahlen (Ergebnis, Bericht, Meldung) ----------
-  // über 300 kWp keine Preise (Prüfung 30.12.2026, A07): Solar zählt dann nicht in Investition und Ersparnis
+  // über SOLAR.grossKwp (1'000 kWp) keine Preise: Solar zählt dann nicht in Investition und Ersparnis
   const gross = !!sol?.flags.gross;
+  // ab 150 kWp Indikativpreis, von Halora zu prüfen (Entscheid Chris 30.12.2026)
+  const ind = sol && !gross && sol.flags.indikativ ? indikativText('de', sol.mid.kwp) : null;
   const invLow = (sol && !gross ? sol.net.low : 0) + (wp ? wp.luft[0] : 0) + (lade ? lade.preis[0] : 0);
   const invHigh = (sol && !gross ? sol.net.high : 0) + (wp ? wp.luft[1] : 0) + (lade ? lade.preis[1] : 0);
   const sparSol = sol && !gross ? sol.year1.mid : 0, sparWp = wp ? wp.spar : 0, sparLade = lade && !mfh ? lade.benzin - lade.kosten : 0;
@@ -204,6 +206,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
         ...(wp && wp.heute > 0 ? [{ label: `Heizkosten heute (${a1('heizung', 'Öl')})`, value: `${chf(wp.heute)} pro Jahr` }] : []),
       ] },
     ];
+    if (ind) blocks.push({ type: 'notice', title: ind.title, items: [ind.text], tone: 'warn' });
     let solarTeil: ReportData | null = null;
     const mz = (n: number) => `${num(n, 'de')} ${n === 1 ? 'Modul' : 'Module'}`;
     if (sol && sum && roof) {
@@ -265,7 +268,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
       annahmen: SOLAR.version,
       // gleiche Zahlen wie im Bericht als eigene Felder fürs CRM
       daten: Object.fromEntries(Object.entries({
-        tool: 'energierechner', teile: [...teile].join(','), egid: hit?.egid ? String(hit.egid) : undefined, haushalt_kwh: grund, personen: typ === 'efh' ? personen : undefined, gebaeude: typ,
+        tool: 'energierechner', teile: [...teile].join(','), egid: hit?.egid ? String(hit.egid) : undefined, haushalt_kwh: grund, personen: typ === 'efh' ? personen : undefined, gebaeude: typ, indikativpreis: ind ? true : undefined,
         ...(sol ? solarDaten(sol) : {}),
         ...(sol && sum ? { module: Math.round(sol.mid.kwp / KWP_PER_MODULE), dachflaeche_m2: Math.round(sum.roofArea), auslegung: groesse, speicher_kwh: battery } : {}),
         ...(wp ? { waermepumpe: 'neu', wp_strom_kwh: Math.round(wp.stromL), wp_waerme_kwh: Math.round(wp.waerme), wp_kw: wp.kw, wohnflaeche_m2: flaecheIn, heizung_heute: a1('heizung', ''), investition_wp_chf_von: wp.luft[0], investition_wp_chf_bis: wp.luft[1] } : {}),
@@ -381,6 +384,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
                   <div><dt>Amortisation</dt><dd>{pt.short} Jahre</dd></div>
                   </>}
                 </dl>
+                {ind && <p class="hs-msg"><strong>{ind.title}.</strong> {ind.text}</p>}
                 {(sol.flags.business || sol.mid.kwp >= SOLAR.businessKwp) && (() => {
                   // wie im Solarrechner: Betriebe und grosse Anlagen können Kauf oder Contracting prüfen lassen
                   const u = (w: 'kauf' | 'contracting') => { const o = new URLSearchParams(off); o.set('quelle', `energierechner-${sol.flags.business ? 'gewerbe' : 'gross'}-${w}`); o.set('anliegen', w); return `/offerte/?${o}`; };
