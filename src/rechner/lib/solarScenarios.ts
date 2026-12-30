@@ -54,10 +54,12 @@ export const SOLAR = {
   pronovoFrom: '01.04.2027',
   // ab dieser Grösse zeigt der Rechner zusätzlich «Kauf prüfen» / «Contracting prüfen»; gerechnet wird weiter nach Gebäudetyp (Prüfung 30.12.2026, A02)
   businessKwp: 50,
-  // ab dieser Grösse ist der Preis ein Indikativpreis, den Halora prüft (Entscheid Chris 30.12.2026, ersetzt «über 300 kWp kein Preis»)
+  // ab dieser Grösse ist der Preis ein Indikativpreis, den Halora prüft (Entscheid Chris 30.12.2026)
   indikativKwp: 150,
-  // Bis hier ist die Marktpreis-Kurve mit einer Spanne belegt (BFE-Studie: mittlere Hälfte 100–300 kW); darüber wenige Vergleichsanlagen
+  // bis hier ist die Marktpreis-Kurve mit einer Spanne belegt (BFE-Studie: mittlere Hälfte 100–300 kW)
   kurveBelegtKwp: 300,
+  // darüber kein Preis, nur Grösse und Ertrag: über rund 1'000 kW trägt die Kurve nicht mehr (Entscheid Chris 30.12.2026, war 300)
+  grossKwp: 1000,
   // Szenarien ändern nur Annahmen, nie die Anlagengrösse: Ertrag, Strompreis, Rückliefertarif
   yieldFactor: { konservativ: 0.93, optimistisch: 1.04 },
   feedInFactor: { konservativ: 0.7, optimistisch: 1 },
@@ -159,7 +161,7 @@ export interface SolarRange {
   selfShare: Span; autarky: Span; co2: Span;
   /** Amortisation in Jahren: low/high = kürzeste/längste, null = nicht innert Lebensdauer */
   payback: { low: number | null; mid: number | null; high: number | null };
-  flags: { noRoof: boolean; small: boolean; large: boolean; noConsumption: boolean; neverPays: boolean; noSubsidy: boolean; business: boolean; indikativ: boolean };
+  flags: { noRoof: boolean; small: boolean; large: boolean; noConsumption: boolean; neverPays: boolean; noSubsidy: boolean; business: boolean; gross: boolean; indikativ: boolean };
   periode: 'bis' | 'ab' | 'offen';
   /** Einmalvergütung je Stichtag (mittleres Szenario) */
   subsidyBis: number; subsidyAb: number;
@@ -215,6 +217,7 @@ export function solarRange(inp: RangeInput): SolarRange | null {
       neverPays: all.every((s) => s.payback === null),
       noSubsidy: scenarios.mittel.subsidyBis <= 0,
       business,
+      gross: kwp > SOLAR.grossKwp,
       indikativ: kwp >= SOLAR.indikativKwp,
     },
     periode, subsidyBis: scenarios.mittel.subsidyBis, subsidyAb: scenarios.mittel.subsidyAb,
@@ -591,4 +594,13 @@ export function indikativText(lang: Lang, kwp: number) {
   return lang === 'de'
     ? { title: 'Indikativpreis, von uns zu prüfen', text: `Ab ${SOLAR.indikativKwp} kWp ist der Preis ein Richtwert nach den Marktpreisen der Studie von EnergieSchweiz. Wir prüfen Ihr Dach persönlich und rechnen den Preis mit einer Offerte genau.${weit ? ` Über ${SOLAR.kurveBelegtKwp} kWp stützt sich der Richtwert auf wenige vergleichbare Anlagen und kann deutlich abweichen.` : ''}` }
     : { title: 'Prix indicatif, à vérifier par nos soins', text: `Dès ${SOLAR.indikativKwp} kWc, le prix est une valeur indicative selon les prix du marché de l’étude de SuisseEnergie. Nous examinons votre toit personnellement et calculons le prix exact dans une offre.${weit ? ` Au-delà de ${SOLAR.kurveBelegtKwp} kWc, la valeur indicative repose sur peu d’installations comparables et peut s’écarter nettement.` : ''}` };
+}
+
+/** Über SOLAR.grossKwp: nur Annahmen zu Dach und Ertrag zeigen, keine zu Preisen und Wirtschaftlichkeit (A07). */
+const GROSS_LABELS = new Set(['Spezifischer Ertrag', 'Production spécifique', 'Modulbelegung', 'Disposition des modules', 'Anlagengrösse ohne Dachdaten', 'Taille sans données de toit', 'Leistungsverlust der Module', 'Perte de rendement des modules', 'CO₂-Faktor Netzstrom', 'Facteur CO₂ électricité du réseau']);
+export const grossAssumptions = <T extends { label: string }>(items: T[]) => items.filter((x) => GROSS_LABELS.has(x.label));
+export function grossText(lang: Lang) {
+  return lang === 'de'
+    ? { title: 'Grossprojekt prüfen', text: `Über ${SOLAR.grossKwp.toLocaleString('de-CH').replace(/['’]/g, '’')} kWp kalkulieren wir jede Anlage individuell. Wir prüfen Ihr Dach persönlich und rechnen Kauf und Contracting mit einer Offerte durch.` }
+    : { title: 'Examiner un grand projet', text: `Au-delà de ${SOLAR.grossKwp.toLocaleString('fr-CH').replace(/[\s  ’']/g, ' ')} kWc, nous calculons chaque installation individuellement. Nous examinons votre toit personnellement et calculons l’achat et le contracting dans une offre.` };
 }

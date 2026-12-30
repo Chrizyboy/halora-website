@@ -16,7 +16,7 @@ import { ReportButton } from '../../report/ReportButton';
 import { buildSolarReport, formatAddress, solarDaten } from '../../report/solarReport';
 import { planModules, roofImageFromAnalysis } from '../../report/geo';
 import type { ReportBlock, ReportData } from '../../report/types';
-import { solarAssumptions, solarNotices, indikativText } from '../../../lib/solarScenarios';
+import { solarAssumptions, solarNotices, grossText, indikativText } from '../../../lib/solarScenarios';
 import { useMeldung } from '../../../lib/meldung';
 import { ladeGebaeude, wpRechne, ladeRechne, chf, chfR, zahl, STROM, type Gebaeude } from '../../../../lib/kombi';
 
@@ -140,11 +140,13 @@ export default function Energierechner({ start = [] as Teil[] }) {
   const bedarfKwp = sum && sum.kwp > 0 ? planRoof(sum, Math.min(sum.modules, Math.max(1, Math.round(recommendKwp(null, grund + (wp ? wp.stromL : 0) + (lade && !mfh ? lade.kwh : 0), Math.min(YC[1], sum.yieldPerKwp > 0 ? sum.yieldPerKwp : ASSUMPTIONS.yieldDefault)).target / KWP_PER_MODULE)))).kwp : 0;
 
   // ---------- Gesamtzahlen (Ergebnis, Bericht, Meldung) ----------
+  // über SOLAR.grossKwp (1'000 kWp) keine Preise: Solar zählt dann nicht in Investition und Ersparnis
+  const gross = !!sol?.flags.gross;
   // ab 150 kWp Indikativpreis, von Halora zu prüfen (Entscheid Chris 30.12.2026)
-  const ind = sol?.flags.indikativ ? indikativText('de', sol.mid.kwp) : null;
-  const invLow = (sol ? sol.net.low : 0) + (wp ? wp.luft[0] : 0) + (lade ? lade.preis[0] : 0);
-  const invHigh = (sol ? sol.net.high : 0) + (wp ? wp.luft[1] : 0) + (lade ? lade.preis[1] : 0);
-  const sparSol = sol ? sol.year1.mid : 0, sparWp = wp ? wp.spar : 0, sparLade = lade && !mfh ? lade.benzin - lade.kosten : 0;
+  const ind = sol && !gross && sol.flags.indikativ ? indikativText('de', sol.mid.kwp) : null;
+  const invLow = (sol && !gross ? sol.net.low : 0) + (wp ? wp.luft[0] : 0) + (lade ? lade.preis[0] : 0);
+  const invHigh = (sol && !gross ? sol.net.high : 0) + (wp ? wp.luft[1] : 0) + (lade ? lade.preis[1] : 0);
+  const sparSol = sol && !gross ? sol.year1.mid : 0, sparWp = wp ? wp.spar : 0, sparLade = lade && !mfh ? lade.benzin - lade.kosten : 0;
   const sparTot = sparSol + sparWp + sparLade;
   const nurLade = teile.size === 1 && teile.has('lade');
   // Amortisation nur für die Solaranlage: eine Wärmepumpe oder Ladestation ersetzt eine Heizung bzw. Tankfüllungen und wird nicht «zurückverdient».
@@ -179,7 +181,8 @@ export default function Energierechner({ start = [] as Teil[] }) {
     const adr = formatAddress(hit?.label);
     const blocks: ReportBlock[] = [
       { type: 'cover', eyebrow: 'Erste Einschätzung · ' + [...teile].map((t) => TEIL_NAME[t]).join(', '), title: (() => { const was = teile.size === 1 ? { solar: 'Ihre Solaranlage', wp: 'Ihre Wärmepumpe', lade: 'Ihre Ladestation' }[[...teile][0] as Teil] : 'Ihre Energie'; return adr ? `${was} für ${adr}` : `${was}: Einschätzung nach Ihren Angaben`; })(), meta: ['Energierechner Halora', 'Richtwerte inklusive Montage'] },
-      sol ? { type: 'highlight', label: amortLabel, value: amortTxt.replace('Jahren', 'Jahre'), sub: sol ? `${paybackText(sol.payback, 'de').mid}; Spanne ${paybackText(sol.payback, 'de').short} Jahre (Strompreis tief bis hoch)` : '', aside: [
+      sol && gross ? { type: 'highlight', label: 'Solaranlage', value: grossText('de').title, sub: grossText('de').text, aside: teile.size > 1 ? [{ label: 'Investition ohne Solaranlage', value: chfR(invLow, invHigh) }] : [] }
+      : sol ? { type: 'highlight', label: amortLabel, value: amortTxt.replace('Jahren', 'Jahre'), sub: sol ? `${paybackText(sol.payback, 'de').mid}; Spanne ${paybackText(sol.payback, 'de').short} Jahre (Strompreis tief bis hoch)` : '', aside: [
         { label: teile.size > 1 ? 'Investition gesamt, Solar nach Förderung' : 'Investition nach Förderung', value: chfR(invLow, invHigh) },
         { label: 'Ersparnis pro Jahr', value: sparTot > 0 ? chf(sparTot) : 'keine' },
         ...(teile.size > 1 && zusatz > 0 ? [{ label: 'Eigenverbrauch Solarstrom', value: `rund ${zahl(Math.round(sol.mid.selfShare * 100))} %` }] : []),
@@ -322,7 +325,8 @@ export default function Energierechner({ start = [] as Teil[] }) {
         <dl class="wpr-big">
           <div><dt>Investition{sol ? (sol.flags.business ? ', Solar nach Förderung' : ', Solar nach Förderung und Steuern') : ''}</dt><dd><b>{chfR(invLow, invHigh)}</b></dd></div>
           <div><dt>{nurLade ? 'Ersparnis gegenüber Benzin' : 'Ersparnis pro Jahr'}</dt><dd><b>{sparTot > 0 ? chf(sparTot) : 'keine'}</b></dd></div>
-          {sol ? <div><dt>{amortLabel}</dt><dd><b>{amort !== null ? `ca. ${zahl(Math.round(amort))}` : `über ${ASSUMPTIONS.lifetime}`}</b> Jahren</dd></div>
+          {sol && gross ? <div><dt>Solaranlage</dt><dd><b>Grossprojekt</b> prüfen wir persönlich</dd></div>
+            : sol ? <div><dt>{amortLabel}</dt><dd><b>{amort !== null ? `ca. ${zahl(Math.round(amort))}` : `über ${ASSUMPTIONS.lifetime}`}</b> Jahren</dd></div>
             : wp ? <div><dt>Förderung</dt><dd><b>klären wir</b> für Ihre Adresse</dd></div>
             : lade ? <div><dt>Strom fürs Auto</dt><dd><b>{chf(lade.kosten)}</b> pro Jahr</dd></div> : null}
         </dl>
@@ -351,6 +355,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
                 <dl class="er-kv">
                   <div><dt>Anlage</dt><dd>{groesse === 'need' ? `${sol.kwp.low === sol.kwp.high ? num(sol.kwp.high, 'de', 1) : `${num(sol.kwp.low, 'de', 1)}–${num(sol.kwp.high, 'de', 1)}`} kWp, auf Ihren Verbrauch ausgelegt` : `${num(sum.kwpLow, 'de', 1)}–${num(sum.kwp, 'de', 1)} kWp · ${num(sum.modulesLow, 'de')}–${num(sum.modules, 'de')} Module`}</dd></div>
                   <div><dt>Strom pro Jahr</dt><dd>{zahl(Math.round(sol.mid.prod / 100) * 100)} kWh</dd></div>
+                  {gross ? <div><dt>Preis</dt><dd><b>{grossText('de').title}</b><small class="er-kv__sub">{grossText('de').text}</small></dd></div> : <>
                   <div><dt>Kosten</dt><dd>{chfSpan(sol.invest, 'de')}</dd></div>
                   <div><dt>Förderung Bund</dt><dd>{subsidyText(sol, 'de').value}<small class="er-kv__sub">{subsidyText(sol, 'de').sub}</small></dd></div>
                   {sol.tax.high > 0 && <div><dt>Steuerersparnis (geschätzt)</dt><dd>− {chfSpan(sol.tax, 'de')}</dd></div>}
@@ -358,6 +363,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
                   {battery > 0 && <div><dt>Batteriespeicher</dt><dd>10 kWh, eingerechnet</dd></div>}
                   <div><dt>Ersparnis im ersten Jahr</dt><dd><b>{chf(sol.year1.mid)}</b></dd></div>
                   <div><dt>Amortisation</dt><dd>{pt.short} Jahre</dd></div>
+                  </>}
                 </dl>
                 {ind && <p class="hs-msg"><strong>{ind.title}.</strong> {ind.text}</p>}
                 </>

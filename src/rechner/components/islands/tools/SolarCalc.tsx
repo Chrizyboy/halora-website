@@ -8,7 +8,7 @@ import { offerUrl, readLeadParams, type Interest, type LeadParams } from '../../
 import { analyseRoof, defaultSelection, type RoofResult } from '../../../lib/roof';
 import { summarizeRoof, planRoof, KWP_PER_MODULE } from '../../../lib/roofLayout';
 import {
-  chfSpan, costBreakdown, manualKwpLow, storageCompare, storageRows, numSpan, paybackText, pctSpan, scenarioTable, solarAssumptions, solarNotices, vorbehaltText, indikativText, solarRange, subsidyText, SOLAR,
+  chfSpan, costBreakdown, manualKwpLow, storageCompare, storageRows, numSpan, paybackText, pctSpan, scenarioTable, solarAssumptions, solarNotices, vorbehaltText, grossAssumptions, grossText, indikativText, solarRange, subsidyText, SOLAR,
   betriebPreis,
   TIEF_ERTRAG, tiefErtragText,
 } from '../../../lib/solarScenarios';
@@ -443,6 +443,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
   const tb = r ? scenarioTable(r, L) : null;
   // bestehende Anlage: «Ohne Dach nach Verbrauch rechnen» → Hinweis bleibt im Ergebnis und im Bericht (Prüfung 30.12.2026)
   const bestandTxt = analysis?.bestand && hit ? t.bestandManual(num(analysis.bestand.kw, L, 1), analysis.bestand.seit) : undefined;
+  const gt = grossText(L);
   const ind = r?.flags.indikativ ? indikativText(L, r.mid.kwp) : null;
   const buildReport = () => buildSolarReport({
     lang: L, tool: 'solarrechner', range: r!, assumptions, notices, offerUrl: offerUrl(L, params),
@@ -505,7 +506,30 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
       </form>
 
       <div class="tl-out" aria-live="polite">
-        {r && pt && tb ? (
+        {r && r.flags.gross ? (
+          // über SOLAR.grossKwp (1'000 kWp) nur Dachpotenzial und Jahresertrag, keine Preise (Entscheid Chris 30.12.2026)
+          <>
+            <div class="tl-out__hero fase fase--lg" id="sc-result" ref={heroRef}>
+              <p class="eyebrow sc-eyebrow">{t.result} · {numSpan(r.kwp, L, 0, 1)} {u}
+                <button type="button" class="sc-change tl-noprint" onClick={() => goTo('#sc-top')}>{t.change}</button></p>
+              {bestandTxt && <p class="tl-msg" role="status"><strong>{bestandTxt}</strong></p>}
+              <dl class="tl-out__big">
+                <Kpi big label={t.prod} value={numSpan(r.prod, L, 100)} unit="kWh" sub={t.perYear} />
+                <Kpi big label={L === 'de' ? 'Anlagengrösse' : 'Taille'} value={numSpan(r.kwp, L, 0, 1)} unit={u} />
+              </dl>
+              <p class="sc-sum"><b>{gt.title}</b> · {gt.text}</p>
+              <div class="sc-biz__row tl-noprint">
+                <a class="btn" href={offerUrl(L, { ...params, quelle: 'solarrechner-gross-kauf', anliegen: 'kauf' })}><b>{t.bizBuy}</b><small>{t.bizBuySub}</small></a>
+                <a class="btn btn--ghost" href={offerUrl(L, { ...params, quelle: 'solarrechner-gross-contracting', anliegen: 'contracting' })}><b>{t.bizContract}</b><small>{t.bizContractSub}</small></a>
+              </div>
+              <div class="sc-rep tl-noprint">
+                <ReportButton lang={L} build={buildReport} label={t.repPdf} className="sc-rep__btn" />
+              </div>
+            </div>
+            <HowCalculated lang={L} items={grossAssumptions(assumptions)} />
+            <ResultNotices lang={L} items={notices} />
+          </>
+        ) : r && pt && tb ? (
           <>
             <div class="tl-out__hero fase fase--lg" id="sc-result" ref={heroRef}>
               <p class="eyebrow sc-eyebrow">{t.result} · {numSpan(r.kwp, L, 0, 1)} {u}
@@ -626,7 +650,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
           <div class="tl-note" role="status"><p>{cons == null ? t.consAsk : t.noneSelected}</p></div>
         )}
       </div>
-      {r && pt && !heroSeen && (
+      {r && pt && !r.flags.gross && !heroSeen && (
         <div class="sc-bar tl-noprint" role="region" aria-label={t.result}>
           <p><b>{r.payback.low === null ? `> ${ASSUMPTIONS.lifetime}` : pt.short} {t.years}</b><span>{chfSpan(r.net, L)} {t.barNet}</span></p>
           <button type="button" class="btn" onClick={() => goTo('#sc-result')}>{t.barShow}</button>

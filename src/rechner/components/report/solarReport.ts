@@ -1,7 +1,7 @@
 // Berichtsdaten für Solar-Ergebnisse (Energie-Check und Solarrechner).
 import { kwpBand } from '../../lib/track';
 import {
-  SOLAR, chfSpan, costBreakdown, storageRows, type storageCompare, numSpan, paybackText, pctSpan, scenarioTable, subsidyText, indikativText, type AssumptionItem, type SolarRange,
+  SOLAR, chfSpan, costBreakdown, storageRows, type storageCompare, numSpan, paybackText, pctSpan, scenarioTable, subsidyText, grossAssumptions, grossText, indikativText, type AssumptionItem, type SolarRange,
 } from '../../lib/solarScenarios';
 import type { ReportBlock, ReportData, ReportKpi, RoofImageInput } from './types';
 
@@ -65,6 +65,25 @@ export function buildSolarReport(p: SolarReportInput): ReportData {
     ],
   });
   if (p.bestandText) blocks.push({ type: 'notice', title: de ? 'Bestehende Solaranlage' : 'Installation solaire existante', items: [p.bestandText], tone: 'warn' });
+  // Über SOLAR.grossKwp (1'000 kWp) nur Dachpotenzial und Jahresertrag (Prüfung 30.12.2026, A07)
+  if (r.flags.gross) {
+    const g = grossText(L);
+    blocks.push({ type: 'highlight', label: de ? 'Jahresertrag' : 'Production annuelle', value: `${numSpan(r.prod, L, 100)} kWh`, sub: g.title,
+      aside: [{ label: de ? 'Anlagengrösse' : 'Taille de l’installation', value: `${numSpan(r.kwp, L, 0, 1)} ${u}` }] });
+    blocks.push({ type: 'heading', text: g.title });
+    blocks.push({ type: 'text', text: g.text });
+    if (p.roof) {
+      blocks.push({ type: 'heading', text: de ? 'Ihr Dach und die mögliche Belegung' : 'Votre toit et la disposition possible', sub: p.roofText });
+      blocks.push({ type: 'roof', roof: p.roof });
+    }
+    return {
+      lang: L, tool: p.tool, title: de ? 'Solar-Einschätzung' : 'Estimation solaire', address: p.address, canton: p.canton,
+      blocks, assumptions: grossAssumptions(p.assumptions ?? []), notices: p.notices,
+      cta: { label: de ? 'Grossprojekt prüfen lassen' : 'Faire examiner le grand projet', url: p.offerUrl, text: g.text },
+      kwpBand: kwpBand(r.mid.kwp), annahmen: SOLAR.version,
+      daten: { tool: p.tool, kwp: Math.round(r.mid.kwp * 10) / 10, ertrag_kwh: Math.round(r.mid.prod), grossprojekt: true, ...ohneLeer(p.daten ?? {}) },
+    };
+  }
   // ab 150 kWp: Preis als Indikativpreis, von Halora zu prüfen (Entscheid Chris 30.12.2026)
   const ind = r.flags.indikativ ? indikativText(L, r.mid.kwp) : null;
   if (ind) blocks.push({ type: 'notice', title: ind.title, items: [ind.text], tone: 'warn' });
