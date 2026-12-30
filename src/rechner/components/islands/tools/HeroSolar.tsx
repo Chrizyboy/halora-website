@@ -5,7 +5,7 @@ import { ASSUMPTIONS, type Household } from '../../../lib/energy';
 import { offerUrl, type Interest, type LeadParams } from '../../../lib/lead';
 import { analyseRoof, defaultSelection, type RoofResult } from '../../../lib/roof';
 import { summarizeRoof } from '../../../lib/roofLayout';
-import { chfSpan, numSpan, paybackText, solarAssumptions, solarNotices, solarRange, grossText, SOLAR } from '../../../lib/solarScenarios';
+import { chfSpan, numSpan, paybackText, solarAssumptions, solarNotices, schutzText, solarRange, grossText, indikativText, SOLAR } from '../../../lib/solarScenarios';
 import { buildSolarReport } from '../../report/solarReport';
 import { roofImageFromAnalysis } from '../../report/geo';
 import { track } from '../../../lib/track';
@@ -13,7 +13,7 @@ import { useRoofScan } from '../../../lib/roofImage';
 import BestandBox from './BestandBox';
 import RoofMap from './RoofMap';
 import { useMeldung } from '../../../lib/meldung';
-import { Kpi, NumField, Seg, num, searchAddress, type Hit } from './shared';
+import { Kpi, NumField, Seg, num, searchAddress, exactHit, type Hit } from './shared';
 
 const BATT = ['0', '5', '10', '15'] as const;
 // Nur Schutz gegen Datenfehler: der Ertrag aus sonnendach.ch gilt unverändert (auch Bergdächer), gleiche Zahl in Vorschau und Ergebnis
@@ -32,7 +32,7 @@ export default function HeroSolar() {
     setState('loading'); setAnalysis(null); setSelected(new Set()); setHit(null);
     track('calc_start', { tool: 'solarrechner-start', lang: L });
     try {
-      const h = (await searchAddress(label))[0];
+      const h = exactHit(label, await searchAddress(label)); // nur genaue Adresse, sonst «keine Dachdaten» mit Weg in den Solarrechner
       if (!h) { setState('none'); return; }
       setHit(h);
       const r = await analyseRoof(h.x, h.y, h.egid, L);
@@ -117,7 +117,7 @@ export default function HeroSolar() {
       const data = buildSolarReport({
         lang: L, tool: 'solarrechner', range: r, offerUrl: offerUrl(L, params), address: hit?.label, canton: hit?.canton,
         assumptions: solarAssumptions({ lang: L, price: r.mid.price, business: r.flags.business, feedIn: SOLAR.feedIn, priceEdited: false, feedInEdited: false, yieldPerKwp: yieldMid, yieldSource: 'roof', roof: true, kwp: sum.kwp, battery, existingBuilding: true, hp: false, ev: false }),
-        notices: solarNotices(L, true, sum.yieldPerKwp),
+        notices: [...(analysis.schutz ? [schutzText(L, analysis.schutz)] : []), ...solarNotices(L, true, sum.yieldPerKwp)],
         roof: roofImageFromAnalysis(analysis.faces, selected, scan.mask?.uncertain ? [] : sum.moduleRects, sum.imageShift),
         roofText: (scan.mask?.uncertain ? 'Grobe Schätzung (Lage auf dem Luftbild nicht eindeutig): ' : '') + `≈ ${num(sum.modulesLow, L)}–${num(sum.modules, L)} Module · ${num(sum.kwpLow, L, 1)}–${num(sum.kwp, L, 1)} kWp · Luftbild mit gewählten Flächen und möglicher Belegung`,
         bestandText: analysis.bestand ? `Laut Bundesregister ist an dieser Adresse schon eine Solaranlage mit ${num(analysis.bestand.kw, L, 1)} kW in Betrieb${analysis.bestand.seit ? ` (seit ${analysis.bestand.seit})` : ''}. Die Berechnung zeigt eine zusätzliche Anlage auf den gewählten Flächen. Ob dafür Platz ist und was die bestehende Anlage an Ihrem Verbrauch schon deckt, klären wir vor Ort.` : undefined,
@@ -137,6 +137,7 @@ export default function HeroSolar() {
           <RoofMap lang={L} faces={analysis.faces} selected={selected} onToggle={toggleFace} modules={analysis.bestand ? [] : sum?.moduleRects ?? []} scan={scan} blocked={scan?.mask?.blocked} perFace={sum?.perFace} />
         </div>
         <div class="hs-out" aria-live="polite">
+          {analysis.schutz && <p class="hs-msg"><strong>{schutzText(L, analysis.schutz)}</strong></p>}
           {analysis.bestand ? (
             // Prüfung 30.12.2026: bestehende Anlage → keine neue Vollbelegung
             <BestandBox lang={L} kw={num(analysis.bestand.kw, L, 1)} kwNum={analysis.bestand.kw} seit={analysis.bestand.seit} adresse={hit?.label} egid={hit?.egid} quelle="startseite" />
@@ -149,6 +150,7 @@ export default function HeroSolar() {
                 <Kpi big label="Kosten nach Förderung" value={chfSpan(r.net, L)} />
                 {!r.flags.business && <Kpi big label={`Gewinn nach ${ASSUMPTIONS.lifetime} Jahren`} value={chfSpan(r.gain, L)} />}
               </dl>}
+              {r.flags.indikativ && !r.flags.gross && <p class="hs-msg"><b>{indikativText(L, r.mid.kwp).title}.</b> {indikativText(L, r.mid.kwp).text}</p>}
               <div class="hs-in">
                 <NumField id="hs-cons" label="Stromverbrauch pro Jahr" value={cons} onChange={setCons} unit="kWh" min={0} max={500000} />
                 <Seg name="hs-bat" label="Batteriespeicher" value={bat} options={BATT.map((b) => [b, b === '0' ? 'Ohne' : `${b} kWh`] as [typeof b, string])} onChange={setBat} />

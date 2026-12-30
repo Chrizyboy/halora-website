@@ -66,13 +66,28 @@ export async function cantonFromZip(zip: string): Promise<{ zip: string; place: 
   return { zip, place: label.replace(/^\d{4}\s*-\s*/, ''), canton: k.ak, cantonName: k.name };
 }
 
+// Adresse aus einem Link (?adresse=…) nur automatisch übernehmen, wenn Strasse, Hausnummer und PLZ genau passen
+// (Prüfung 30.12.2026: «Rue de Genève 20, Morges» wählte still «Rue de Lausanne 20»). Sonst zeigt das Feld die Vorschläge.
+function adrTeile(s: string) {
+  const t = s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/str\.(?=\s|\d|$)/g, 'strasse').replace(/[^a-z0-9]+/g, ' ').trim().split(' ');
+  const i = t.findIndex((w) => /^\d{1,3}[a-z]?$/.test(w) || (/^\d+[a-z]?$/.test(w) && !/^\d{4}$/.test(w)));
+  return { strasse: (i > 0 ? t.slice(0, i) : []).join(''), nr: i >= 0 ? t[i] : '', plz: t.find((w, k) => k > i && /^\d{4}$/.test(w)) ?? '' };
+}
+export function exactHit(q: string, hits: Hit[]): Hit | undefined {
+  const a = adrTeile(q);
+  if (!a.strasse || !a.nr) return undefined;
+  return hits.find((h) => { const b = adrTeile(h.label); return b.strasse === a.strasse && b.nr === a.nr && (!a.plz || b.plz === a.plz); });
+}
+
 const AL = {
   de: { label: 'Adresse Ihres Gebäudes', ph: 'z. B. Aarauerstrasse 7, Muri' },
   fr: { label: 'Adresse de votre bâtiment', ph: 'p. ex. Ch. des Crêts 4, Bulle' },
 };
 
-export function AddressSearch({ lang, id, onPick, label, initial }: { lang: Lang; id: string; onPick: (h: Hit) => void; label?: string; initial?: string }) {
+export function AddressSearch({ lang, id, onPick, label, initial, prefill }: { lang: Lang; id: string; onPick: (h: Hit) => void; label?: string; initial?: string; prefill?: string }) {
   const [q, setQ] = useState('');
+  // Adresse aus einem Link ohne genauen Treffer: ins Feld schreiben, die Vorschläge zeigen sich von selbst
+  useEffect(() => { if (prefill) setQ(prefill); }, [prefill]);
   // Halora: übernommene Adresse (Einstieg Startseite) im Feld anzeigen
   useEffect(() => { if (initial) { setQ(initial); setPicked(initial); } }, [initial]);
   const [hits, setHits] = useState<Hit[]>([]);
@@ -380,13 +395,13 @@ export const phonePrimary = (lang: Lang) => (lang === 'de' ? company.locations[0
 const TF = {
   de: {
     title: 'Ihre Tarife', lead: 'Passen Sie die Werte an Ihre Stromrechnung an. Alle Ergebnisse rechnen sofort neu.',
-    price: 'Strompreis (Netzbezug)', priceHint: (d: string, b?: boolean) => `Standard ${d} Rp./kWh ${b ? 'exkl. MWST (Betrieb' : 'inkl. MWST (Haushalt'}, ElCom-Median 2027, überschlägig inkl. Grundgebühr). Ihren Tarif finden Sie auf der Stromrechnung oder bei der ElCom.`,
+    price: 'Strompreis (Netzbezug)', priceHint: (d: string, b?: boolean) => `Standard ${d} Rp./kWh ${b ? 'exkl. MWST (Betrieb' : 'inkl. MWST (Haushalt'}, ElCom-Median 2027 ohne Messkosten, geschätzt). Ihren Tarif finden Sie auf der Stromrechnung oder bei der ElCom.`,
     feed: 'Rückvergütung (Einspeisung)', feedHint: (d: string) => `Standard ${d} Rp./kWh (Stand ${SOLAR.stand.de}). Die Vergütung hängt von Ihrem Netzbetreiber ab. Tarife auf pvtarif.ch.`,
     unit: 'Rp./kWh', reset: 'Standardwerte',
   },
   fr: {
     title: 'Vos tarifs', lead: 'Adaptez les valeurs à votre facture d’électricité – tous les résultats sont recalculés aussitôt.',
-    price: 'Prix de l’électricité (réseau)', priceHint: (d: string, b?: boolean) => `Par défaut ${d} ct./kWh ${b ? 'hors TVA (entreprise' : 'TVA comprise (ménage'}, médiane ElCom 2027, approximatif, taxe de base comprise). Votre tarif figure sur votre facture ou auprès de l’ElCom.`,
+    price: 'Prix de l’électricité (réseau)', priceHint: (d: string, b?: boolean) => `Par défaut ${d} ct./kWh ${b ? 'hors TVA (entreprise' : 'TVA comprise (ménage'}, médiane ElCom 2027 sans frais de mesure, estimation). Votre tarif figure sur votre facture ou auprès de l’ElCom.`,
     feed: 'Rétribution (injection)', feedHint: (d: string) => `Par défaut ${d} ct./kWh (état ${SOLAR.stand.fr}). La rétribution dépend de votre gestionnaire de réseau – tarifs sur pvtarif.ch.`,
     unit: 'ct./kWh', reset: 'Valeurs par défaut',
   },

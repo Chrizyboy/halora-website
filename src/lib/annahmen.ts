@@ -4,17 +4,20 @@
 import { PRONOVO } from './foerder';
 
 export const ANNAHMEN = {
-  version: '2026-12-29.6',
+  version: '2026-12-30.1',
   stand: { de: 'Dezember 2026', fr: 'décembre 2026' },
   foerder: PRONOVO,
   tarife: {
     // Strompreis Bezug Haushalt, CHF/kWh INKL. MWST (das zahlt der Haushalt).
-    // mittel = ElCom-Median 2027 H4 (4'500 kWh), Standardprodukt: 26,56 Rp. exkl. MWST × 1,081 = 28,7 Rp.
-    // tief/hoch = Bandbreite für die Szenarien (Modellannahme)
-    strom: { tief: 0.25, mittel: 0.287, hoch: 0.38 },
+    // mittel = ElCom-Median 2027 H4 (4'500 kWh), Standardprodukt, OHNE Messkosten (die spart eine Solaranlage nicht):
+    // 28,7 Rp. Gesamtpreis inkl. MWST → 26,8 Rp. (Prüfung Claude + ChatGPT 30.12.2026, Schätzung bis zum Tarif nach Adresse)
+    // tief/hoch = Bandbreite für die Szenarien (Modellannahme), im gleichen Verhältnis wie bisher (×0,87 / ×1,32) mitgesenkt
+    strom: { tief: 0.233, mittel: 0.268, hoch: 0.355 },
+    stromOhneMessung: true,
     // Strompreis Bezug Betrieb, CHF/kWh EXKL. MWST (Betriebe ziehen die MWST als Vorsteuer ab; Kosten darum ebenfalls exkl. MWST).
-    // ElCom-Median 2027, Standardprodukt: C2 (30'000 kWh) 24,35 Rp., C3 (150'000 kWh) 23,97 Rp.; C2 bis 100'000 kWh, darüber C3
-    betrieb: { c2: 0.2435, c3: 0.2397, grenzeKwh: 100000 },
+    // ElCom-Median 2027, Standardprodukt, ohne Messkosten: C2 (30'000 kWh) 24,35 → 24,1 Rp. (Prüfung 30.12.2026);
+    // C3 (150'000 kWh) 23,97 → 23,92 Rp. (gleiche Messkosten von rund CHF 75 pro Jahr auf 150'000 kWh verteilt, abgeleitet); C2 bis 100'000 kWh, darüber C3
+    betrieb: { c2: 0.241, c3: 0.2392, grenzeKwh: 100000 },
     quelleStrom: 'ElCom, Median 2027, Standardprodukt (strompreis.elcom.admin.ch)',
     // Rückliefertarif CHF/kWh: ANNAHME (kein einheitlicher Tarif). 2026 gilt EnV Art. 12 Abs. 1bis, ab 1.1.2027 Art. 12a; massgebend ist der Netzbetreiber.
     rueckliefer: 0.07,

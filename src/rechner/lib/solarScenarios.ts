@@ -54,8 +54,12 @@ export const SOLAR = {
   pronovoFrom: '01.04.2027',
   // ab dieser Grösse zeigt der Rechner zusätzlich «Kauf prüfen» / «Contracting prüfen»; gerechnet wird weiter nach Gebäudetyp (Prüfung 30.12.2026, A02)
   businessKwp: 50,
-  // darüber kein Preis und keine Wirtschaftlichkeit: Die BFE-Kostenkurve gilt nur bis 300 kW (Prüfung 30.12.2026, A07)
-  grossKwp: 300,
+  // ab dieser Grösse ist der Preis ein Indikativpreis, den Halora prüft (Entscheid Chris 30.12.2026)
+  indikativKwp: 150,
+  // bis hier ist die Marktpreis-Kurve mit einer Spanne belegt (BFE-Studie: mittlere Hälfte 100–300 kW)
+  kurveBelegtKwp: 300,
+  // darüber kein Preis, nur Grösse und Ertrag: über rund 1'000 kW trägt die Kurve nicht mehr (Entscheid Chris 30.12.2026, war 300)
+  grossKwp: 1000,
   // Szenarien ändern nur Annahmen, nie die Anlagengrösse: Ertrag, Strompreis, Rückliefertarif
   yieldFactor: { konservativ: 0.93, optimistisch: 1.04 },
   feedInFactor: { konservativ: 0.7, optimistisch: 1 },
@@ -157,7 +161,7 @@ export interface SolarRange {
   selfShare: Span; autarky: Span; co2: Span;
   /** Amortisation in Jahren: low/high = kürzeste/längste, null = nicht innert Lebensdauer */
   payback: { low: number | null; mid: number | null; high: number | null };
-  flags: { noRoof: boolean; small: boolean; large: boolean; noConsumption: boolean; neverPays: boolean; noSubsidy: boolean; business: boolean; gross: boolean };
+  flags: { noRoof: boolean; small: boolean; large: boolean; noConsumption: boolean; neverPays: boolean; noSubsidy: boolean; business: boolean; gross: boolean; indikativ: boolean };
   periode: 'bis' | 'ab' | 'offen';
   /** Einmalvergütung je Stichtag (mittleres Szenario) */
   subsidyBis: number; subsidyAb: number;
@@ -214,6 +218,7 @@ export function solarRange(inp: RangeInput): SolarRange | null {
       noSubsidy: scenarios.mittel.subsidyBis <= 0,
       business,
       gross: kwp > SOLAR.grossKwp,
+      indikativ: kwp >= SOLAR.indikativKwp,
     },
     periode, subsidyBis: scenarios.mittel.subsidyBis, subsidyAb: scenarios.mittel.subsidyAb,
   };
@@ -367,6 +372,7 @@ export interface AssumptionContext {
   priceEdited?: boolean; feedInEdited?: boolean;
   yieldPerKwp: number;
   yieldSource: 'roof' | 'manual' | 'default';
+  pvgis?: boolean;
   geschaetzt?: boolean; // gewählte Flächen aus dem 3D-Modell mit umgerechnetem Ertrag
   roof?: boolean; // Dachanalyse verwendet
   kwp: number;
@@ -397,11 +403,11 @@ export function solarAssumptions(c: AssumptionContext): AssumptionItem[] {
   const items: AssumptionItem[] = [
     {
       label: de ? 'Strompreis Netzbezug (mittleres Szenario)' : 'Prix de l’électricité du réseau (scénario moyen)',
-      value: `${rp(c.price)} ${c.business ? (de ? 'exkl. MWST' : 'hors TVA') : (de ? 'inkl. 8,1 % MWST' : 'TVA 8,1 % comprise')} (${c.priceEdited ? own : std}) · ${de ? 'konservativ' : 'prudent'} ${rp(c.price * f.konservativ)} · ${de ? 'optimistisch' : 'optimiste'} ${rp(c.price * f.optimistisch)}${c.priceEdited ? '' : (de ? ' · Überschlägig: Der ElCom-Wert ist der Gesamtpreis inklusive Grundgebühr. Eingespart wird nur der Arbeitspreis, der etwas tiefer liegt. Genau rechnen wir mit Ihrer Stromrechnung.'
-        : ' · Approximatif : la valeur ElCom est le prix total, taxe de base comprise. Seul le prix de l’énergie est économisé, un peu plus bas. Le calcul exact se fait avec votre facture.')}`,
+      value: `${rp(c.price)} ${c.business ? (de ? 'exkl. MWST' : 'hors TVA') : (de ? 'inkl. 8,1 % MWST' : 'TVA 8,1 % comprise')} (${c.priceEdited ? own : std}) · ${de ? 'konservativ' : 'prudent'} ${rp(c.price * f.konservativ)} · ${de ? 'optimistisch' : 'optimiste'} ${rp(c.price * f.optimistisch)}${c.priceEdited ? '' : (de ? ' · Schätzung: ElCom-Median ohne Messkosten, die eine Solaranlage nicht spart. Weitere feste Anteile wie Grund- oder Leistungspreise kennt nur Ihr Tarif. Genau rechnen wir mit Ihrer Stromrechnung.'
+        : ' · Estimation : médiane ElCom sans frais de mesure, qu’une installation solaire n’économise pas. D’autres parts fixes (taxe de base, prix de puissance) dépendent de votre tarif. Le calcul exact se fait avec votre facture.')}`,
       source: c.priceEdited ? (de ? 'Ihre Eingabe; Ihren Tarif finden Sie bei der ElCom' : 'votre saisie ; votre tarif auprès de l’ElCom')
-        : c.business ? (de ? 'ElCom, Median 2027, Standardprodukt, Betrieb (bis 100 000 kWh Kategorie C2, darüber C3), exkl. MWST' : 'ElCom, médiane 2027, produit standard, entreprise (C2 jusqu’à 100 000 kWh, au-delà C3), hors TVA')
-        : (de ? 'ElCom, Median 2027, Standardprodukt, Haushalt H4 (4 500 kWh); 26,56 Rp. exkl. plus 8,1 % MWST' : 'ElCom, médiane 2027, produit standard, ménage H4 (4 500 kWh) ; 26,56 ct. hors TVA plus 8,1 % TVA'),
+        : c.business ? (de ? 'ElCom, Median 2027, Standardprodukt, Betrieb (bis 100 000 kWh Kategorie C2, darüber C3), exkl. MWST, ohne Messkosten' : 'ElCom, médiane 2027, produit standard, entreprise (C2 jusqu’à 100 000 kWh, au-delà C3), hors TVA, sans frais de mesure')
+        : (de ? 'ElCom, Median 2027, Standardprodukt, Haushalt H4 (4 500 kWh), inkl. 8,1 % MWST, ohne Messkosten' : 'ElCom, médiane 2027, produit standard, ménage H4 (4 500 kWh), TVA 8,1 % comprise, sans frais de mesure'),
       url: 'https://www.strompreis.elcom.admin.ch', date: st,
     },
     ...(c.business ? [{
@@ -425,7 +431,7 @@ export function solarAssumptions(c: AssumptionContext): AssumptionItem[] {
     {
       label: de ? 'Spezifischer Ertrag' : 'Production spécifique',
       value: `${n(c.yieldPerKwp)} kWh/${u} ${de ? 'pro Jahr' : 'par an'} · ${c.yieldSource === 'roof'
-        ? (de ? 'Einstrahlung Ihrer Dachflächen × Performance Ratio 80 % (wie sonnendach.ch)' + (c.geschaetzt ? '; einzelne Flächen aus dem 3D-Modell mit geschätztem Ertrag' : '') : 'rayonnement de vos surfaces × performance ratio 80 % (comme toitsolaire.ch)' + (c.geschaetzt ? ' ; certains pans issus du modèle 3D avec production estimée' : ''))
+        ? (de ? 'Einstrahlung Ihrer Dachflächen × Performance Ratio 80 % (wie sonnendach.ch)' + (c.pvgis ? '; Flächen aus dem 3D-Modell mit Ertrag nach PVGIS (EU-Kommission, 14 % Systemverluste)' : '') + (c.geschaetzt ? '; einzelne Flächen aus dem 3D-Modell mit geschätztem Ertrag' : '') : 'rayonnement de vos surfaces × performance ratio 80 % (comme toitsolaire.ch)' + (c.pvgis ? ' ; pans issus du modèle 3D avec production selon PVGIS (Commission européenne, 14 % de pertes)' : '') + (c.geschaetzt ? ' ; certains pans issus du modèle 3D avec production estimée' : ''))
         : c.yieldSource === 'manual' ? own : (de ? 'Mittelland-Richtwert' : 'valeur indicative Plateau')}`,
       source: de ? 'sonnendach.ch, Bundesamt für Energie BFE' : 'toitsolaire.ch, Office fédéral de l’énergie OFEN',
       url: 'https://www.sonnendach.ch', date: st,
@@ -522,6 +528,13 @@ export function tiefErtragText(lang: Lang) {
     ? 'Die gewählten Flächen liefern laut Bundesdaten wenig Strom (unter 600 kWh pro kWp, z. B. steile Nordseite oder Schatten). Wir rechnen mit diesem tiefen Wert und prüfen vor Ort, ob sich die Flächen lohnen.'
     : 'Selon les données fédérales, les pans choisis produisent peu (moins de 600 kWh par kWc, p. ex. face nord raide ou ombre). Nous calculons avec cette valeur basse et vérifions sur place si ces pans en valent la peine.';
 }
+/** Gebäude im KGS-Inventar des Bundes (Prüfung 30.12.2026, Bundesplatz 3 Bern) */
+export function schutzText(lang: Lang, s: { name: string; kategorie: 'A' | 'B' }) {
+  const nat = s.kategorie === 'A';
+  return lang === 'de'
+    ? `Denkmalschutz: Dieses Gebäude${s.name ? ` (${s.name})` : ''} steht im Kulturgüterinventar des Bundes als Objekt von ${nat ? 'nationaler' : 'regionaler'} Bedeutung. Eine Solaranlage braucht hier eine Bewilligung der Denkmalpflege und kann deutlich kleiner ausfallen, anders aussehen oder nicht möglich sein. Das klären wir vor der Offerte.`
+    : `Protection du patrimoine : ce bâtiment${s.name ? ` (${s.name})` : ''} figure à l’inventaire fédéral des biens culturels comme objet d’importance ${nat ? 'nationale' : 'régionale'}. Une installation solaire nécessite ici une autorisation du service des monuments et peut être nettement plus petite, différente ou impossible. Nous le clarifions avant l’offre.`;
+}
 /** Vorbehalt zur Dachzeichnung (Prüfung 30.12.2026, ChatGPT + Claude): einheitlich auf Karte, bei der Modulzahl und im Bericht */
 export const vorbehaltText = (lang: Lang) => lang === 'de'
   ? 'Die Zeichnung zeigt eine erste mögliche Belegung. Dachterrassen, Glasdächer, Oblichter und andere Aufbauten werden nicht immer erkannt. Dadurch können Modulzahl und Ertrag deutlich tiefer ausfallen. Wir prüfen die tatsächliche Belegung vor Ort.'
@@ -583,11 +596,19 @@ export function scenarioTable(r: SolarRange, lang: Lang) {
   };
 }
 
+/** Ab SOLAR.indikativKwp: Preis als Richtwert, den Halora prüft (Entscheid Chris 30.12.2026). Über SOLAR.kurveBelegtKwp mit Zusatz. */
+export function indikativText(lang: Lang, kwp: number) {
+  const weit = kwp > SOLAR.kurveBelegtKwp;
+  return lang === 'de'
+    ? { title: 'Indikativpreis, von uns zu prüfen', text: `Ab ${SOLAR.indikativKwp} kWp ist der Preis ein Richtwert nach den Marktpreisen der Studie von EnergieSchweiz. Wir prüfen Ihr Dach persönlich und rechnen den Preis mit einer Offerte genau.${weit ? ` Über ${SOLAR.kurveBelegtKwp} kWp stützt sich der Richtwert auf wenige vergleichbare Anlagen und kann deutlich abweichen.` : ''}` }
+    : { title: 'Prix indicatif, à vérifier par nos soins', text: `Dès ${SOLAR.indikativKwp} kWc, le prix est une valeur indicative selon les prix du marché de l’étude de SuisseEnergie. Nous examinons votre toit personnellement et calculons le prix exact dans une offre.${weit ? ` Au-delà de ${SOLAR.kurveBelegtKwp} kWc, la valeur indicative repose sur peu d’installations comparables et peut s’écarter nettement.` : ''}` };
+}
+
 /** Über SOLAR.grossKwp: nur Annahmen zu Dach und Ertrag zeigen, keine zu Preisen und Wirtschaftlichkeit (A07). */
 const GROSS_LABELS = new Set(['Spezifischer Ertrag', 'Production spécifique', 'Modulbelegung', 'Disposition des modules', 'Anlagengrösse ohne Dachdaten', 'Taille sans données de toit', 'Leistungsverlust der Module', 'Perte de rendement des modules', 'CO₂-Faktor Netzstrom', 'Facteur CO₂ électricité du réseau']);
 export const grossAssumptions = <T extends { label: string }>(items: T[]) => items.filter((x) => GROSS_LABELS.has(x.label));
 export function grossText(lang: Lang) {
   return lang === 'de'
-    ? { title: 'Grossprojekt prüfen', text: `Über ${SOLAR.grossKwp} kWp kalkulieren wir jede Anlage individuell. Wir prüfen Ihr Dach persönlich und rechnen Kauf und Contracting mit einer Offerte durch.` }
-    : { title: 'Examiner un grand projet', text: `Au-delà de ${SOLAR.grossKwp} kWc, nous calculons chaque installation individuellement. Nous examinons votre toit personnellement et calculons l’achat et le contracting dans une offre.` };
+    ? { title: 'Grossprojekt prüfen', text: `Über ${SOLAR.grossKwp.toLocaleString('de-CH').replace(/['’]/g, '’')} kWp kalkulieren wir jede Anlage individuell. Wir prüfen Ihr Dach persönlich und rechnen Kauf und Contracting mit einer Offerte durch.` }
+    : { title: 'Examiner un grand projet', text: `Au-delà de ${SOLAR.grossKwp.toLocaleString('fr-CH').replace(/[\s  ’']/g, ' ')} kWc, nous calculons chaque installation individuellement. Nous examinons votre toit personnellement et calculons l’achat et le contracting dans une offre.` };
 }
