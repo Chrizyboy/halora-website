@@ -188,7 +188,12 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
     if (q.get('quelle')) (f.querySelector('[name=quelle]') as HTMLInputElement).value = q.get('quelle')!;
     if (bestandWeg === 'speicher') setVal('pv_extra', 'Batteriespeicher');
   }
-  q.forEach((v, k) => k !== 'adresse' && setVal(k, v));
+  // Neubau aus dem Energierechner: Merkmal geht mit der Anfrage (CRM neubau), Frage nach der heutigen Heizung entfällt
+  if (q.get('neubau') === '1') {
+    const h = document.createElement('input'); h.type = 'hidden'; h.name = 'neubau'; h.value = '1'; f.append(h);
+    bekannt.add('heizung');
+  }
+  q.forEach((v, k) => k !== 'adresse' && k !== 'neubau' && setVal(k, v));
   // Übergabe aus dem Solarrechner: interest=pv,speicher,wp … → Leistungen ankreuzen
   const IM: Record<string, string> = { pv: 'photovoltaik', speicher: 'photovoltaik', ladestation: 'photovoltaik', wp: 'waermepumpe', klima: 'klimaanlage', dach: 'dachsanierung', service: 'service' };
   (q.get('interest') || '').split(',').forEach((i) => IM[i] && setVal('leistung', IM[i]));
@@ -200,10 +205,10 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
   const tsd = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '’');
   try {
     // Werte aus der Adresse (Solarrechner) haben Vorrang vor älteren Werten aus der Sitzung
-    const d = (q.get('adresse') ? { adresse: q.get('adresse'), kwp: q.get('kwp'), kwh: q.get('kwh') || q.get('ertrag'), geplant: q.has('ertrag'), verbrauch: q.get('verbrauch'), haushalt: q.get('haushalt'), wp: q.get('waermepumpe'), ev: q.get('eauto'), speicher: q.get('speicher') } : null) || JSON.parse(sessionStorage.getItem('halora-dach') || 'null');
-    if (d?.adresse) {
-      const m = String(d.adresse).match(/^(.*?)\s+(\d{4})\s+(.+)$/);
-      if (m) { setVal('adresse', m[1].replace(/,\s*$/, '')); setVal('plz', m[2]); setVal('ort', m[3]); bekannt.add('adresse'); } else setVal('adresse', d.adresse);
+    const d = (q.get('adresse') || q.get('kwp') ? { adresse: q.get('adresse'), kwp: q.get('kwp'), kwh: q.get('kwh') || q.get('ertrag'), geplant: q.has('ertrag'), verbrauch: q.get('verbrauch'), haushalt: q.get('haushalt'), wp: q.get('waermepumpe'), ev: q.get('eauto'), speicher: q.get('speicher') } : null) || JSON.parse(sessionStorage.getItem('halora-dach') || 'null');
+    if (d?.adresse || d?.kwp) {
+      const m = d.adresse ? String(d.adresse).match(/^(.*?)\s+(\d{4})\s+(.+)$/) : null;
+      if (m) { setVal('adresse', m[1].replace(/,\s*$/, '')); setVal('plz', m[2]); setVal('ort', m[3]); bekannt.add('adresse'); } else if (d.adresse) setVal('adresse', d.adresse);
       if (d.kwp) { const el = f.querySelector('[data-dach]') as HTMLElement; el.hidden = false; el.innerHTML = d.geplant ? `<b>Aus Ihrem Solarrechner:</b> Anlage mit ≈ ${String(Math.round(+d.kwp * 10) / 10).replace('.', ',')} kWp, ≈ ${tsd(Math.round(+d.kwh / 100) * 100)} kWh pro Jahr.` : `<b>Aus Ihrem Dach-Check:</b> Platz für bis zu ≈ ${Math.round(+d.kwp)} kWp. Die passende Grösse rechnen wir mit Ihrem Verbrauch.`; el.dataset.v = d.geplant ? `Solarrechner: ca. ${Math.round(+d.kwp * 10) / 10} kWp, ca. ${Math.round(+d.kwh / 100) * 100} kWh/Jahr` : `Dach-Check: Platz für bis zu ca. ${Math.round(+d.kwp)} kWp`; }
       // weitere Rechner-Werte: Stromverbrauch und Speicher
       if (d.kwp && d.geplant) {
@@ -211,6 +216,7 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
         if (+d.verbrauch > 0) { const neu = [d.wp === 'neu' && 'neue Wärmepumpe', d.ev === 'neu' && 'neues E-Auto'].filter(Boolean); zus.push(`Verbrauch ≈ ${tsd(Math.round(+d.verbrauch / 100) * 100)} kWh pro Jahr` + (neu.length && +d.haushalt > 0 ? ` (davon Haushalt ≈ ${tsd(Math.round(+d.haushalt / 100) * 100)} kWh, dazu ${neu.join(' und ')})` : '')); if (d.wp === 'basis' || d.ev === 'basis') zus.push([d.wp === 'basis' && 'Wärmepumpe', d.ev === 'basis' && 'E-Auto'].filter(Boolean).join(' und ') + ' schon vorhanden'); const v = +d.verbrauch; setVal('verbrauch', v < 4000 ? 'unter 4’000 kWh' : v <= 8000 ? '4’000–8’000 kWh' : 'über 8’000 kWh'); bekannt.add('verbrauch'); }
         if (+d.speicher > 0) { zus.push(`Speicher ${String(d.speicher).replace('.', ',')} kWh`); setVal('pv_extra', 'Batteriespeicher'); }
         // ab 150 kWp Indikativpreis (SOLAR.indikativKwp, Entscheid Chris 30.12.2026)
+        if (q.get('neubau') === '1') zus.push('Neubau');
         if (+d.kwp >= 150) zus.push('Preis aus dem Rechner ist ein Indikativpreis, wir prüfen ihn mit Ihrem Dach');
         if (zus.length) { el.innerHTML += ' ' + zus.join(', ') + '.'; el.dataset.v += ', ' + zus.join(', ').replace(/≈/g, 'ca.'); }
       }

@@ -371,7 +371,7 @@ export interface AssumptionContext {
   price: number; feedIn: number;
   priceEdited?: boolean; feedInEdited?: boolean;
   yieldPerKwp: number;
-  yieldSource: 'roof' | 'manual' | 'default';
+  yieldSource: 'roof' | 'manual' | 'default' | 'region';
   geschaetzt?: boolean; // gewählte Flächen aus dem 3D-Modell mit umgerechnetem Ertrag
   roof?: boolean; // Dachanalyse verwendet
   kwp: number;
@@ -431,7 +431,9 @@ export function solarAssumptions(c: AssumptionContext): AssumptionItem[] {
       label: de ? 'Spezifischer Ertrag' : 'Production spécifique',
       value: `${n(c.yieldPerKwp)} kWh/${u} ${de ? 'pro Jahr' : 'par an'} · ${c.yieldSource === 'roof'
         ? (de ? 'Einstrahlung Ihrer Dachflächen × Performance Ratio 80 % (wie sonnendach.ch)' + (c.geschaetzt ? '; einzelne Flächen aus dem 3D-Modell mit geschätztem Ertrag' : '') : 'rayonnement de vos surfaces × performance ratio 80 % (comme toitsolaire.ch)' + (c.geschaetzt ? ' ; certains pans issus du modèle 3D avec production estimée' : ''))
-        : c.yieldSource === 'manual' ? own : (de ? 'Mittelland-Richtwert' : 'valeur indicative Plateau')}`,
+        : c.yieldSource === 'manual' ? own
+        : c.yieldSource === 'region' ? (de ? 'Neubau: Median der Süddächer in der Umgebung (Einstrahlung × Performance Ratio 80 %, wie sonnendach.ch)' : 'construction neuve : médiane des toits orientés sud alentour (rayonnement × performance ratio 80 %, comme toitsolaire.ch)')
+        : (de ? 'Mittelland-Richtwert' : 'valeur indicative Plateau')}`,
       source: de ? 'sonnendach.ch, Bundesamt für Energie BFE' : 'toitsolaire.ch, Office fédéral de l’énergie OFEN',
       url: 'https://www.sonnendach.ch', date: st,
     },

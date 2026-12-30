@@ -4,7 +4,7 @@
 import { PRONOVO } from './foerder';
 
 export const ANNAHMEN = {
-  version: '2026-12-29.6',
+  version: '2026-12-30.1',
   stand: { de: 'Dezember 2026', fr: 'décembre 2026' },
   foerder: PRONOVO,
   tarife: {
@@ -55,6 +55,16 @@ export const ANNAHMEN = {
     performanceRatio: 0.8,
     bundWirkungsgrad: 0.2, // geo.admin: stromertrag = gstrahlung × 0,16 = × 0,20 × 0,80
     quelle: 'Bundesamt für Energie, sonnendach.ch (Performance Ratio 80 %)',
+    stand: 'Dezember 2026',
+  },
+  neubau: {
+    // Neubau (Chris 30.12.2026): Heizwärmebedarf am Grenzwert SIA 380/1:2016 für Wohnen EFH, Qh,li = 16 + 15 × Ath/AE,
+    // mit Gebäudehüllzahl 1,6 (kompaktes Einfamilienhaus) = 40 kWh/m². Neubauten liegen meist darunter, darum eher zu hoch als zu tief.
+    // Heizleistung am Grenzwert 25 W/m² (SIA 380/1, Kategorie Wohnen EFH). Mehrfamilienhaus und Betrieb vorerst gleich (Vorschlag, eher hoch).
+    heizKwhM2: 40,
+    heizWm2: 25,
+    verteilung: 'Bodenheizung', // Neubauten haben fast immer Bodenheizung (Annahme, im Bericht genannt)
+    quelle: 'SIA 380/1:2016 Grenzwerte Heizwärmebedarf und Heizleistung (EnDK, Vollzugshilfe MuKEn 2014)',
     stand: 'Dezember 2026',
   },
   heizungErsatz: {

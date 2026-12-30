@@ -25,23 +25,25 @@ export async function ladeGebaeude(egid: string): Promise<Gebaeude | null> {
   return { flaeche: Math.round(flaeche / 5) * 5, baujahr: Number(a.gbauj) || PERIODE[Number(a.gbaup)] || 0, wohnungen: Number(a.ganzwhg) || 1 };
 }
 
-export interface WpIn { heizung: string; verteilung: string; personen: number; renoviert: string[]; flaeche: number; baujahr: number }
+export interface WpIn { heizung: string; verteilung: string; personen: number; renoviert: string[]; flaeche: number; baujahr: number; neubau?: boolean }
 export function wpRechne(x: WpIn) {
   const faktor = x.renoviert.reduce((f, r) => f * (RENO[r] ?? 1), 1);
-  const heiz = x.flaeche * spez(x.baujahr) * faktor, ww = x.personen * 800, waerme = heiz + ww;
-  const kw = Math.max(4, Math.round((heiz / 2000 + x.personen * 0.2) * 2) / 2);
+  // Neubau: Grenzwerte SIA 380/1 (ANNAHMEN.neubau), keine alte Heizung, kein Rückbau, kein Vergleich mit einem Heizungsersatz
+  const N = ANNAHMEN.neubau;
+  const heiz = x.neubau ? x.flaeche * N.heizKwhM2 : x.flaeche * spez(x.baujahr) * faktor, ww = x.personen * 800, waerme = heiz + ww;
+  const kw = Math.max(4, Math.round(((x.neubau ? x.flaeche * N.heizWm2 / 1000 : heiz / 2000) + x.personen * 0.2) * 2) / 2);
   const jazL = x.verteilung === 'Bodenheizung' ? 3.3 : x.verteilung === 'Radiatoren' ? 2.7 : 3.0, jazS = jazL + 1;
-  const ueber = Math.max(0, kw - 10), oel = x.heizung === 'Öl' ? E.oelRueckbau : [0, 0];
+  const ueber = Math.max(0, kw - 10), oel = x.heizung === 'Öl' && !x.neubau ? E.oelRueckbau : [0, 0];
   const luft: [number, number] = [E.wpPreis.luft[0] + ueber * 2000 + oel[0], E.wpPreis.luft[1] + ueber * 2800 + oel[1]];
   const sonde: [number, number] = [E.wpPreis.sonde[0] + ueber * 3500 + oel[0], E.wpPreis.sonde[1] + ueber * 4500 + oel[1]];
-  const heute = x.heizung === 'Öl' ? (waerme / E.oelWirkung / E.oelKwhProL) * (E.oelPreis / 100)
+  const heute = x.neubau ? 0 : x.heizung === 'Öl' ? (waerme / E.oelWirkung / E.oelKwhProL) * (E.oelPreis / 100)
     : x.heizung === 'Gas' ? (waerme / E.gasWirkung) * E.gasPreis
     : x.heizung === 'Elektro' ? waerme * STROM
     : x.heizung === 'Holz/Pellets' ? (waerme / 0.85) * 0.09 : 0;
   const stromL = waerme / jazL, stromS = waerme / jazS;
   const spar = heute > 0 ? heute - stromL * STROM : 0;
   // Vergleich mit dem Ersatz der alten Heizung durch das gleiche System (Punkt 16): nur Mehrkosten der WP zählen
-  const alt = (ANNAHMEN.heizungErsatz as any)[x.heizung] as [number, number] | undefined;
+  const alt = x.neubau ? undefined : (ANNAHMEN.heizungErsatz as any)[x.heizung] as [number, number] | undefined;
   const ersatz = alt ? (x.flaeche > 250 ? [alt[0] * 1.2, alt[1] * 1.3] as [number, number] : alt) : null;
   const mehr: [number, number] | null = ersatz ? [Math.max(0, luft[0] - ersatz[1]), Math.max(0, luft[1] - ersatz[0])] : null;
   const mehrJahre = mehr && spar > 0 ? (mehr[0] + mehr[1]) / 2 / spar : null;

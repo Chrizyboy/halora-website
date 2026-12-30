@@ -22,16 +22,17 @@ export interface Hit { label: string; egid: string; x: number; y: number; canton
 export interface Face { flaeche: number; klasse: number; stromertrag: number; neigung: number; ausrichtung: number }
 export interface Roof { faces: Face[]; area: number; kwh: number }
 
-export async function searchAddress(q: string): Promise<Hit[]> {
-  const url = `${API}/SearchServer?type=locations&origins=address&sr=2056&limit=6&searchText=${encodeURIComponent(q)}`;
+/** orte: auch Postleitzahl und Gemeinde (Neubau: Bauplatz hat oft noch keine Adresse im Register). */
+export async function searchAddress(q: string, orte = false): Promise<Hit[]> {
+  const url = `${API}/SearchServer?type=locations&origins=${orte ? 'address,zipcode,gg25' : 'address'}&sr=2056&limit=${orte ? 8 : 6}&searchText=${encodeURIComponent(q)}`;
   const res = await fetch(url).then((r) => r.json());
   return res.results.map((r: any) => {
-    const label = String(r.attrs.label).replace(/<[^>]+>/g, '').replace(/\s*#\s*/, ', ').replace(/([^,])\s+(\d{4}\s)/, '$1, $2');
+    const label = String(r.attrs.label).replace(/<[^>]+>/g, '').replace(/\s+-\s+/, ' ').replace(/\s*#\s*/, ', ').replace(/([^,])\s+(\d{4}\s)/, '$1, $2');
     const detail = String(r.attrs.detail || '').trim().split(/\s+/);
     const zip = label.match(/\b(\d{4})\b/)?.[1];
     return {
       label,
-      egid: String(r.attrs.featureId).split('_')[0],
+      egid: r.attrs.origin && r.attrs.origin !== 'address' ? '' : String(r.attrs.featureId).split('_')[0],
       x: r.attrs.y, y: r.attrs.x, // geo.admin liefert x/y vertauscht (LV95: y = Ost)
       canton: detail.length ? detail[detail.length - 1].toUpperCase() : undefined,
       zip,
@@ -57,7 +58,7 @@ export async function cantonFromZip(zip: string): Promise<{ zip: string; place: 
   const s = await fetch(`${API}/SearchServer?type=locations&origins=zipcode&sr=2056&limit=1&searchText=${zip}`).then((r) => r.json());
   const r = s.results?.[0];
   if (!r) return null;
-  const label = String(r.attrs.label).replace(/<[^>]+>/g, '').replace(/\s*#\s*/, ', ').replace(/([^,])\s+(\d{4}\s)/, '$1, $2');
+  const label = String(r.attrs.label).replace(/<[^>]+>/g, '').replace(/\s+-\s+/, ' ').replace(/\s*#\s*/, ', ').replace(/([^,])\s+(\d{4}\s)/, '$1, $2');
   const x = r.attrs.y, y = r.attrs.x;
   const id = await fetch(`${API}/MapServer/identify?geometryType=esriGeometryPoint&geometry=${x},${y}&imageDisplay=100,100,96`
     + `&mapExtent=${x - 50},${y - 50},${x + 50},${y + 50}&tolerance=0&layers=all:ch.swisstopo.swissboundaries3d-kanton-flaeche.fill&sr=2056&returnGeometry=false`).then((r) => r.json());
@@ -71,7 +72,7 @@ const AL = {
   fr: { label: 'Adresse de votre bâtiment', ph: 'p. ex. Ch. des Crêts 4, Bulle' },
 };
 
-export function AddressSearch({ lang, id, onPick, label, initial }: { lang: Lang; id: string; onPick: (h: Hit) => void; label?: string; initial?: string }) {
+export function AddressSearch({ lang, id, onPick, label, initial, orte, placeholder }: { lang: Lang; id: string; onPick: (h: Hit) => void; label?: string; initial?: string; orte?: boolean; placeholder?: string }) {
   const [q, setQ] = useState('');
   // Halora: übernommene Adresse (Einstieg Startseite) im Feld anzeigen
   useEffect(() => { if (initial) { setQ(initial); setPicked(initial); } }, [initial]);
@@ -85,7 +86,7 @@ export function AddressSearch({ lang, id, onPick, label, initial }: { lang: Lang
     if (q.trim().length < 3 || q === picked) { setHits([]); return; }
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(async () => {
-      try { setHits(await searchAddress(q)); setOpen(true); setActive(-1); } catch { setHits([]); }
+      try { setHits(await searchAddress(q, orte)); setOpen(true); setActive(-1); } catch { setHits([]); }
     }, 220);
   }, [q]);
 
@@ -102,7 +103,7 @@ export function AddressSearch({ lang, id, onPick, label, initial }: { lang: Lang
       <label class="tl-label" for={id}>{label ?? AL[lang].label}</label>
       <div class="tl-addr__field">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
-        <input id={id} type="text" autocomplete="street-address" spellcheck={false} placeholder={AL[lang].ph} value={q}
+        <input id={id} type="text" autocomplete="street-address" spellcheck={false} placeholder={placeholder ?? AL[lang].ph} value={q}
           role="combobox" aria-expanded={open} aria-controls={id + '-list'} aria-autocomplete="list"
           onInput={(e) => setQ((e.target as HTMLInputElement).value)} onKeyDown={onKey} onFocus={() => hits.length && setOpen(true)} />
       </div>
