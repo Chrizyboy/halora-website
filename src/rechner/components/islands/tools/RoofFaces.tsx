@@ -36,7 +36,7 @@ export default function RoofFaces({ faces, selected, onToggle, opts, perFace }: 
   const row = (f: RoofFace) => {
     const on = selected.has(f.id), s = st(f), geht = f.kwp > 0 && s.modules > 0;
     const name = f.flat ? 'Flachdach' : `${orientationLabel(f.ausrichtung, 'de')}seite`;
-    const info = [f.flat ? 'flach' : `${Math.round(f.neigung)}° geneigt`, `${z(f.flaeche)} m²`, KLASSE[f.klasse] || '', f.geschaetzt ? 'Ertrag geschätzt' : '', on ? '' : 'nicht gewählt'].filter(Boolean).join(' · ');
+    const info = [f.flat ? 'flach' : `${Math.round(f.neigung)}° geneigt`, `${z(f.flaeche)} m²`, KLASSE[f.klasse] || '', f.geschaetzt ? 'Ertrag geschätzt' : f.pvgis ? 'Ertrag PVGIS' : '', on ? '' : 'nicht gewählt'].filter(Boolean).join(' · ');
     return (
       <li key={f.id}>
         <button type="button" class={'rf-row' + (on ? ' on' : '')} aria-pressed={on} disabled={!geht} onClick={() => onToggle(f.id)}>

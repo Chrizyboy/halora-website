@@ -345,7 +345,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
   const assumptions = useMemo(() => solarAssumptions({
     lang: L, price: effPrice, feedIn, priceEdited: price !== SOLAR.price, feedInEdited: feedIn !== SOLAR.feedIn,
     yieldPerKwp: yieldMid, yieldSource: useRoof ? 'roof' : yieldIn !== ASSUMPTIONS.yieldDefault ? 'manual' : 'default',
-    roof: useRoof, masked: useRoof && !!sum?.masked, geschaetzt: useRoof && !!analysis?.faces.some((f) => selected.has(f.id) && f.geschaetzt), kwp, battery, existingBuilding: existing, hp, ev, sizing: useRoof ? sizing : undefined,
+    roof: useRoof, masked: useRoof && !!sum?.masked, geschaetzt: useRoof && !!analysis?.faces.some((f) => selected.has(f.id) && f.geschaetzt), pvgis: useRoof && !!analysis?.faces.some((f) => selected.has(f.id) && f.pvgis), kwp, battery, existingBuilding: existing, hp, ev, sizing: useRoof ? sizing : undefined,
     business: building === 'betrieb', typ: building, periode, hpInBase: hpUse === 'basis', evInBase: evUse === 'basis',
   }), [L, price, effPrice, feedIn, yieldMid, useRoof, kwp, battery, existing, hpUse, evUse, sizing, building, periode]);
   const notices = solarNotices(L, useRoof, useRoof ? yieldMid : undefined);

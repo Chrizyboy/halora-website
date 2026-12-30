@@ -367,6 +367,7 @@ export interface AssumptionContext {
   priceEdited?: boolean; feedInEdited?: boolean;
   yieldPerKwp: number;
   yieldSource: 'roof' | 'manual' | 'default';
+  pvgis?: boolean;
   geschaetzt?: boolean; // gewählte Flächen aus dem 3D-Modell mit umgerechnetem Ertrag
   roof?: boolean; // Dachanalyse verwendet
   kwp: number;
@@ -425,7 +426,7 @@ export function solarAssumptions(c: AssumptionContext): AssumptionItem[] {
     {
       label: de ? 'Spezifischer Ertrag' : 'Production spécifique',
       value: `${n(c.yieldPerKwp)} kWh/${u} ${de ? 'pro Jahr' : 'par an'} · ${c.yieldSource === 'roof'
-        ? (de ? 'Einstrahlung Ihrer Dachflächen × Performance Ratio 80 % (wie sonnendach.ch)' + (c.geschaetzt ? '; einzelne Flächen aus dem 3D-Modell mit geschätztem Ertrag' : '') : 'rayonnement de vos surfaces × performance ratio 80 % (comme toitsolaire.ch)' + (c.geschaetzt ? ' ; certains pans issus du modèle 3D avec production estimée' : ''))
+        ? (de ? 'Einstrahlung Ihrer Dachflächen × Performance Ratio 80 % (wie sonnendach.ch)' + (c.pvgis ? '; Flächen aus dem 3D-Modell mit Ertrag nach PVGIS (EU-Kommission, 14 % Systemverluste)' : '') + (c.geschaetzt ? '; einzelne Flächen aus dem 3D-Modell mit geschätztem Ertrag' : '') : 'rayonnement de vos surfaces × performance ratio 80 % (comme toitsolaire.ch)' + (c.pvgis ? ' ; pans issus du modèle 3D avec production selon PVGIS (Commission européenne, 14 % de pertes)' : '') + (c.geschaetzt ? ' ; certains pans issus du modèle 3D avec production estimée' : ''))
         : c.yieldSource === 'manual' ? own : (de ? 'Mittelland-Richtwert' : 'valeur indicative Plateau')}`,
       source: de ? 'sonnendach.ch, Bundesamt für Energie BFE' : 'toitsolaire.ch, Office fédéral de l’énergie OFEN',
       url: 'https://www.sonnendach.ch', date: st,

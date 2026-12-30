@@ -62,6 +62,7 @@ export interface RoofFace {
   z?: number;
   /** Fläche stammt aus dem 3D-Gebäudemodell swissBUILDINGS3D (exakter, aktueller Umriss) */
   exakt?: boolean;
+  pvgis?: boolean; // Ertrag aus PVGIS (EU-Kommission, JRC) statt umgerechnet
   geschaetzt?: boolean; // Ertrag nicht direkt von sonnendach, sondern mit dem Ausrichtungsmodell umgerechnet (Prüfung 30.12.2026)
   /** Gebäudehöhe über dem tiefsten Punkt, m (nur 3D-Modell) */
   hoehe?: number;
@@ -278,6 +279,12 @@ export async function analyseRoof(x: number, y: number, egid?: string, lang: 'de
   if (exact?.length) {
     const ownSd = faces.filter((f) => f.ownBuilding);
     list = [...faces.filter((f) => !f.ownBuilding), ...exact.map((x, i) => faceFrom3d(x, i, ownSd, egid ?? null))];
+    // Prüfung 30.12.2026 (B): umgerechneten Ertrag durch PVGIS ersetzen; fällt PVGIS aus, bleibt «Ertrag geschätzt»
+    const [la, lo] = lv95ToWgs84(sx, sy);
+    await Promise.all(list.filter((f) => f.ownBuilding && f.geschaetzt).map(async (f) => {
+      const y = await pvgisErtrag(la, lo, f.neigung, f.ausrichtung);
+      if (y) { f.specific = y; f.geschaetzt = false; f.pvgis = true; }
+    }));
   }
   // Eigene Flächen: Leistung aus der echten Modulbelegung (Aiko-Modulmass, Randabstände) statt aus der Fläche
   for (const f of list) {
@@ -296,6 +303,20 @@ function ertragModell(neigung: number, ausrichtung: number) {
   const a = (neigung * Math.PI) / 180, c = Math.cos((ausrichtung * Math.PI) / 180);
   const kwhKwp = 950 + 280 * Math.sin(a) * c - 250 * Math.sin(a) ** 2;
   return kwhKwp;
+}
+
+/** kWh/kWp aus PVGIS über /api/pvgis (Zwischenspeicher auf dem Server); null bei Ausfall oder nach 5 s. */
+async function pvgisErtrag(lat: number, lon: number, neigung: number, ausrichtung: number): Promise<number | null> {
+  if (typeof location === 'undefined') return null;
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 5000);
+    const q = new URLSearchParams({ lat: lat.toFixed(4), lon: lon.toFixed(4), neigung: String(Math.round(neigung)), ausrichtung: String(Math.round(((ausrichtung + 540) % 360) - 180)) });
+    const r = await fetch('/api/pvgis/?' + q, { signal: ctl.signal });
+    clearTimeout(t);
+    const d = r.ok ? await r.json() : null;
+    return d?.ok && Number.isFinite(d.kwhProKwp) ? d.kwhProKwp : null;
+  } catch { return null; }
 }
 
 /** RoofFace aus einer 3D-Fläche; Ertrag und Eignung von der passenden sonnendach-Fläche. */
