@@ -149,20 +149,23 @@ export function Seg<T extends string>({ label, value, options, onChange, name }:
   );
 }
 
-export function NumField({ id, label, value, onChange, unit, min, max, step = 1, hint }: {
-  id: string; label: string; value: number; onChange: (n: number) => void; unit?: string; min?: number; max?: number; step?: number; hint?: string;
+export function NumField({ id, label, value, onChange, unit, min, max, step = 1, hint, onEmpty, placeholder }: {
+  id: string; label: string; value: number | null; onChange: (n: number) => void; unit?: string; min?: number; max?: number; step?: number; hint?: string;
+  /** leeres Feld melden (z. B. Verbrauch muss eingetragen werden); value null = Feld leer */
+  onEmpty?: () => void; placeholder?: string;
 }) {
-  const [raw, setRaw] = useState(String(value));
-  useEffect(() => { if (Number(raw.replace(',', '.')) !== value) setRaw(String(value)); }, [value]);
+  const [raw, setRaw] = useState(value == null ? '' : String(value));
+  useEffect(() => { if (value == null) { if (raw !== '') setRaw(''); } else if (raw === '' || Number(raw.replace(',', '.')) !== value) setRaw(String(value)); }, [value]);
   const n = Number(raw.replace(',', '.'));
   const bad = raw !== '' && (isNaN(n) || (min !== undefined && n < min) || (max !== undefined && n > max));
   return (
     <div class={'tl-num' + (bad ? ' is-bad' : '')}>
       <label class="tl-label" for={id}>{label}</label>
       <div class="tl-num__field">
-        <input id={id} type="text" inputmode="decimal" value={raw} aria-invalid={bad} aria-describedby={hint || bad ? id + '-h' : undefined}
+        <input id={id} type="text" inputmode="decimal" value={raw} placeholder={placeholder} aria-invalid={bad} aria-describedby={hint || bad ? id + '-h' : undefined}
           onInput={(e) => {
             const v = (e.target as HTMLInputElement).value; setRaw(v);
+            if (v.trim() === '' && onEmpty) onEmpty();
             const x = Number(v.replace(',', '.'));
             if (v !== '' && !isNaN(x) && (min === undefined || x >= min) && (max === undefined || x <= max)) onChange(x);
           }} />

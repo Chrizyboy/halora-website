@@ -441,6 +441,19 @@ export function faceStats(faces: RoofFace[], selected: Set<string>, opts: Layout
   return out;
 }
 
+/** Zahlen je eigene Fläche, einzige Quelle für Liste UND Hinweis auf der Karte (Prüfung 30.12.2026, Winterthur):
+ *  gewählte Flächen = Module der Karte (perFace), übrige = einzeln belegt mit denselben Luftbild-Hindernissen. */
+export function faceZahlen(faces: RoofFace[], selected: Set<string>, opts: LayoutOpts = {}, perFace?: Map<string, FaceStat>) {
+  const own = faces.filter((f) => f.ownBuilding && f.flaeche >= 4);
+  const stats = faceStats(own, selected, opts);
+  const out = new Map<string, FaceStat>();
+  for (const f of own) {
+    const s = (selected.has(f.id) ? perFace?.get(f.id) : undefined) ?? stats.get(f.id);
+    if (s) out.set(f.id, s);
+  }
+  return out;
+}
+
 // ---------- Geplante Anlage (Auslegung nach Verbrauch) ----------
 
 /** Ganze Module für eine kleinere Anlage: dieselbe Reihenfolge wie planModules (ertragreichste Fläche zuerst);

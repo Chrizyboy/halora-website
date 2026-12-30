@@ -134,7 +134,7 @@ export default function HeroSolar() {
       {kopf}
       <div class="hs-grid">
         <div class="hs-map">
-          <RoofMap lang={L} faces={analysis.faces} selected={selected} onToggle={toggleFace} modules={analysis.bestand ? [] : sum?.moduleRects ?? []} scan={scan} />
+          <RoofMap lang={L} faces={analysis.faces} selected={selected} onToggle={toggleFace} modules={analysis.bestand ? [] : sum?.moduleRects ?? []} scan={scan} blocked={scan?.mask?.blocked} perFace={sum?.perFace} />
         </div>
         <div class="hs-out" aria-live="polite">
           {analysis.schutz && <p class="hs-msg"><strong>{schutzText(L, analysis.schutz)}</strong></p>}
