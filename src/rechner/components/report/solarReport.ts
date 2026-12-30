@@ -95,7 +95,7 @@ export function buildSolarReport(p: SolarReportInput): ReportData {
     aside: [
       { label: de ? 'Anlagengrösse' : 'Taille de l’installation', value: `${numSpan(r.kwp, L, 0, 1)} ${u}` },
       { label: de ? 'Jahresertrag' : 'Production annuelle', value: `${numSpan(r.prod, L, 100)} kWh` },
-      { label: r.flags.business ? (de ? 'Nettokosten nach Förderung' : 'Coût net après subvention') : (de ? 'Nettokosten nach Förderung und Steuern' : 'Coût net après subvention et impôts'), value: chfSpan(r.net, L) },
+      { label: r.flags.business || !(r.tax.high > 0) ? (de ? 'Nettokosten nach Förderung' : 'Coût net après subvention') : (de ? 'Nettokosten nach Förderung und Steuern' : 'Coût net après subvention et impôts'), value: chfSpan(r.net, L) },
     ],
   });
   const cb = costBreakdown(r, L);

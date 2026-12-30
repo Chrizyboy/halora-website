@@ -467,3 +467,21 @@ export function buildingType(b: Building | null, ownArea: number): 'efh' | 'mfh'
   if (b?.units != null) return b.units >= 3 ? 'mfh' : 'efh';
   return ownArea > 600 ? 'gewerbe' : ownArea > 220 ? 'mfh' : 'efh';
 }
+
+/** Neubau: Ertrag der Region statt eines Daches. Median der Süddächer (Ausrichtung ±45°, Neigung 15–45°, ab 10 m²) im Umkreis
+ *  von rund 200 m laut sonnendach.ch (gleiche Rechnung wie oben: stromertrag / (Fläche × 0,20) = Einstrahlung × PR 0,80).
+ *  Das Dach eines Hauses, das für den Neubau abgerissen wird, zählt nur als eines von vielen Dächern, nie als Dach des Neubaus. */
+export async function regionErtrag(x: number, y: number): Promise<{ kwhKwp: number; n: number } | null> {
+  const e = 200;
+  const url = `${API}/api/MapServer/identify?geometryType=esriGeometryPoint&geometry=${x},${y}`
+    + `&imageDisplay=100,100,96&mapExtent=${x - e},${y - e},${x + e},${y + e}&tolerance=50`
+    + `&layers=all:ch.bfe.solarenergie-eignung-daecher&sr=2056&returnGeometry=false&limit=300&lang=de`;
+  const res = await fetch(url).then((r) => r.json());
+  const s = (res.results || []).map((it: any) => it.attributes || it.properties || {})
+    .filter((a: any) => a.flaeche > 10 && a.neigung >= 15 && a.neigung <= 45 && Math.abs(a.ausrichtung) <= 45)
+    .map((a: any) => a.stromertrag / (a.flaeche * ROOF.sonnendachEfficiency))
+    .filter((v: number) => v > 0).sort((a: number, b: number) => a - b);
+  if (s.length < 5) return null; // zu wenige Dächer (z. B. Bauland ausserhalb): belegter Mittelwert
+  const m = s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
+  return { kwhKwp: Math.round(m), n: s.length };
+}
