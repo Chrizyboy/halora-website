@@ -377,13 +377,13 @@ export const phonePrimary = (lang: Lang) => (lang === 'de' ? company.locations[0
 const TF = {
   de: {
     title: 'Ihre Tarife', lead: 'Passen Sie die Werte an Ihre Stromrechnung an. Alle Ergebnisse rechnen sofort neu.',
-    price: 'Strompreis (Netzbezug)', priceHint: (d: string, b?: boolean) => `Standard ${d} Rp./kWh ${b ? 'exkl. MWST (Betrieb' : 'inkl. MWST (Haushalt'}, ElCom-Median 2027, überschlägig inkl. Grundgebühr). Ihren Tarif finden Sie auf der Stromrechnung oder bei der ElCom.`,
+    price: 'Strompreis (Netzbezug)', priceHint: (d: string, b?: boolean) => `Standard ${d} Rp./kWh ${b ? 'exkl. MWST (Betrieb' : 'inkl. MWST (Haushalt'}, ElCom-Median 2027 ohne Messkosten, geschätzt). Ihren Tarif finden Sie auf der Stromrechnung oder bei der ElCom.`,
     feed: 'Rückvergütung (Einspeisung)', feedHint: (d: string) => `Standard ${d} Rp./kWh (Stand ${SOLAR.stand.de}). Die Vergütung hängt von Ihrem Netzbetreiber ab. Tarife auf pvtarif.ch.`,
     unit: 'Rp./kWh', reset: 'Standardwerte',
   },
   fr: {
     title: 'Vos tarifs', lead: 'Adaptez les valeurs à votre facture d’électricité – tous les résultats sont recalculés aussitôt.',
-    price: 'Prix de l’électricité (réseau)', priceHint: (d: string, b?: boolean) => `Par défaut ${d} ct./kWh ${b ? 'hors TVA (entreprise' : 'TVA comprise (ménage'}, médiane ElCom 2027, approximatif, taxe de base comprise). Votre tarif figure sur votre facture ou auprès de l’ElCom.`,
+    price: 'Prix de l’électricité (réseau)', priceHint: (d: string, b?: boolean) => `Par défaut ${d} ct./kWh ${b ? 'hors TVA (entreprise' : 'TVA comprise (ménage'}, médiane ElCom 2027 sans frais de mesure, estimation). Votre tarif figure sur votre facture ou auprès de l’ElCom.`,
     feed: 'Rétribution (injection)', feedHint: (d: string) => `Par défaut ${d} ct./kWh (état ${SOLAR.stand.fr}). La rétribution dépend de votre gestionnaire de réseau – tarifs sur pvtarif.ch.`,
     unit: 'ct./kWh', reset: 'Valeurs par défaut',
   },

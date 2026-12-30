@@ -17,6 +17,7 @@ const L10N = {
     deselect: 'Antippen zum Abwählen',
     hint: 'Klicken Sie direkt aufs Dach: Fläche an- oder abwählen.',
     chip: 'Dachfläche antippen = an / aus',
+    hideModules: 'Module ausblenden', showModules: 'Module einblenden',
     legend: 'Eignung laut Bund',
     selected: 'ausgewählt',
     attribution: '© swisstopo · Solardaten BFE (sonnendach.ch)',
@@ -45,6 +46,7 @@ const L10N = {
     selected: 'sélectionné',
     attribution: '© swisstopo · Données solaires OFEN (toitsolaire.ch)',
     obstacle: 'obstacle détecté',
+    hideModules: 'Masquer les modules', showModules: 'Afficher les modules',
     terrace: 'terrasse/acrotère – sans modules',
     canopy: 'Avant-toit – laissé libre',
     excluded: { terrace: 'terrasse – laissée libre', lower: 'niveau inférieur/terrasse – laissé libre', small: 'petite surface/acrotère – laissée libre', narrow: 'bande étroite (acrotère) – laissée libre', canopy: 'avant-toit – laissé libre' },
@@ -64,6 +66,7 @@ export default function RoofMap({ lang, faces, selected, onToggle, modules = [],
   const moduleLayer = useRef<any>(null);
   const blockedLayer = useRef<any>(null);
   const [ready, setReady] = useState(false);
+  const [ohneModule, setOhneModule] = useState(false); // Schalter «Module ausblenden»: Dach und Hindernisse ohne Belegung ansehen
   const leaflet = useRef<any>(null);
   const t = L10N[lang];
   const el = useRef<HTMLDivElement>(null);
@@ -156,7 +159,7 @@ export default function RoofMap({ lang, faces, selected, onToggle, modules = [],
     if (!L || !m) return;
     moduleLayer.current?.remove();
     moduleLayer.current = null;
-    if (!modules.length) return;
+    if (!modules.length || ohneModule) return;
     // Alle Module als EIN SVG-Overlay mit Gleitkomma-Koordinaten (Web-Mercator-Meter): Leaflet rundet Polygon-Ecken auf
     // ganze Pixel, bei 8–15 px breiten Modulen wirkt das Feld sonst „wellig“. Das Overlay wird linear zwischen seinen
     // Eckpunkten skaliert – in Web Mercator exakt.
@@ -181,7 +184,7 @@ export default function RoofMap({ lang, faces, selected, onToggle, modules = [],
     path.setAttribute('shape-rendering', 'geometricPrecision');
     svg.appendChild(path);
     moduleLayer.current = L.svgOverlay(svg, L.latLngBounds([minLa, minLn], [maxLa, maxLn]), { interactive: false }).addTo(m);
-  }, [modules, faces, ready, scan?.mask]);
+  }, [modules, faces, ready, scan?.mask, ohneModule]);
 
   // Erkannte Hindernisse (Luftbild) schraffiert über den eigenen Flächen
   useEffect(() => {
@@ -223,6 +226,7 @@ export default function RoofMap({ lang, faces, selected, onToggle, modules = [],
       <div class="rm__wrap">
         <div class="rm__map fase" ref={el} role="application" aria-label={t.hint} />
         <span class="rm__chip" aria-hidden="true">{t.chip}</span>
+        {modules.length > 0 && <button type="button" class="rm__toggle" aria-pressed={ohneModule} onClick={() => setOhneModule((v) => !v)}>{ohneModule ? t.showModules : t.hideModules}</button>}
       </div>
       <ul class="rm__legend" aria-label={t.legend}>
         {[5, 4, 3, 2, 1].map((k) => <li><i style={{ background: KLASSE_COLORS[k] }} />{t.classes[k]}</li>)}

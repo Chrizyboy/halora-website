@@ -46,6 +46,9 @@ const T = {
     error: 'Die Bundesdaten sind gerade nicht erreichbar. Rechnen Sie mit eigenen Angaben weiter.',
     none: 'Für diese Adresse sind keine Dachdaten verfügbar. Rechnen Sie mit eigenen Angaben weiter.',
     neubau: (built: number) => `Ihr Gebäude wurde laut Gebäuderegister ${built} gebaut. Sein Dach ist in den Daten des Bundes (sonnendach.ch und 3D-Gebäudemodell) noch nicht erfasst. Rechnen Sie bitte mit eigenen Angaben weiter, Ihr Dach prüfen wir bei der Offerte genau.`,
+    pvDa: 'Ist auf diesem Dach schon eine Solaranlage?', pvDaOpts: [['ja', 'Ja'], ['nein', 'Nein']] as ['ja' | 'nein', string][],
+    bestandKunde: 'Sie haben angegeben, dass auf dem Dach schon eine Solaranlage ist. Die Berechnung zeigt eine zusätzliche Anlage auf den gewählten Flächen. Ob dafür Platz ist und was die bestehende Anlage an Ihrem Verbrauch schon deckt, klären wir vor Ort.',
+    bestandWiderspruch: (kw: string, seit: string) => `Laut Bundesregister ist an dieser Adresse eine Solaranlage mit ${kw} kW gemeldet${seit ? ` (seit ${seit})` : ''}, Sie haben «Nein» angegeben. Wir rechnen ohne bestehende Anlage und klären das vor Ort.`,
     bestandErg: (kw: string, seit: string) => `Laut Bundesregister ist an dieser Adresse schon eine Solaranlage mit ${kw} kW in Betrieb${seit ? ` (seit ${seit})` : ''}. Die Berechnung zeigt eine zusätzliche Anlage auf den gewählten Flächen. Ob dafür Platz ist und was die bestehende Anlage an Ihrem Verbrauch schon deckt, klären wir vor Ort.`,
     bestand: (kw: string, seit: string) => `Laut Bundesregister ist an dieser Adresse schon eine Solaranlage in Betrieb (${kw} kW${seit ? `, seit ${seit}` : ''}). Die Zeichnung zeigt die mögliche Belegung ohne die bestehende Anlage. Für eine Erweiterung oder einen Ersatz beraten wir Sie gern.`,
     outdated: (data: number, built: number) => `Die Dachdaten des Bundes für diese Adresse stammen von ${data}, Ihr Gebäude wurde laut Gebäuderegister ${built} gebaut. Ein aktuelles Dachmodell gibt es noch nicht. Damit wir kein falsches Dach einzeichnen, rechnen Sie bitte mit eigenen Angaben weiter. Ihr Dach prüfen wir bei der Offerte genau.`,
@@ -130,6 +133,9 @@ const T = {
     error: 'Les données fédérales sont momentanément indisponibles. Continuez avec vos propres indications.',
     none: 'Aucune donnée de toiture pour cette adresse. Continuez avec vos propres indications.',
     neubau: (built: number) => `Selon le registre des bâtiments, votre bâtiment a été construit en ${built}. Son toit n’est pas encore saisi dans les données fédérales (toitsolaire.ch et modèle 3D des bâtiments). Continuez avec vos propres indications, nous vérifions votre toit en détail lors de l’offre.`,
+    pvDa: 'Y a-t-il déjà une installation solaire sur ce toit ?', pvDaOpts: [['ja', 'Oui'], ['nein', 'Non']] as ['ja' | 'nein', string][],
+    bestandKunde: 'Vous avez indiqué qu’une installation solaire existe déjà sur le toit. Le calcul montre une installation supplémentaire sur les pans choisis. Nous vérifions sur place s’il y a la place et ce que l’installation existante couvre déjà de votre consommation.',
+    bestandWiderspruch: (kw: string, seit: string) => `Selon le registre fédéral, une installation solaire de ${kw} kW est annoncée à cette adresse${seit ? ` (depuis ${seit})` : ''} ; vous avez répondu « Non ». Nous calculons sans installation existante et le vérifions sur place.`,
     bestandErg: (kw: string, seit: string) => `Selon le registre fédéral, une installation solaire de ${kw} kW est déjà en service à cette adresse${seit ? ` (depuis ${seit})` : ''}. Le calcul montre une installation supplémentaire sur les pans choisis. Nous vérifions sur place s’il y a la place et ce que l’installation existante couvre déjà de votre consommation.`,
     bestand: (kw: string, seit: string) => `Selon le registre fédéral, une installation solaire est déjà en service à cette adresse (${kw} kW${seit ? `, depuis ${seit}` : ''}). Le dessin montre la disposition possible sans l’installation existante. Nous vous conseillons volontiers pour une extension ou un remplacement.`,
     outdated: (data: number, built: number) => `Les données de toiture de la Confédération pour cette adresse datent de ${data}, votre bâtiment a été construit en ${built} selon le registre des bâtiments. Il n’existe pas encore de modèle de toit actuel. Pour ne pas dessiner un toit erroné, continuez avec vos propres indications. Nous vérifions votre toit en détail lors de l’offre.`,
@@ -226,6 +232,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
   const [evUse, setEvUse] = useState<Use>('nein');
   const [building, setBuilding] = useState<Building>('efh');
   const [periode, setPeriode] = useState<Periode3>('offen');
+  const [pvDa, setPvDa] = useState<'ja' | 'nein' | ''>(''); // bestehende Solaranlage auf dem Dach (Angabe Kunde, vorbelegt aus dem Bundesregister)
   const hp = hpUse === 'neu', ev = evUse === 'neu';
   const [bat, setBat] = useState<(typeof BATT)[number]>('0');
   const [existing, setExisting] = useState(true);
@@ -255,7 +262,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
     try {
       const r = await analyseRoof(h.x, h.y, h.egid, lang);
       const found = r.faces.some((f) => f.ownBuilding && f.kwp > 0);
-      setAnalysis(r); setSelected(defaultSelection(r.faces)); setRoofState(found ? 'ok' : 'none');
+      setAnalysis(r); setSelected(defaultSelection(r.faces)); setRoofState(found ? 'ok' : 'none'); setPvDa(r.bestand ? 'ja' : '');
     } catch { setRoofState('error'); }
   }
 
@@ -424,7 +431,11 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
     speicher: battery || undefined, heizung: hpUse !== 'nein' ? 'wp' : undefined, quelle: 'solarrechner',
   };
   const tb = r ? scenarioTable(r, L) : null;
-  const bestandTxt = useRoof && analysis?.bestand ? t.bestandErg(num(analysis.bestand.kw, L, 1), analysis.bestand.seit) : undefined;
+  // Bestehende Anlage: Bundesregister und/oder Angabe des Kunden (Prüfung 30.12.2026, B)
+  const bestandTxt = !useRoof ? undefined
+    : analysis?.bestand && pvDa === 'nein' ? t.bestandWiderspruch(num(analysis.bestand.kw, L, 1), analysis.bestand.seit)
+    : analysis?.bestand ? t.bestandErg(num(analysis.bestand.kw, L, 1), analysis.bestand.seit)
+    : pvDa === 'ja' ? t.bestandKunde : undefined;
   const gt = grossText(L);
   const buildReport = () => buildSolarReport({
     lang: L, tool: 'solarrechner', range: r!, assumptions, notices, offerUrl: offerUrl(L, params),
@@ -440,6 +451,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
       egid: useRoof ? hit?.egid : undefined, gebaeude: building, haushalt_kwh: cons, waermepumpe: hpUse, eauto: evUse, speicher_kwh: battery,
       module: Math.round((r?.mid.kwp ?? 0) / KWP_PER_MODULE), dachflaeche_m2: useRoof && sum ? Math.round(sum.roofArea) : undefined,
       auslegung: useRoof ? sizing : undefined, ertragsquelle: useRoof ? 'dach' : 'eingabe',
+      bestehende_anlage: useRoof ? (pvDa || undefined) : undefined, bestehende_anlage_register_kw: useRoof ? analysis?.bestand?.kw : undefined,
     },
   });
 
@@ -477,6 +489,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
         <Seg name="sc-ev" label={t.ev} value={evUse} options={t.useOpts} onChange={setEvUse} />
         <Seg name="sc-bat" label={t.battery} value={bat} options={BATT.map((b) => [b, b === '0' ? t.none : `${num(Number(b), L, 1)} kWh`] as [typeof b, string])} onChange={setBat} />
         {building !== 'betrieb' && <Toggle label={t.existing} checked={existing} onChange={setExisting} />}
+        {useRoof && <Seg name="sc-pvda" label={t.pvDa} value={pvDa} options={t.pvDaOpts} onChange={setPvDa} />}
         <Seg name="sc-periode" label={t.periode} value={periode} options={t.periodeOpts} onChange={setPeriode} />
         <p class="tl-hint">{t.periodeHint}</p>
         <TariffFields lang={L} idPrefix="sc" price={effPrice} std={stdPrice} business={isBiz} feedIn={feedIn} onPrice={(v) => setPrice(Math.abs(v - stdPrice) < 1e-6 ? SOLAR.price : v)} onFeedIn={setFeedIn} />

@@ -397,11 +397,11 @@ export function solarAssumptions(c: AssumptionContext): AssumptionItem[] {
   const items: AssumptionItem[] = [
     {
       label: de ? 'Strompreis Netzbezug (mittleres Szenario)' : 'Prix de l’électricité du réseau (scénario moyen)',
-      value: `${rp(c.price)} ${c.business ? (de ? 'exkl. MWST' : 'hors TVA') : (de ? 'inkl. 8,1 % MWST' : 'TVA 8,1 % comprise')} (${c.priceEdited ? own : std}) · ${de ? 'konservativ' : 'prudent'} ${rp(c.price * f.konservativ)} · ${de ? 'optimistisch' : 'optimiste'} ${rp(c.price * f.optimistisch)}${c.priceEdited ? '' : (de ? ' · Überschlägig: Der ElCom-Wert ist der Gesamtpreis inklusive Grundgebühr. Eingespart wird nur der Arbeitspreis, der etwas tiefer liegt. Genau rechnen wir mit Ihrer Stromrechnung.'
-        : ' · Approximatif : la valeur ElCom est le prix total, taxe de base comprise. Seul le prix de l’énergie est économisé, un peu plus bas. Le calcul exact se fait avec votre facture.')}`,
+      value: `${rp(c.price)} ${c.business ? (de ? 'exkl. MWST' : 'hors TVA') : (de ? 'inkl. 8,1 % MWST' : 'TVA 8,1 % comprise')} (${c.priceEdited ? own : std}) · ${de ? 'konservativ' : 'prudent'} ${rp(c.price * f.konservativ)} · ${de ? 'optimistisch' : 'optimiste'} ${rp(c.price * f.optimistisch)}${c.priceEdited ? '' : (de ? ' · Schätzung: ElCom-Median ohne Messkosten, die eine Solaranlage nicht spart. Weitere feste Anteile wie Grund- oder Leistungspreise kennt nur Ihr Tarif. Genau rechnen wir mit Ihrer Stromrechnung.'
+        : ' · Estimation : médiane ElCom sans frais de mesure, qu’une installation solaire n’économise pas. D’autres parts fixes (taxe de base, prix de puissance) dépendent de votre tarif. Le calcul exact se fait avec votre facture.')}`,
       source: c.priceEdited ? (de ? 'Ihre Eingabe; Ihren Tarif finden Sie bei der ElCom' : 'votre saisie ; votre tarif auprès de l’ElCom')
-        : c.business ? (de ? 'ElCom, Median 2027, Standardprodukt, Betrieb (bis 100 000 kWh Kategorie C2, darüber C3), exkl. MWST' : 'ElCom, médiane 2027, produit standard, entreprise (C2 jusqu’à 100 000 kWh, au-delà C3), hors TVA')
-        : (de ? 'ElCom, Median 2027, Standardprodukt, Haushalt H4 (4 500 kWh); 26,56 Rp. exkl. plus 8,1 % MWST' : 'ElCom, médiane 2027, produit standard, ménage H4 (4 500 kWh) ; 26,56 ct. hors TVA plus 8,1 % TVA'),
+        : c.business ? (de ? 'ElCom, Median 2027, Standardprodukt, Betrieb (bis 100 000 kWh Kategorie C2, darüber C3), exkl. MWST, ohne Messkosten' : 'ElCom, médiane 2027, produit standard, entreprise (C2 jusqu’à 100 000 kWh, au-delà C3), hors TVA, sans frais de mesure')
+        : (de ? 'ElCom, Median 2027, Standardprodukt, Haushalt H4 (4 500 kWh), inkl. 8,1 % MWST, ohne Messkosten' : 'ElCom, médiane 2027, produit standard, ménage H4 (4 500 kWh), TVA 8,1 % comprise, sans frais de mesure'),
       url: 'https://www.strompreis.elcom.admin.ch', date: st,
     },
     ...(c.business ? [{
