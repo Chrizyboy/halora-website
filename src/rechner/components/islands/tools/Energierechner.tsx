@@ -207,8 +207,8 @@ export default function Energierechner({ start = [] as Teil[] }) {
       blocks.push({ type: 'heading', text: 'Solaranlage', sub: groesse === 'need' ? `${mz(Math.round(sol.kwp.high / KWP_PER_MODULE))}, ${num(sol.kwp.high, 'de', 1)} kWp, auf Ihren Verbrauch ausgelegt` : `${mz(sum.modules)}, ${num(sum.kwp, 'de', 1)} kWp, ganze gewählte Dachfläche` }, ...solarTeil.blocks.filter((b, i) => b.type !== 'cover' && b.type !== 'highlight' && i !== dachTitel));
       const fl = roof.faces.filter((f) => f.ownBuilding && f.flaeche >= 4).sort((a, b) => b.kwh - a.kwh);
       if (fl.length) blocks.push({ type: 'table', caption: 'Ihre Dachflächen (Daten des Bundes)', head: ['Dachfläche', 'Eignung', 'Fläche', 'Neigung', 'Ausrichtung', groesse === 'need' ? 'Platz für' : 'Belegt'], rows: fl.map((f) => ({
-        cells: [f.flat ? 'Flachdach' : orientationLabel(f.ausrichtung, 'de'), ['', 'gering', 'mittel', 'gut', 'sehr gut', 'hervorragend'][f.klasse] || '–', `${zahl(Math.round(f.flaeche))} m²`, f.flat ? 'flach' : `${Math.round(f.neigung)}°`, f.flat ? '–' : `${Math.round(f.ausrichtung)}°`, sel.has(f.id) && f.kwp > 0 ? `${zahl(f.kwp, 1)} kWp` : 'nein'],
-        highlight: sel.has(f.id) && f.kwp > 0,
+        cells: [f.flat ? 'Flachdach' : orientationLabel(f.ausrichtung, 'de'), ['', 'gering', 'mittel', 'gut', 'sehr gut', 'hervorragend'][f.klasse] || '–', `${zahl(Math.round(f.flaeche))} m²`, f.flat ? 'flach' : `${Math.round(f.neigung)}°`, f.flat ? '–' : `${Math.round(f.ausrichtung)}°`, (sum.perFace.get(f.id)?.modules ?? 0) > 0 ? `${zahl(sum.perFace.get(f.id)!.kwp, 1)} kWp` : sel.has(f.id) ? 'kein Platz' : 'nicht gewählt'],
+        highlight: (sum.perFace.get(f.id)?.modules ?? 0) > 0,
       })), note: 'Ausrichtung: 0° = Süd, −90° = Ost, 90° = West.' });
     }
     if (wp) {
@@ -339,7 +339,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
           <h2>Solaranlage</h2>
           {roofState === 'loading' && <p class="hs-msg"><span class="tl-spin" />Ihr Dach wird geladen …</p>}
           {roofState === 'none' && <p class="hs-msg">Für diese Adresse haben wir keine Dachdaten. Wir rechnen die Solaranlage bei der Beratung.</p>}
-          {roof?.bestand && roofState === 'ok' && <BestandBox lang="de" kw={num(roof.bestand.kw, 'de', 1)} seit={roof.bestand.seit} adresse={hit?.label} egid={hit?.egid} quelle="energierechner" />}
+          {roof?.bestand && roofState === 'ok' && <BestandBox lang="de" kw={num(roof.bestand.kw, 'de', 1)} kwNum={roof.bestand.kw} seit={roof.bestand.seit} adresse={hit?.label} egid={hit?.egid} quelle="energierechner" />}
           {roof && roofState === 'ok' && !roof.bestand && (
             <div class="er-sol">
               <div class="hs-map"><RoofMap lang="de" faces={roof.faces} selected={sel} onToggle={(id) => setSel((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; })} modules={sum ? (groesse === 'need' && sol ? planModules(sum.moduleRects, sum.moduleGroups, sol.kwp.high / KWP_PER_MODULE) : sum.moduleRects) : []} scan={scan} /></div>

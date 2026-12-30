@@ -139,7 +139,7 @@ export default function HeroSolar() {
         <div class="hs-out" aria-live="polite">
           {analysis.bestand ? (
             // Prüfung 30.12.2026: bestehende Anlage → keine neue Vollbelegung
-            <BestandBox lang={L} kw={num(analysis.bestand.kw, L, 1)} seit={analysis.bestand.seit} adresse={hit?.label} egid={hit?.egid} quelle="startseite" />
+            <BestandBox lang={L} kw={num(analysis.bestand.kw, L, 1)} kwNum={analysis.bestand.kw} seit={analysis.bestand.seit} adresse={hit?.label} egid={hit?.egid} quelle="startseite" />
           ) : r && pt && sum ? (
             <>
               <p class="hs-kwp"><b>{num(sum.kwpLow, L, 1)}–{num(sum.kwp, L, 1)} kWp</b> · {num(sum.modulesLow, L)}–{num(sum.modules, L)} Module · {numSpan(r.prod, L, 100)} kWh im Jahr</p>

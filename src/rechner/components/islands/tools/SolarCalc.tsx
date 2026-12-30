@@ -48,6 +48,7 @@ const T = {
     none: 'Für diese Adresse sind keine Dachdaten verfügbar. Rechnen Sie mit eigenen Angaben weiter.',
     neubau: (built: number) => `Ihr Gebäude wurde laut Gebäuderegister ${built} gebaut. Sein Dach ist in den Daten des Bundes (sonnendach.ch und 3D-Gebäudemodell) noch nicht erfasst. Rechnen Sie bitte mit eigenen Angaben weiter, Ihr Dach prüfen wir bei der Offerte genau.`,
     bestandErg: (kw: string, seit: string) => `Laut Bundesregister ist an dieser Adresse schon eine Solaranlage mit ${kw} kW in Betrieb${seit ? ` (seit ${seit})` : ''}. Die Berechnung zeigt eine zusätzliche Anlage auf den gewählten Flächen. Ob dafür Platz ist und was die bestehende Anlage an Ihrem Verbrauch schon deckt, klären wir vor Ort.`,
+    bestandManual: (kw: string, seit: string) => `Laut Bundesregister steht an dieser Adresse schon eine Solaranlage mit ${kw} kW${seit ? ` (seit ${seit})` : ''}. Diese Rechnung zeigt eine Anlage nach Ihrem Verbrauch und berücksichtigt die bestehende Anlage nicht. Ob auf dem Dach noch Platz ist und was die bestehende Anlage schon deckt, prüfen wir persönlich.`,
     bestand: (kw: string, seit: string) => `Laut Bundesregister ist an dieser Adresse schon eine Solaranlage in Betrieb (${kw} kW${seit ? `, seit ${seit}` : ''}). Die Zeichnung zeigt die mögliche Belegung ohne die bestehende Anlage. Für eine Erweiterung oder einen Ersatz beraten wir Sie gern.`,
     outdated: (data: number, built: number) => `Die Dachdaten des Bundes für diese Adresse stammen von ${data}, Ihr Gebäude wurde laut Gebäuderegister ${built} gebaut. Ein aktuelles Dachmodell gibt es noch nicht. Damit wir kein falsches Dach einzeichnen, rechnen Sie bitte mit eigenen Angaben weiter. Ihr Dach prüfen wir bei der Offerte genau.`,
     noneSelected: 'Bitte mindestens eine Dachfläche auf dem Luftbild antippen.',
@@ -132,6 +133,7 @@ const T = {
     none: 'Aucune donnée de toiture pour cette adresse. Continuez avec vos propres indications.',
     neubau: (built: number) => `Selon le registre des bâtiments, votre bâtiment a été construit en ${built}. Son toit n’est pas encore saisi dans les données fédérales (toitsolaire.ch et modèle 3D des bâtiments). Continuez avec vos propres indications, nous vérifions votre toit en détail lors de l’offre.`,
     bestandErg: (kw: string, seit: string) => `Selon le registre fédéral, une installation solaire de ${kw} kW est déjà en service à cette adresse${seit ? ` (depuis ${seit})` : ''}. Le calcul montre une installation supplémentaire sur les pans choisis. Nous vérifions sur place s’il y a la place et ce que l’installation existante couvre déjà de votre consommation.`,
+    bestandManual: (kw: string, seit: string) => `Selon le registre fédéral, une installation solaire de ${kw} kW existe déjà à cette adresse${seit ? ` (depuis ${seit})` : ''}. Ce calcul montre une installation selon votre consommation et ne tient pas compte de l’installation existante. Nous vérifions personnellement s’il reste de la place sur le toit et ce que l’installation existante couvre déjà.`,
     bestand: (kw: string, seit: string) => `Selon le registre fédéral, une installation solaire est déjà en service à cette adresse (${kw} kW${seit ? `, depuis ${seit}` : ''}). Le dessin montre la disposition possible sans l’installation existante. Nous vous conseillons volontiers pour une extension ou un remplacement.`,
     outdated: (data: number, built: number) => `Les données de toiture de la Confédération pour cette adresse datent de ${data}, votre bâtiment a été construit en ${built} selon le registre des bâtiments. Il n’existe pas encore de modèle de toit actuel. Pour ne pas dessiner un toit erroné, continuez avec vos propres indications. Nous vérifions votre toit en détail lors de l’offre.`,
     noneSelected: 'Veuillez toucher au moins un pan de toit sur la photo aérienne.',
@@ -383,7 +385,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
                 {analysis.bestand ? (
                   // Prüfung 30.12.2026: bestehende Anlage laut Bundesregister → keine neue Vollbelegung, persönlich prüfen
                   <>
-                    <BestandBox lang={L} kw={num(analysis.bestand.kw, L, 1)} seit={analysis.bestand.seit} adresse={hit?.label} egid={hit?.egid} quelle="solarrechner"
+                    <BestandBox lang={L} kw={num(analysis.bestand.kw, L, 1)} kwNum={analysis.bestand.kw} seit={analysis.bestand.seit} adresse={hit?.label} egid={hit?.egid} quelle="solarrechner"
                       onManual={() => { start(); setManual(true); setPhase('calc'); }} />
                     <RoofMap lang={L} faces={analysis.faces} selected={selected} onToggle={toggleFace} modules={[]} scan={scan} />
                   </>
@@ -428,7 +430,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
   const mehr = (typeof location !== 'undefined' ? new URLSearchParams(location.search).get('mit') || '' : '').split(',').filter((m) => ['wp', 'klima', 'dach'].includes(m)) as Interest[];
   const interest: Interest[] = [...(battery > 0 ? ['pv', 'speicher'] : ['pv']) as Interest[], ...mehr];
   const params: LeadParams = {
-    interest, adresse: useRoof ? hit?.label : undefined, egid: useRoof ? hit?.egid : undefined,
+    interest, adresse: useRoof || analysis?.bestand ? hit?.label : undefined, egid: useRoof || analysis?.bestand ? hit?.egid : undefined, bestand_kw: analysis?.bestand && hit ? analysis.bestand.kw : undefined,
     flaeche: useRoof ? Math.round(sum!.roofArea) : mode === 'area' ? area : undefined,
     kwp: r ? Math.round(r.mid.kwp * 10) / 10 : kwp, ertrag: r ? Math.round(r.mid.prod) : undefined,
     // gleicher Verbrauch wie im Bericht: Haushalt plus neue Wärmepumpe und neues E-Auto
@@ -436,7 +438,8 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
     speicher: battery || undefined, heizung: hpUse !== 'nein' ? 'wp' : undefined, quelle: 'solarrechner',
   };
   const tb = r ? scenarioTable(r, L) : null;
-  const bestandTxt = useRoof && analysis?.bestand ? t.bestandErg(num(analysis.bestand.kw, L, 1), analysis.bestand.seit) : undefined;
+  // bestehende Anlage: «Ohne Dach nach Verbrauch rechnen» → Hinweis bleibt im Ergebnis und im Bericht (Prüfung 30.12.2026)
+  const bestandTxt = analysis?.bestand && hit ? t.bestandManual(num(analysis.bestand.kw, L, 1), analysis.bestand.seit) : undefined;
   const gt = grossText(L);
   const buildReport = () => buildSolarReport({
     lang: L, tool: 'solarrechner', range: r!, assumptions, notices, offerUrl: offerUrl(L, params),

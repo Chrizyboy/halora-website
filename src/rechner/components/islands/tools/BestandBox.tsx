@@ -6,6 +6,7 @@ import { offerUrl } from '../../../lib/lead';
 type Props = {
   lang: 'de' | 'fr';
   kw: string; // schon formatiert
+  kwNum?: number;
   seit?: string | null;
   adresse?: string;
   egid?: string;
@@ -30,16 +31,16 @@ const T = {
   },
 };
 
-export default function BestandBox({ lang, kw, seit, adresse, egid, quelle, onManual }: Props) {
+export default function BestandBox({ lang, kw, kwNum, seit, adresse, egid, quelle, onManual }: Props) {
   const t = T[lang];
-  const base = { adresse, egid };
+  const base = { adresse, egid, bestand_kw: kwNum };
   return (
     <div class="tl-msg sc-bestand" role="status">
       <p><strong>{t.title}</strong></p>
       <p>{t.text(kw, seit)}</p>
       <p class="sc-bestand__act">
-        <a class="btn btn-gold" href={offerUrl(lang, { ...base, interest: ['pv'], quelle: `${quelle}-bestand-erweiterung` })}>{t.ext}</a>
-        <a class="btn btn--ghost" href={offerUrl(lang, { ...base, interest: ['speicher'], quelle: `${quelle}-bestand-speicher` })}>{t.sto}</a>
+        <a class="btn btn-gold" href={offerUrl(lang, { ...base, interest: ['pv'], bestand: 'erweiterung', quelle: `${quelle}-bestand-erweiterung` })}>{t.ext}</a>
+        <a class="btn btn--ghost" href={offerUrl(lang, { ...base, interest: ['speicher'], bestand: 'speicher', quelle: `${quelle}-bestand-speicher` })}>{t.sto}</a>
         {onManual && <button type="button" class="ec-skip" onClick={onManual}>{t.manual}</button>}
       </p>
     </div>

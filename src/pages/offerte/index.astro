@@ -179,6 +179,15 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
     (f.querySelector('[name=quelle]') as HTMLInputElement).value = q.get('quelle') || 'solarrechner-gewerbe';
     setVal('kunde', 'gewerbe');
   }
+  // Bestehende Anlage laut Bundesregister (Solarrechner, Startseite, Energierechner): gewählter Weg geht mit der Anfrage
+  const bestandWeg = q.get('bestand') === 'erweiterung' || q.get('bestand') === 'speicher' ? q.get('bestand') : '';
+  const bestandKw = Number(q.get('bestand_kw')) || 0;
+  const bestandText = bestandWeg || bestandKw ? `Bestehende Solaranlage${bestandKw ? ` (${String(Math.round(bestandKw * 10) / 10)} kW laut Bundesregister)` : ''}${bestandWeg ? `: ${bestandWeg === 'erweiterung' ? 'Erweiterung prüfen' : 'Speicher anfragen'}` : ''}` : '';
+  if (bestandWeg) {
+    const h = document.createElement('input'); h.type = 'hidden'; h.name = 'bestand'; h.value = bestandWeg; f.append(h);
+    if (q.get('quelle')) (f.querySelector('[name=quelle]') as HTMLInputElement).value = q.get('quelle')!;
+    if (bestandWeg === 'speicher') setVal('pv_extra', 'Batteriespeicher');
+  }
   q.forEach((v, k) => k !== 'adresse' && setVal(k, v));
   // Übergabe aus dem Solarrechner: interest=pv,speicher,wp … → Leistungen ankreuzen
   const IM: Record<string, string> = { pv: 'photovoltaik', speicher: 'photovoltaik', ladestation: 'photovoltaik', wp: 'waermepumpe', klima: 'klimaanlage', dach: 'dachsanierung', service: 'service' };
@@ -229,7 +238,7 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
     nEl.textContent = String(step + 1); tEl.textContent = String(list.length); bar.style.width = ((step + 1) / list.length) * 100 + '%';
     msg.textContent = ''; msg.className = 'lf-msg';
     const labels = (name: string) => [...f.querySelectorAll<HTMLInputElement>(`[name=${name}]:checked`)].map((i) => i.closest('label')!.textContent!.trim());
-    const s = [labels('leistung').join(', '), labels('kunde')[0], [(f.elements.namedItem('adresse') as HTMLInputElement).value, [(f.elements.namedItem('plz') as HTMLInputElement).value, (f.elements.namedItem('ort') as HTMLInputElement).value].filter(Boolean).join(' ')].filter(Boolean).join(', '), files.length ? files.length + ' Foto(s)' : ''].filter(Boolean);
+    const s = [labels('leistung').join(', '), labels('kunde')[0], [(f.elements.namedItem('adresse') as HTMLInputElement).value, [(f.elements.namedItem('plz') as HTMLInputElement).value, (f.elements.namedItem('ort') as HTMLInputElement).value].filter(Boolean).join(' ')].filter(Boolean).join(', '), bestandText, files.length ? files.length + ' Foto(s)' : ''].filter(Boolean);
     sum.hidden = !s.length; sum.innerHTML = '<b>Ihre Angaben</b>' + s.map((x) => `<span>${x.replace(/</g, '&lt;')}</span>`).join('');
     if (k && k !== zuletzt) { zuletzt = k; (window as any).haloraZaehlen?.('offerte_schritt', k); }
     const h = p.querySelector('legend') as HTMLElement; h.tabIndex = -1; if (step > 0) h.focus({ preventScroll: true });
@@ -270,6 +279,7 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
     const det: string[] = [];
     ps().filter((fs) => fs.classList.contains('ow-q')).forEach((fs) => { const v = [...fs.querySelectorAll<HTMLInputElement>('input:checked')].map((i) => i.value); if (v.length) det.push(`${fs.dataset.for ? (fs.querySelector('.ow-dt')?.textContent ?? '') + ', ' : ''}${fs.querySelector('legend')!.textContent!.trim()}: ${v.join(', ')}`); });
     const dv = (f.querySelector('[data-dach]') as HTMLElement).dataset.v; if (dv) det.unshift(dv);
+    if (bestandText) det.unshift(bestandText);
     if (anliegen === 'kauf' || anliegen === 'contracting') det.unshift('Gewerbe, Grossprojekt: ' + (anliegen === 'kauf' ? 'Kauf prüfen' : 'Contracting prüfen'));
     const fd = new FormData(f); fd.delete('fotos_in'); fd.set('details', det.join('\n'));
     files.forEach((fl) => fd.append('fotos', fl));

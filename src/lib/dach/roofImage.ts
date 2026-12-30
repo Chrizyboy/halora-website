@@ -15,7 +15,8 @@ export const IMAGE = {
   cell: 0.25, // m – gleiches Raster wie die Belegung
   edgeIgnore: 0.5, // m am Flächenrand nicht bewerten (Dachrand, Rinne, Wand im Bild) – dort gilt der Randabstand
   shiftRange: 4, // m – Luftbild ist kein True-Orthofoto: Dächer kippen je nach Höhe vom Bildmittelpunkt weg (ohne bekannte Höhe)
-  shiftRangeMax: 20, // m – Obergrenze bei Hochhäusern (Prüfung 30.12.2026: 82 m hohes Haus in Zürich lag 9 m daneben)
+  shiftRangeMax: 20, // m – nur im Rechner mit Kantenprüfung (ab 40 m); hier ohne Kantenprüfung höchstens shiftRangeKnown
+  shiftRangeKnown: 5, // m – Obergrenze bei bekannter Höhe (Prüfung 30.12.2026)
   shiftCoarse: 0.4, shiftStep: 0.1, // m – grobe Suche, dann Feinsuche
   shiftGain: 1.03, // Verschiebung nur übernehmen, wenn die Bewertung mindestens 3 % besser wird
   shiftPenalty: 0.02, // kleine Strafe je Meter Verschiebung
@@ -317,7 +318,7 @@ export function fitScore(groups: Pt[][], faceGroups: number, sample: (x: number,
 /** Suche: grob im Raster 0,4 m über ± 4 m, dann fein 0,1 m um das Beste. Ohne mindestens 3 % Verbesserung bleibt es bei 0. */
 // Obergrenze der Verschiebung aus der Gebäudehöhe (Prüfung 29.12.2026): SWISSIMAGE kippt ein Dach um höchstens etwa
 // Höhe × tan(Blickwinkel) zur Seite; bei rund 17° am Bildrand sind das 0,3 × Höhe. Ein 5 m hohes Haus kann also nicht 4 m daneben liegen.
-export const maxShiftFor = (hoehe?: number) => (hoehe && hoehe > 0 ? Math.max(0.8, Math.min(IMAGE.shiftRangeMax, 0.3 * hoehe + 0.5)) : IMAGE.shiftRange);
+export const maxShiftFor = (hoehe?: number) => (hoehe && hoehe > 0 ? Math.max(0.8, Math.min(IMAGE.shiftRangeKnown, 0.3 * hoehe + 0.5)) : IMAGE.shiftRange);
 export function searchShift(score: (dx: number, dy: number) => number, range: number = IMAGE.shiftRange) {
   const base = score(0, 0);
   let best: [number, number] = [0, 0], bestVal = base;
