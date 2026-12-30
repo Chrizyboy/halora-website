@@ -53,7 +53,7 @@ export default function RoofFaces({ faces, selected, onToggle, opts, perFace }: 
     <div class="rf">
       <div class="rf-head">
         <p class="rf-h">Ihre Dachflächen</p>
-        <p class="rf-sum">{sel.length ? <><b>{total} Module</b> auf {sel.length} {sel.length === 1 ? 'gewählten Fläche' : 'gewählten Flächen'}</> : 'Keine Fläche gewählt'}</p>
+        <p class="rf-sum">{sel.length ? <><b>{total} {total === 1 ? 'Modul' : 'Module'}</b> auf {sel.length} {sel.length === 1 ? 'gewählten Fläche' : 'gewählten Flächen'}</> : 'Keine Fläche gewählt'}</p>
       </div>
       <ul class="rf-l">{main.map(row)}</ul>
       {rest.length > 0 && (

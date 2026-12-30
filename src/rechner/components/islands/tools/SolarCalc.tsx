@@ -19,6 +19,7 @@ import { buildSolarReport } from '../../report/solarReport';
 import { roofImageFromAnalysis } from '../../report/geo';
 import RoofMap from './RoofMap';
 import RoofFaces from './RoofFaces';
+import BestandBox from './BestandBox';
 import { useRoofScan } from '../../../lib/roofImage';
 import { useMeldung } from '../../../lib/meldung';
 import {
@@ -64,8 +65,8 @@ const T = {
     toAddr: 'Doch mit Adresse rechnen',
     sizing: 'Anlagengrösse',
     sizingOpts: [['roof', 'Gewählte Dachfläche'], ['need', 'Auf Verbrauch ausgelegt']] as [Sizing, string][],
-    sizingHint: (k: string) => `Auf Verbrauch ausgelegt: ca. ${k} kWp. Seit 2026 lohnt sich Eigenverbrauch mehr als Einspeisung.`,
-    sizingTip: (k: string) => `Das gewählte Dach ist deutlich grösser als Ihr Bedarf. Tipp: «Auf Verbrauch ausgelegt» (ca. ${k} kWp) vergleichen oder Flächen abwählen.`,
+    sizingHint: (m: string, k: string, one?: boolean) => `Auf Verbrauch ausgelegt: ${m} ${one ? 'Modul' : 'Module'}, ${k} kWp. Seit 2026 lohnt sich Eigenverbrauch mehr als Einspeisung.`,
+    sizingTip: (k: string) => `Das gewählte Dach ist deutlich grösser als Ihr Bedarf. Tipp: «Auf Verbrauch ausgelegt» (${k} kWp) vergleichen oder Flächen abwählen.`,
     mode: 'Anlagengrösse angeben als',
     modes: [['kwp', 'Leistung (kWp)'], ['area', 'Dachfläche (m²)']] as ['kwp' | 'area', string][],
     kwp: 'Anlagenleistung', area: 'Geeignete Dachfläche',
@@ -148,8 +149,8 @@ const T = {
     toAddr: 'Calculer plutôt avec l’adresse',
     sizing: 'Taille de l’installation',
     sizingOpts: [['roof', 'Toiture choisie'], ['need', 'Selon la consommation']] as [Sizing, string][],
-    sizingHint: (k: string) => `Selon la consommation : env. ${k} kWc – depuis 2026, l’autoconsommation rapporte plus que l’injection.`,
-    sizingTip: (k: string) => `La toiture choisie dépasse nettement vos besoins. Conseil : comparez « Selon la consommation » (env. ${k} kWc) – ou retirez des pans.`,
+    sizingHint: (m: string, k: string, one?: boolean) => `Selon la consommation : ${m} ${one ? 'module' : 'modules'}, ${k} kWc. Depuis 2026, l’autoconsommation rapporte plus que l’injection.`,
+    sizingTip: (k: string) => `La toiture choisie dépasse nettement vos besoins. Conseil : comparez « Selon la consommation » (${k} kWc) ou retirez des pans.`,
     mode: 'Indiquer la taille de l’installation en',
     modes: [['kwp', 'Puissance (kWc)'], ['area', 'Surface de toit (m²)']] as ['kwp' | 'area', string][],
     kwp: 'Puissance de l’installation', area: 'Surface de toit adaptée',
@@ -284,7 +285,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
     setSelected((prev) => { const n = new Set(prev); ids.forEach((id) => n.delete(id)); return n; });
   }, [scan.mask]);
   const sum = useMemo(() => (analysis ? summarizeRoof(analysis.faces, selected, { blocked: scan.mask?.blocked, imageShift: scan.mask?.shift }) : null), [analysis, selected, scan.mask]);
-  const useRoof = !manual && !!sum && sum.kwp > 0;
+  const useRoof = !manual && !!sum && sum.kwp > 0 && !analysis?.bestand;
   const toggleFace = (id: string) => setSelected((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
 
   const battery = Number(bat);
@@ -379,18 +380,29 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
             {roofState === 'ok' && analysis?.outdated && <p class="tl-msg" role="status">{t.outdated(analysis.outdated.data, analysis.outdated.built)}</p>}
             {roofState === 'ok' && analysis && !analysis.outdated && (
               <>
-                {analysis.bestand && <p class="tl-msg" role="status"><strong>{t.bestand(num(analysis.bestand.kw, L, 1), analysis.bestand.seit)}</strong></p>}
-                {roofRange}
-                <RoofMap lang={L} faces={analysis.faces} selected={selected} onToggle={toggleFace} modules={sum?.moduleRects ?? []} scan={scan} />
-                <RoofFaces faces={analysis.faces} selected={selected} onToggle={toggleFace} opts={{ blocked: scan.mask?.blocked }} perFace={sum?.perFace} />
-                {!(sum && sum.kwp > 0) && <p class="tl-err" role="alert">{t.noneSelected}</p>}
+                {analysis.bestand ? (
+                  // Prüfung 30.12.2026: bestehende Anlage laut Bundesregister → keine neue Vollbelegung, persönlich prüfen
+                  <>
+                    <BestandBox lang={L} kw={num(analysis.bestand.kw, L, 1)} seit={analysis.bestand.seit} adresse={hit?.label} egid={hit?.egid} quelle="solarrechner"
+                      onManual={() => { start(); setManual(true); setPhase('calc'); }} />
+                    <RoofMap lang={L} faces={analysis.faces} selected={selected} onToggle={toggleFace} modules={[]} scan={scan} />
+                  </>
+                ) : (
+                  <>
+                    {roofRange}
+                    <RoofMap lang={L} faces={analysis.faces} selected={selected} onToggle={toggleFace} modules={sum?.moduleRects ?? []} scan={scan} />
+                    <RoofFaces faces={analysis.faces} selected={selected} onToggle={toggleFace} opts={{ blocked: scan.mask?.blocked }} perFace={sum?.perFace} />
+                    {!(sum && sum.kwp > 0) && <p class="tl-err" role="alert">{t.noneSelected}</p>}
+                  </>
+                )}
               </>
             )}
             <div class="ec-nav">
-              {roofState === 'ok' && !analysis?.outdated
+              {roofState === 'ok' && !analysis?.outdated && analysis?.bestand ? null
+                : roofState === 'ok' && !analysis?.outdated
                 ? <button type="button" class="btn" disabled={!(sum && sum.kwp > 0)} onClick={() => { setManual(false); setPhase('calc'); }}>{t.next}</button>
                 : (roofState === 'error' || roofState === 'none' || !!analysis?.outdated) && <button type="button" class="btn" onClick={() => { setManual(true); setPhase('calc'); }}>{t.manualGo2}</button>}
-              {roofState !== 'error' && roofState !== 'none' && !analysis?.outdated && (
+              {roofState !== 'error' && roofState !== 'none' && !analysis?.outdated && !analysis?.bestand && (
                 <button type="button" class="ec-skip" onClick={() => { start(); setManual(true); setPhase('calc'); }}>{t.manualGo}</button>
               )}
             </div>
@@ -429,7 +441,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
   const buildReport = () => buildSolarReport({
     lang: L, tool: 'solarrechner', range: r!, assumptions, notices, offerUrl: offerUrl(L, params),
     address: useRoof ? hit?.label : undefined, canton: hit?.canton,
-    roof: useRoof && analysis ? roofImageFromAnalysis(analysis.faces, selected, sum!.moduleRects, sum!.imageShift, sizing === 'need' ? kwp / KWP_PER_MODULE : undefined, sum!.moduleGroups) : undefined,
+    roof: useRoof && analysis ? roofImageFromAnalysis(analysis.faces, selected, scan.mask?.uncertain ? [] : sum!.moduleRects, sum!.imageShift, sizing === 'need' ? kwp / KWP_PER_MODULE : undefined, sum!.moduleGroups) : undefined,
     roofText: useRoof ? (sizing === 'need' && kwp < sum!.kwp - 0.01
       ? t.roofTextNeed(num(Math.round(kwp / KWP_PER_MODULE), L), num(kwp, L, 1), num(sum!.modules, L), Math.round(kwp / KWP_PER_MODULE) === 1)
       : t.roofText(num(sum!.modulesLow, L), num(sum!.modules, L), num(sum!.kwpLow, L, 1), num(sum!.kwp, L, 1))) : undefined,
@@ -457,8 +469,8 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
               <button type="button" class="ec-skip" onClick={() => { setRoofState('idle'); setAnalysis(null); setHit(null); setPhase('addr'); }}>{t.otherAddr}</button>
             </p>
             <Seg name="sc-sizing" label={t.sizing} value={sizing} options={t.sizingOpts} onChange={setSizing} />
-            {sizing === 'need' && <p class="tl-hint">{t.sizingHint(num(Math.min(need, sum!.kwp), L, 1))}</p>}
-            {sizing === 'roof' && sum!.kwp > 2 * need && <p class="tl-hint">{t.sizingTip(num(need, L, 1))}</p>}
+            {sizing === 'need' && <p class="tl-hint">{t.sizingHint(num(Math.round(kwp / KWP_PER_MODULE), L), num(kwp, L, 1), Math.round(kwp / KWP_PER_MODULE) === 1)}</p>}
+            {sizing === 'roof' && sum!.kwp > 2 * need && <p class="tl-hint">{t.sizingTip(num(planRoof(sum!, Math.min(Math.max(1, Math.round(needRaw / KWP_PER_MODULE)), sum!.modules)).kwp, L, 1))}</p>}
           </div>
         ) : (
           <>

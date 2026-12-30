@@ -10,6 +10,7 @@ import { buildSolarReport } from '../../report/solarReport';
 import { roofImageFromAnalysis } from '../../report/geo';
 import { track } from '../../../lib/track';
 import { useRoofScan } from '../../../lib/roofImage';
+import BestandBox from './BestandBox';
 import RoofMap from './RoofMap';
 import { useMeldung } from '../../../lib/meldung';
 import { Kpi, NumField, Seg, num, searchAddress, type Hit } from './shared';
@@ -117,7 +118,7 @@ export default function HeroSolar() {
         lang: L, tool: 'solarrechner', range: r, offerUrl: offerUrl(L, params), address: hit?.label, canton: hit?.canton,
         assumptions: solarAssumptions({ lang: L, price: r.mid.price, business: r.flags.business, feedIn: SOLAR.feedIn, priceEdited: false, feedInEdited: false, yieldPerKwp: yieldMid, yieldSource: 'roof', roof: true, kwp: sum.kwp, battery, existingBuilding: true, hp: false, ev: false }),
         notices: solarNotices(L, true, sum.yieldPerKwp),
-        roof: roofImageFromAnalysis(analysis.faces, selected, sum.moduleRects, sum.imageShift),
+        roof: roofImageFromAnalysis(analysis.faces, selected, scan.mask?.uncertain ? [] : sum.moduleRects, sum.imageShift),
         roofText: `≈ ${num(sum.modulesLow, L)}–${num(sum.modules, L)} Module · ${num(sum.kwpLow, L, 1)}–${num(sum.kwp, L, 1)} kWp · Luftbild mit gewählten Flächen und möglicher Belegung`,
         bestandText: analysis.bestand ? `Laut Bundesregister ist an dieser Adresse schon eine Solaranlage mit ${num(analysis.bestand.kw, L, 1)} kW in Betrieb${analysis.bestand.seit ? ` (seit ${analysis.bestand.seit})` : ''}. Die Berechnung zeigt eine zusätzliche Anlage auf den gewählten Flächen. Ob dafür Platz ist und was die bestehende Anlage an Ihrem Verbrauch schon deckt, klären wir vor Ort.` : undefined,
         consumption: cons, battery,
@@ -133,10 +134,13 @@ export default function HeroSolar() {
       {kopf}
       <div class="hs-grid">
         <div class="hs-map">
-          <RoofMap lang={L} faces={analysis.faces} selected={selected} onToggle={toggleFace} modules={sum?.moduleRects ?? []} scan={scan} />
+          <RoofMap lang={L} faces={analysis.faces} selected={selected} onToggle={toggleFace} modules={analysis.bestand ? [] : sum?.moduleRects ?? []} scan={scan} />
         </div>
         <div class="hs-out" aria-live="polite">
-          {r && pt && sum ? (
+          {analysis.bestand ? (
+            // Prüfung 30.12.2026: bestehende Anlage → keine neue Vollbelegung
+            <BestandBox lang={L} kw={num(analysis.bestand.kw, L, 1)} seit={analysis.bestand.seit} adresse={hit?.label} egid={hit?.egid} quelle="startseite" />
+          ) : r && pt && sum ? (
             <>
               <p class="hs-kwp"><b>{num(sum.kwpLow, L, 1)}–{num(sum.kwp, L, 1)} kWp</b> · {num(sum.modulesLow, L)}–{num(sum.modules, L)} Module · {numSpan(r.prod, L, 100)} kWh im Jahr</p>
               {analysis.bestand && <p class="hs-msg">{`Laut Bundesregister ist hier schon eine Solaranlage mit ${num(analysis.bestand.kw, L, 1)} kW in Betrieb${analysis.bestand.seit ? ` (seit ${analysis.bestand.seit})` : ''}. Die Zahlen zeigen eine zusätzliche Anlage; ob dafür Platz ist, klären wir vor Ort.`}</p>}

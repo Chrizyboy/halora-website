@@ -583,6 +583,6 @@ const GROSS_LABELS = new Set(['Spezifischer Ertrag', 'Production spécifique', '
 export const grossAssumptions = <T extends { label: string }>(items: T[]) => items.filter((x) => GROSS_LABELS.has(x.label));
 export function grossText(lang: Lang) {
   return lang === 'de'
-    ? { title: 'Grossprojekt prüfen', text: `Über ${SOLAR.grossKwp} kWp rechnen wir Preis und Wirtschaftlichkeit nicht mit Richtwerten: Die Marktpreise des Bundes reichen nur bis ${SOLAR.grossKwp} kW. Wir prüfen Ihr Dach persönlich und rechnen Kauf und Contracting mit einer Offerte durch.` }
-    : { title: 'Examiner un grand projet', text: `Au-delà de ${SOLAR.grossKwp} kWc, nous ne calculons ni prix ni rentabilité avec des valeurs indicatives : les prix du marché de la Confédération ne vont que jusqu’à ${SOLAR.grossKwp} kW. Nous examinons votre toit personnellement et calculons l’achat et le contracting dans une offre.` };
+    ? { title: 'Grossprojekt prüfen', text: `Über ${SOLAR.grossKwp} kWp kalkulieren wir jede Anlage individuell. Wir prüfen Ihr Dach persönlich und rechnen Kauf und Contracting mit einer Offerte durch.` }
+    : { title: 'Examiner un grand projet', text: `Au-delà de ${SOLAR.grossKwp} kWc, nous calculons chaque installation individuellement. Nous examinons votre toit personnellement et calculons l’achat et le contracting dans une offre.` };
 }
