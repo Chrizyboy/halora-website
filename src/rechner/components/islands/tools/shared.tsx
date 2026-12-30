@@ -66,13 +66,28 @@ export async function cantonFromZip(zip: string): Promise<{ zip: string; place: 
   return { zip, place: label.replace(/^\d{4}\s*-\s*/, ''), canton: k.ak, cantonName: k.name };
 }
 
+// Adresse aus einem Link (?adresse=…) nur automatisch übernehmen, wenn Strasse, Hausnummer und PLZ genau passen
+// (Prüfung 30.12.2026: «Rue de Genève 20, Morges» wählte still «Rue de Lausanne 20»). Sonst zeigt das Feld die Vorschläge.
+function adrTeile(s: string) {
+  const t = s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/str\.(?=\s|\d|$)/g, 'strasse').replace(/[^a-z0-9]+/g, ' ').trim().split(' ');
+  const i = t.findIndex((w) => /^\d{1,3}[a-z]?$/.test(w) || (/^\d+[a-z]?$/.test(w) && !/^\d{4}$/.test(w)));
+  return { strasse: (i > 0 ? t.slice(0, i) : []).join(''), nr: i >= 0 ? t[i] : '', plz: t.find((w, k) => k > i && /^\d{4}$/.test(w)) ?? '' };
+}
+export function exactHit(q: string, hits: Hit[]): Hit | undefined {
+  const a = adrTeile(q);
+  if (!a.strasse || !a.nr) return undefined;
+  return hits.find((h) => { const b = adrTeile(h.label); return b.strasse === a.strasse && b.nr === a.nr && (!a.plz || b.plz === a.plz); });
+}
+
 const AL = {
   de: { label: 'Adresse Ihres Gebäudes', ph: 'z. B. Aarauerstrasse 7, Muri' },
   fr: { label: 'Adresse de votre bâtiment', ph: 'p. ex. Ch. des Crêts 4, Bulle' },
 };
 
-export function AddressSearch({ lang, id, onPick, label, initial }: { lang: Lang; id: string; onPick: (h: Hit) => void; label?: string; initial?: string }) {
+export function AddressSearch({ lang, id, onPick, label, initial, prefill }: { lang: Lang; id: string; onPick: (h: Hit) => void; label?: string; initial?: string; prefill?: string }) {
   const [q, setQ] = useState('');
+  // Adresse aus einem Link ohne genauen Treffer: ins Feld schreiben, die Vorschläge zeigen sich von selbst
+  useEffect(() => { if (prefill) setQ(prefill); }, [prefill]);
   // Halora: übernommene Adresse (Einstieg Startseite) im Feld anzeigen
   useEffect(() => { if (initial) { setQ(initial); setPicked(initial); } }, [initial]);
   const [hits, setHits] = useState<Hit[]>([]);

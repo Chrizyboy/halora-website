@@ -11,12 +11,12 @@ import { useRoofScan } from '../../../lib/roofImage';
 import BestandBox from './BestandBox';
 import RoofMap from './RoofMap';
 import RoofFaces from './RoofFaces';
-import { AddressSearch, MailForm, NumField, Seg, num, searchAddress, type Hit } from './shared';
+import { AddressSearch, MailForm, NumField, Seg, num, searchAddress, exactHit, type Hit } from './shared';
 import { ReportButton } from '../../report/ReportButton';
 import { buildSolarReport, formatAddress, solarDaten } from '../../report/solarReport';
 import { planModules, roofImageFromAnalysis } from '../../report/geo';
 import type { ReportBlock, ReportData } from '../../report/types';
-import { solarAssumptions, solarNotices, grossText } from '../../../lib/solarScenarios';
+import { solarAssumptions, solarNotices, schutzText, grossText } from '../../../lib/solarScenarios';
 import { useMeldung } from '../../../lib/meldung';
 import { ladeGebaeude, wpRechne, ladeRechne, chf, chfR, zahl, STROM, type Gebaeude } from '../../../../lib/kombi';
 
@@ -70,7 +70,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
     const t = m ? (m.split(',').filter((x) => ['solar', 'wp', 'lade'].includes(x)) as Teil[]) : [];
     if (t.length) setTeile(new Set(t));
     if (t.length) setStep(1);
-    if (t.length && adr) searchAddress(adr).then((r) => { if (r[0]) { waehleAdresse(r[0], new Set(t)); setStep(2); } }).catch(() => {});
+    if (t.length && adr) searchAddress(adr).then((r) => { const e = exactHit(adr, r); if (e) { waehleAdresse(e, new Set(t)); setStep(2); } }).catch(() => {}); // nur genaue Adresse übernehmen
   }, []);
 
   // Bildschirme: Auswahl, Adresse, dann nur die Fragen der gewählten Anlagen
@@ -197,7 +197,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
       solarTeil = buildSolarReport({
         lang: 'de', tool: 'solarrechner', range: sol, offerUrl: `/offerte/?${off}`, address: hit?.label, canton: hit?.canton,
         assumptions: solarAssumptions({ lang: 'de', price: sol ? sol.mid.price : SOLAR.price, business: sol?.flags.business, feedIn: SOLAR.feedIn, priceEdited: false, feedInEdited: false, yieldPerKwp: planY, yieldSource: 'roof', roof: true, kwp: sol.kwp.high, battery, existingBuilding: true, hp: !!wp, ev: !!lade, periode } as any),
-        notices: solarNotices('de', true, planY),
+        notices: [...(roof.schutz ? [schutzText('de', roof.schutz)] : []), ...solarNotices('de', true, planY)],
         roof: roofImageFromAnalysis(roof.faces, sel, scan.mask?.uncertain ? [] : sum.moduleRects, sum.imageShift, groesse === 'need' ? sol.kwp.high / KWP_PER_MODULE : undefined, sum.moduleGroups),
         roofText: (scan.mask?.uncertain ? 'Grobe Schätzung (Lage auf dem Luftbild nicht eindeutig): ' : '') + (groesse === 'need' ? `${mz(Math.round(sol.kwp.high / KWP_PER_MODULE))} · ${num(sol.kwp.high, 'de', 1)} kWp, auf Ihren Verbrauch ausgelegt · Platz auf dem Dach für bis zu ${mz(sum.modules)}` : `${num(sum.modulesLow, 'de')}–${num(sum.modules, 'de')} Module · ${num(sum.kwpLow, 'de', 1)}–${num(sum.kwp, 'de', 1)} kWp`),
         consumption: grund + zusatz, battery,
@@ -339,6 +339,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
           <h2>Solaranlage</h2>
           {roofState === 'loading' && <p class="hs-msg"><span class="tl-spin" />Ihr Dach wird geladen …</p>}
           {roofState === 'none' && <p class="hs-msg">Für diese Adresse haben wir keine Dachdaten. Wir rechnen die Solaranlage bei der Beratung.</p>}
+          {roof?.schutz && roofState === 'ok' && <p class="hs-msg"><strong>{schutzText('de', roof.schutz)}</strong></p>}
           {roof?.bestand && roofState === 'ok' && <BestandBox lang="de" kw={num(roof.bestand.kw, 'de', 1)} kwNum={roof.bestand.kw} seit={roof.bestand.seit} adresse={hit?.label} egid={hit?.egid} quelle="energierechner" />}
           {roof && roofState === 'ok' && !roof.bestand && (
             <div class="er-sol">

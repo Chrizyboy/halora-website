@@ -74,6 +74,7 @@ export interface RoofResult {
   faces: RoofFace[];
   outdated?: { built: number; data: number } | null; // Dachdaten älter als das Gebäude
   exakt?: boolean; // Dachflächen aus dem 3D-Gebäudemodell
+  schutz?: { name: string; kategorie: 'A' | 'B' } | null; // im KGS-Inventar des Bundes
   bestand?: { kw: number; seit: string } | null; // bestehende PV-Anlage laut Bundesregister (Elektrizitätsproduktionsanlagen)
   center: [number, number];
   building: Building | null;
@@ -214,6 +215,23 @@ async function loadBestand(x: number, y: number, sx: number, sy: number, egid?: 
   return kw > 0 ? { kw: Math.round(kw * 10) / 10, seit } : null;
 }
 
+// Kulturgüterschutz-Inventar des Bundes (KGS, BABS): A = national, B = regional bedeutend. Prüfung 30.12.2026: am Bundesplatz 3
+// (Bundeshaus) fehlte ein Hinweis. Kantonale Denkmalverzeichnisse sind nicht drin, darum steht der allgemeine Hinweis weiter im Bericht.
+async function loadSchutz(x: number, y: number, sx: number, sy: number): Promise<{ name: string; kategorie: 'A' | 'B' } | null> {
+  const e = 50;
+  const url = `${API}/all/MapServer/identify?geometryType=esriGeometryPoint&geometry=${x},${y}`
+    + `&imageDisplay=100,100,96&mapExtent=${x - e},${y - e},${x + e},${y + e}&tolerance=15&layers=all:ch.babs.kulturgueter&sr=2056&returnGeometry=false`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(5000) }).then((r) => r.json());
+  for (const it of res.results || []) {
+    const a = it.attributes || {};
+    const d = Math.min(Math.hypot(a.x - x, a.y - y), Math.hypot(a.x - sx, a.y - sy));
+    if (!(d <= 8)) continue; // nur das Objekt an dieser Adresse, nicht das Nachbarhaus
+    const k = String(a.kgs_kategorie || '').charAt(0);
+    if (k === 'A' || k === 'B') return { name: String(a.beschreibung || ''), kategorie: k };
+  }
+  return null;
+}
+
 /** Lädt alle Dachflächen im Umkreis und markiert die Flächen des Gebäudes an der Adresse. */
 export async function analyseRoof(x: number, y: number, egid?: string, lang: 'de' | 'fr' = 'de'): Promise<RoofResult> {
   const building = egid ? await loadBuilding(egid) : null;
@@ -224,6 +242,7 @@ export async function analyseRoof(x: number, y: number, egid?: string, lang: 'de
     + `&imageDisplay=100,100,96&mapExtent=${sx - e},${sy - e},${sx + e},${sy + e}&tolerance=${Math.round((r / (2 * e)) * 100)}`
     + `&layers=all:ch.bfe.solarenergie-eignung-daecher&sr=2056&returnGeometry=true&limit=300&lang=${lang}`;
   const bestandP = loadBestand(x, y, sx, sy, egid).catch(() => null);
+  const schutzP = loadSchutz(x, y, sx, sy).catch(() => null);
   const res = await fetch(url).then((resp) => resp.json());
   const faces: RoofFace[] = (res.results || []).map((it: any) => {
     const p = it.properties, rings = ringsOf(it.geometry);
@@ -293,7 +312,7 @@ export async function analyseRoof(x: number, y: number, egid?: string, lang: 'de
     f.modules = st.modules; f.kwp = st.kwp; f.kwh = st.kwh; f.moduleArea = st.modules * LAYOUT.module.long * LAYOUT.module.short;
   }
   classifyFaces(list);
-  return { faces: list, center: lv95ToWgs84(sx, sy), building, outdated: exact?.length ? null : outdated, exakt: !!exact?.length, bestand: await bestandP };
+  return { faces: list, center: lv95ToWgs84(sx, sy), building, outdated: exact?.length ? null : outdated, exakt: !!exact?.length, bestand: await bestandP, schutz: await schutzP };
 }
 
 const winkel = (a: number, b: number) => Math.abs((((a - b) % 360) + 540) % 360 - 180);

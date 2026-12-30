@@ -8,7 +8,7 @@ import { offerUrl, readLeadParams, type Interest, type LeadParams } from '../../
 import { analyseRoof, defaultSelection, type RoofResult } from '../../../lib/roof';
 import { summarizeRoof, planRoof, KWP_PER_MODULE } from '../../../lib/roofLayout';
 import {
-  chfSpan, costBreakdown, manualKwpLow, storageCompare, storageRows, numSpan, paybackText, pctSpan, scenarioTable, solarAssumptions, solarNotices, grossAssumptions, grossText, solarRange, subsidyText, SOLAR,
+  chfSpan, costBreakdown, manualKwpLow, storageCompare, storageRows, numSpan, paybackText, pctSpan, scenarioTable, solarAssumptions, solarNotices, schutzText, grossAssumptions, grossText, solarRange, subsidyText, SOLAR,
   betriebPreis,
   TIEF_ERTRAG, tiefErtragText,
 } from '../../../lib/solarScenarios';
@@ -24,7 +24,7 @@ import { useRoofScan } from '../../../lib/roofImage';
 import { useMeldung } from '../../../lib/meldung';
 import {
   AddressSearch, CashChart, Gauge, HowCalculated, Kpi, MailForm, NumField, OfferCta, ResultNotices, Seg, TariffFields, Toggle,
-  num, searchAddress, type Hit, type Lang,
+  num, searchAddress, exactHit, type Hit, type Lang,
 } from './shared';
 
 const BATT = ['0', '5', '7.5', '10', '12.5', '15', '20'] as const;
@@ -235,6 +235,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
   const [evUse, setEvUse] = useState<Use>('nein');
   const [building, setBuilding] = useState<Building>('efh');
   const [periode, setPeriode] = useState<Periode3>('offen');
+  const [prefill, setPrefill] = useState<string>();
   const [pvDa, setPvDa] = useState<'ja' | 'nein' | ''>(''); // bestehende Solaranlage auf dem Dach (Angabe Kunde, vorbelegt aus dem Bundesregister)
   const hp = hpUse === 'neu', ev = evUse === 'neu';
   const [bat, setBat] = useState<(typeof BATT)[number]>('0');
@@ -277,7 +278,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
     const x = Number(q.get('x')), y = Number(q.get('y'));
     if (p.adresse && x && y) { pickAddress({ label: p.adresse, egid: p.egid ?? '', x, y, canton: q.get('kanton') ?? undefined }); return; }
     // Halora: nur Adresse übergeben (Einstieg Startseite) → Adresse suchen und Dach direkt laden
-    if (p.adresse) { searchAddress(p.adresse).then((h) => { if (h[0]) pickAddress(h[0]); }).catch(() => {}); return; }
+    if (p.adresse) { searchAddress(p.adresse).then((h) => { const e = exactHit(p.adresse!, h); if (e) pickAddress(e); else setPrefill(p.adresse!); }).catch(() => {}); return; }
     if (p.kwp && p.kwp > 0 && p.kwp <= 2000) { setKwpIn(p.kwp); setManual(true); setPhase('calc'); }
   }, []);
 
@@ -351,7 +352,8 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
     roof: useRoof, masked: useRoof && !!sum?.masked, geschaetzt: useRoof && !!analysis?.faces.some((f) => selected.has(f.id) && f.geschaetzt), pvgis: useRoof && !!analysis?.faces.some((f) => selected.has(f.id) && f.pvgis), kwp, battery, existingBuilding: existing, hp, ev, sizing: useRoof ? sizing : undefined,
     business: building === 'betrieb', typ: building, periode, hpInBase: hpUse === 'basis', evInBase: evUse === 'basis',
   }), [L, price, effPrice, feedIn, yieldMid, useRoof, kwp, battery, existing, hpUse, evUse, sizing, building, periode]);
-  const notices = solarNotices(L, useRoof, useRoof ? yieldMid : undefined);
+  const schutzTxt = analysis?.schutz && hit ? schutzText(L, analysis.schutz) : undefined;
+  const notices = [...(schutzTxt ? [schutzTxt] : []), ...solarNotices(L, useRoof, useRoof ? yieldMid : undefined)];
 
   const roofRange = sum && sum.kwp > 0 && (
     <div class="ec-roof">
@@ -382,13 +384,14 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
           <div class="ec-pane">
             <h2 class="ec-q">{t.addrTitle}</h2>
             <p class="ec-lead">{t.addrLead}</p>
-            <AddressSearch lang={L} id="sc-addr" onPick={pickAddress} initial={hit?.label} />
+            <AddressSearch lang={L} id="sc-addr" onPick={pickAddress} initial={hit?.label} prefill={prefill} />
             {roofState === 'loading' && <p class="tl-msg" role="status"><span class="tl-spin" />{t.loading}</p>}
             {roofState === 'error' && <p class="tl-msg" role="alert">{t.error}</p>}
             {roofState === 'none' && <p class="tl-msg" role="status">{analysis?.building?.year && analysis.building.year >= 2015 ? t.neubau(analysis.building.year) : t.noRoof}</p>}
             {roofState === 'ok' && analysis?.outdated && <p class="tl-msg" role="status">{t.outdated(analysis.outdated.data, analysis.outdated.built)}</p>}
             {roofState === 'ok' && analysis && !analysis.outdated && (
               <>
+                {schutzTxt && <p class="tl-msg" role="status"><strong>{schutzTxt}</strong></p>}
                 {analysis.bestand ? (
                   // Prüfung 30.12.2026: bestehende Anlage laut Bundesregister → keine neue Vollbelegung, persönlich prüfen
                   <>
@@ -515,6 +518,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
               <p class="eyebrow sc-eyebrow">{t.result} · {numSpan(r.kwp, L, 0, 1)} {u}
                 <button type="button" class="sc-change tl-noprint" onClick={() => goTo('#sc-top')}>{t.change}</button></p>
               {bestandTxt && <p class="tl-msg" role="status"><strong>{bestandTxt}</strong></p>}
+              {schutzTxt && <p class="tl-msg" role="status"><strong>{schutzTxt}</strong></p>}
               <dl class="tl-out__big">
                 <Kpi big label={t.prod} value={numSpan(r.prod, L, 100)} unit="kWh" sub={t.perYear} />
                 <Kpi big label={L === 'de' ? 'Anlagengrösse' : 'Taille'} value={numSpan(r.kwp, L, 0, 1)} unit={u} />
@@ -537,6 +541,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
               <p class="eyebrow sc-eyebrow">{t.result} · {numSpan(r.kwp, L, 0, 1)} {u}
                 <button type="button" class="sc-change tl-noprint" onClick={() => goTo('#sc-top')}>{t.change}</button></p>
               {bestandTxt && <p class="tl-msg" role="status"><strong>{bestandTxt}</strong></p>}
+              {schutzTxt && <p class="tl-msg" role="status"><strong>{schutzTxt}</strong></p>}
               <dl class="tl-out__big">
                 <Kpi big label={t.payback} value={r.payback.low === null ? `> ${ASSUMPTIONS.lifetime}` : pt.short} unit={t.years} sub={pt.mid} />
                 {!r.flags.business && <Kpi big label={t.gain} value={chfSpan(r.gain, L)} />}

@@ -523,6 +523,14 @@ export function tiefErtragText(lang: Lang) {
     ? 'Die gewählten Flächen liefern laut Bundesdaten wenig Strom (unter 600 kWh pro kWp, z. B. steile Nordseite oder Schatten). Wir rechnen mit diesem tiefen Wert und prüfen vor Ort, ob sich die Flächen lohnen.'
     : 'Selon les données fédérales, les pans choisis produisent peu (moins de 600 kWh par kWc, p. ex. face nord raide ou ombre). Nous calculons avec cette valeur basse et vérifions sur place si ces pans en valent la peine.';
 }
+/** Gebäude im KGS-Inventar des Bundes (Prüfung 30.12.2026, Bundesplatz 3 Bern) */
+export function schutzText(lang: Lang, s: { name: string; kategorie: 'A' | 'B' }) {
+  const nat = s.kategorie === 'A';
+  return lang === 'de'
+    ? `Denkmalschutz: Dieses Gebäude${s.name ? ` (${s.name})` : ''} steht im Kulturgüterinventar des Bundes als Objekt von ${nat ? 'nationaler' : 'regionaler'} Bedeutung. Eine Solaranlage braucht hier eine Bewilligung der Denkmalpflege und kann deutlich kleiner ausfallen, anders aussehen oder nicht möglich sein. Das klären wir vor der Offerte.`
+    : `Protection du patrimoine : ce bâtiment${s.name ? ` (${s.name})` : ''} figure à l’inventaire fédéral des biens culturels comme objet d’importance ${nat ? 'nationale' : 'régionale'}. Une installation solaire nécessite ici une autorisation du service des monuments et peut être nettement plus petite, différente ou impossible. Nous le clarifions avant l’offre.`;
+}
+
 export function solarNotices(lang: Lang, roof: boolean, yieldPerKwp?: number) {
   const de = lang === 'de';
   const n = [
