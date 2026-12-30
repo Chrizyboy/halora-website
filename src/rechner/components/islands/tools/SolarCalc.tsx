@@ -8,7 +8,7 @@ import { offerUrl, readLeadParams, type Interest, type LeadParams } from '../../
 import { analyseRoof, defaultSelection, type RoofResult } from '../../../lib/roof';
 import { summarizeRoof, planRoof, KWP_PER_MODULE } from '../../../lib/roofLayout';
 import {
-  chfSpan, costBreakdown, manualKwpLow, storageCompare, storageRows, numSpan, paybackText, pctSpan, scenarioTable, solarAssumptions, solarNotices, vorbehaltText, grossAssumptions, grossText, solarRange, subsidyText, SOLAR,
+  chfSpan, costBreakdown, manualKwpLow, storageCompare, storageRows, numSpan, paybackText, pctSpan, scenarioTable, solarAssumptions, solarNotices, vorbehaltText, indikativText, solarRange, subsidyText, SOLAR,
   betriebPreis,
   TIEF_ERTRAG, tiefErtragText,
 } from '../../../lib/solarScenarios';
@@ -443,7 +443,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
   const tb = r ? scenarioTable(r, L) : null;
   // bestehende Anlage: «Ohne Dach nach Verbrauch rechnen» → Hinweis bleibt im Ergebnis und im Bericht (Prüfung 30.12.2026)
   const bestandTxt = analysis?.bestand && hit ? t.bestandManual(num(analysis.bestand.kw, L, 1), analysis.bestand.seit) : undefined;
-  const gt = grossText(L);
+  const ind = r?.flags.indikativ ? indikativText(L, r.mid.kwp) : null;
   const buildReport = () => buildSolarReport({
     lang: L, tool: 'solarrechner', range: r!, assumptions, notices, offerUrl: offerUrl(L, params),
     address: useRoof ? hit?.label : undefined, canton: hit?.canton,
@@ -505,30 +505,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
       </form>
 
       <div class="tl-out" aria-live="polite">
-        {r && r.flags.gross ? (
-          // Prüfung 30.12.2026 (A07): über 300 kWp nur Dachpotenzial und Jahresertrag, keine Preise
-          <>
-            <div class="tl-out__hero fase fase--lg" id="sc-result" ref={heroRef}>
-              <p class="eyebrow sc-eyebrow">{t.result} · {numSpan(r.kwp, L, 0, 1)} {u}
-                <button type="button" class="sc-change tl-noprint" onClick={() => goTo('#sc-top')}>{t.change}</button></p>
-              {bestandTxt && <p class="tl-msg" role="status"><strong>{bestandTxt}</strong></p>}
-              <dl class="tl-out__big">
-                <Kpi big label={t.prod} value={numSpan(r.prod, L, 100)} unit="kWh" sub={t.perYear} />
-                <Kpi big label={L === 'de' ? 'Anlagengrösse' : 'Taille'} value={numSpan(r.kwp, L, 0, 1)} unit={u} />
-              </dl>
-              <p class="sc-sum"><b>{gt.title}</b> · {gt.text}</p>
-              <div class="sc-biz__row tl-noprint">
-                <a class="btn" href={offerUrl(L, { ...params, quelle: 'solarrechner-gross-kauf', anliegen: 'kauf' })}><b>{t.bizBuy}</b><small>{t.bizBuySub}</small></a>
-                <a class="btn btn--ghost" href={offerUrl(L, { ...params, quelle: 'solarrechner-gross-contracting', anliegen: 'contracting' })}><b>{t.bizContract}</b><small>{t.bizContractSub}</small></a>
-              </div>
-              <div class="sc-rep tl-noprint">
-                <ReportButton lang={L} build={buildReport} label={t.repPdf} className="sc-rep__btn" />
-              </div>
-            </div>
-            <HowCalculated lang={L} items={grossAssumptions(assumptions)} />
-            <ResultNotices lang={L} items={notices} />
-          </>
-        ) : r && pt && tb ? (
+        {r && pt && tb ? (
           <>
             <div class="tl-out__hero fase fase--lg" id="sc-result" ref={heroRef}>
               <p class="eyebrow sc-eyebrow">{t.result} · {numSpan(r.kwp, L, 0, 1)} {u}
@@ -540,6 +517,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
                 <Kpi big label={t.net} value={chfSpan(r.net, L)} sub={r.flags.business ? (L === 'de' ? 'nach Förderung' : 'après subvention') : t.netSub} />
               </dl>
               <p class="sc-sum"><b>{t.payback}{L === 'fr' ? ' : ' : ': '}{pt.range}</b> · {pt.mid}</p>
+              {ind && <p class="tl-msg" role="status"><strong>{ind.title}.</strong> {ind.text}</p>}
               <a class="btn tl-cta__main sc-offer tl-noprint" href={offerUrl(L, params)}>
                 {useRoof ? t.ctaRoof : t.cta}
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" /></svg>
@@ -648,7 +626,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
           <div class="tl-note" role="status"><p>{cons == null ? t.consAsk : t.noneSelected}</p></div>
         )}
       </div>
-      {r && pt && !r.flags.gross && !heroSeen && (
+      {r && pt && !heroSeen && (
         <div class="sc-bar tl-noprint" role="region" aria-label={t.result}>
           <p><b>{r.payback.low === null ? `> ${ASSUMPTIONS.lifetime}` : pt.short} {t.years}</b><span>{chfSpan(r.net, L)} {t.barNet}</span></p>
           <button type="button" class="btn" onClick={() => goTo('#sc-result')}>{t.barShow}</button>

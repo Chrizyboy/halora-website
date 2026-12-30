@@ -5,7 +5,7 @@ import { ASSUMPTIONS, type Household } from '../../../lib/energy';
 import { offerUrl, type Interest, type LeadParams } from '../../../lib/lead';
 import { analyseRoof, defaultSelection, type RoofResult } from '../../../lib/roof';
 import { summarizeRoof } from '../../../lib/roofLayout';
-import { chfSpan, numSpan, paybackText, solarAssumptions, solarNotices, solarRange, grossText, SOLAR } from '../../../lib/solarScenarios';
+import { chfSpan, numSpan, paybackText, solarAssumptions, solarNotices, solarRange, indikativText, SOLAR } from '../../../lib/solarScenarios';
 import { buildSolarReport } from '../../report/solarReport';
 import { roofImageFromAnalysis } from '../../report/geo';
 import { track } from '../../../lib/track';
@@ -144,11 +144,12 @@ export default function HeroSolar() {
             <>
               <p class="hs-kwp"><b>{num(sum.kwpLow, L, 1)}–{num(sum.kwp, L, 1)} kWp</b> · {num(sum.modulesLow, L)}–{num(sum.modules, L)} Module{scan.mask?.uncertain ? ' (grobe Schätzung)' : ''} · {numSpan(r.prod, L, 100)} kWh im Jahr</p>
               {analysis.bestand && <p class="hs-msg">{`Laut Bundesregister ist hier schon eine Solaranlage mit ${num(analysis.bestand.kw, L, 1)} kW in Betrieb${analysis.bestand.seit ? ` (seit ${analysis.bestand.seit})` : ''}. Die Zahlen zeigen eine zusätzliche Anlage; ob dafür Platz ist, klären wir vor Ort.`}</p>}
-              {r.flags.gross ? <p class="hs-msg"><b>{grossText(L).title}.</b> {grossText(L).text}</p> : <dl class="hs-kpis">
+              <dl class="hs-kpis">
                 <Kpi big label="Amortisation" value={r.payback.low === null ? `> ${ASSUMPTIONS.lifetime}` : pt.short} unit="Jahre" />
                 <Kpi big label="Kosten nach Förderung" value={chfSpan(r.net, L)} />
                 {!r.flags.business && <Kpi big label={`Gewinn nach ${ASSUMPTIONS.lifetime} Jahren`} value={chfSpan(r.gain, L)} />}
-              </dl>}
+              </dl>
+              {r.flags.indikativ && <p class="hs-msg"><b>{indikativText(L, r.mid.kwp).title}.</b> {indikativText(L, r.mid.kwp).text}</p>}
               <div class="hs-in">
                 <NumField id="hs-cons" label="Stromverbrauch pro Jahr" value={cons} onChange={setCons} unit="kWh" min={0} max={500000} />
                 <Seg name="hs-bat" label="Batteriespeicher" value={bat} options={BATT.map((b) => [b, b === '0' ? 'Ohne' : `${b} kWh`] as [typeof b, string])} onChange={setBat} />
