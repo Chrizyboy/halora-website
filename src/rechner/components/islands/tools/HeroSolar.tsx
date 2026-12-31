@@ -1,13 +1,13 @@
 // Solarrechner direkt im Startbild: gleiche Rechenlogik wie SolarCalc, aber kompakt (Dach links, Ergebnis rechts),
 // damit das Ergebnis ohne Seitenwechsel und ohne Scrollen sichtbar ist. Start über das Ereignis «halora:dach» (EnergieStart).
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { ASSUMPTIONS, type Household } from '../../../lib/energy';
+import { ASSUMPTIONS, recommendKwp, type Household } from '../../../lib/energy';
 import { offerUrl, type Interest, type LeadParams } from '../../../lib/lead';
 import { analyseRoof, defaultSelection, type RoofResult } from '../../../lib/roof';
-import { summarizeRoof } from '../../../lib/roofLayout';
+import { summarizeRoof, planRoof, KWP_PER_MODULE } from '../../../lib/roofLayout';
 import { chfSpan, numSpan, paybackText, solarAssumptions, solarNotices, solarRange, grossText, indikativText, SOLAR } from '../../../lib/solarScenarios';
 import { buildSolarReport } from '../../report/solarReport';
-import { roofImageFromAnalysis } from '../../report/geo';
+import { roofImageFromAnalysis, planModules } from '../../report/geo';
 import { track } from '../../../lib/track';
 import { useRoofScan } from '../../../lib/roofImage';
 import BestandBox from './BestandBox';
@@ -62,11 +62,19 @@ export default function HeroSolar() {
   const h: Household = { consumption: cons, heating: 'oel', hasHeatPump: false, ev: false };
   // nie anheben (Prüfung 29.12.2026): tiefer Ertrag bleibt tief; nur nach oben gegen Datenfehler begrenzt
   const clampY = (y: number) => Math.min(YIELD_CLAMP[1], y > 0 ? y : ASSUMPTIONS.yieldDefault);
-  const r = useMemo(() => {
+  // Anlagengrösse nach Verbrauch wie Solarrechner und Energierechner (Entscheid Chris 28.12.2026): ganze Module auf den
+  // ertragreichsten gewählten Flächen; das ganze Dach zeigt die Startseite nur als «Platz auf dem Dach»
+  const plan = useMemo(() => {
     if (!sum || sum.kwp <= 0) return null;
-    const yieldMid = clampY(sum.yieldPerKwp), yieldLow = clampY(sum.kwpLow ? sum.kwhLow / sum.kwpLow : sum.yieldPerKwp);
-    return solarRange({ kwpLow: sum.kwpLow, kwp: sum.kwp, yieldPerKwp: yieldMid, yieldLow, household: h, battery, price: SOLAR.price, feedIn: SOLAR.feedIn, existingBuilding: true });
-  }, [sum, cons, battery]);
+    const nNeed = Math.max(1, Math.round(recommendKwp(null, cons, clampY(sum.yieldPerKwp)).target / KWP_PER_MODULE));
+    return { mid: planRoof(sum, Math.min(nNeed, sum.modules)), low: planRoof(sum, Math.min(nNeed, sum.modulesLow)) };
+  }, [sum, cons]);
+  const r = useMemo(() => {
+    if (!sum || !plan || plan.mid.kwp <= 0) return null;
+    const yieldMid = clampY(plan.mid.yieldPerKwp), yieldLow = clampY(plan.low.yieldPerKwp || plan.mid.yieldPerKwp);
+    return solarRange({ kwpLow: plan.low.kwp, kwp: plan.mid.kwp, yieldPerKwp: yieldMid, yieldLow, household: h, battery, price: SOLAR.price, feedIn: SOLAR.feedIn, existingBuilding: true });
+  }, [sum, plan, cons, battery]);
+  const nPlan = plan ? plan.mid.modules : 0;
 
   const zurueck = () => { setState('idle'); dispatchEvent(new CustomEvent('halora:zurueck')); };
   const kopf = (
@@ -77,8 +85,8 @@ export default function HeroSolar() {
   );
 
   useMeldung(state === 'ok' && !!r && !!hit, () => hit && r && sum ? { tool: 'startseite', adresse: hit.label, egid: hit.egid, leistungen: ['Solaranlage'], items: [
-    ['Anlage', `${num(sum.kwpLow, L, 1)}–${num(sum.kwp, L, 1)} kWp`], ['Strom pro Jahr', `${num(Math.round(r.mid.prod / 100) * 100, L)} kWh`],
-    ['Kosten nach Förderung', chfSpan(r.net, L)], ['Amortisation', paybackText(r.payback, L).short + ' Jahre'], ['Verbrauch', `${num(cons, L)} kWh`], ['Speicher', battery ? `${battery} kWh` : 'ohne'],
+    ['Anlage', `${num(r.mid.kwp, L, 1)} kWp, auf Verbrauch ausgelegt`], ['Platz auf dem Dach', `${num(sum.kwpLow, L, 1)}–${num(sum.kwp, L, 1)} kWp`], ['Strom pro Jahr', `${num(Math.round(r.mid.prod / 100) * 100, L)} kWh`],
+    ['Nettokosten nach Förderung und Steuern', chfSpan(r.net, L)], ['Amortisation', paybackText(r.payback, L).short + ' Jahre'], ['Verbrauch', `${num(cons, L)} kWh`], ['Speicher', battery ? `${battery} kWh` : 'ohne'],
   ] } : null);
   // Vorschau-Artefakt: dort sind geo.admin-Abfragen gesperrt (nicht halora.ch, Testseite oder lokal)
   const vorschau = typeof location !== 'undefined' && !/(^|\.)halora\.ch$|github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
@@ -116,25 +124,26 @@ export default function HeroSolar() {
       const yieldMid = clampY(sum.yieldPerKwp);
       const data = buildSolarReport({
         lang: L, tool: 'solarrechner', range: r, offerUrl: offerUrl(L, params), address: hit?.label, canton: hit?.canton,
-        assumptions: solarAssumptions({ lang: L, price: r.mid.price, business: r.flags.business, feedIn: SOLAR.feedIn, priceEdited: false, feedInEdited: false, yieldPerKwp: yieldMid, yieldSource: 'roof', roof: true, kwp: sum.kwp, battery, existingBuilding: true, hp: false, ev: false }),
-        notices: solarNotices(L, true, sum.yieldPerKwp),
-        roof: roofImageFromAnalysis(analysis.faces, selected, scan.mask?.uncertain ? [] : sum.moduleRects, sum.imageShift),
-        roofText: (scan.mask?.uncertain ? 'Grobe Schätzung (Lage auf dem Luftbild nicht eindeutig): ' : '') + `≈ ${num(sum.modulesLow, L)}–${num(sum.modules, L)} Module · ${num(sum.kwpLow, L, 1)}–${num(sum.kwp, L, 1)} kWp · Luftbild mit gewählten Flächen und möglicher Belegung`,
+        assumptions: solarAssumptions({ lang: L, price: r.mid.price, business: r.flags.business, feedIn: SOLAR.feedIn, priceEdited: false, feedInEdited: false, yieldPerKwp: r.mid.yieldPerKwp, yieldSource: 'roof', roof: true, kwp: r.mid.kwp, battery, existingBuilding: true, hp: false, ev: false }),
+        notices: solarNotices(L, true, r.mid.yieldPerKwp),
+        roof: roofImageFromAnalysis(analysis.faces, selected, scan.mask?.uncertain ? [] : sum.moduleRects, sum.imageShift, nPlan, sum.moduleGroups),
+        roofText: (scan.mask?.uncertain ? 'Grobe Schätzung (Lage auf dem Luftbild nicht eindeutig): ' : '') + `${num(nPlan, L)} Module · ${num(r.mid.kwp, L, 1)} kWp, auf Ihren Verbrauch ausgelegt · Platz auf dem Dach für bis zu ${num(sum.modules, L)} Module`,
         bestandText: analysis.bestand ? `Laut Bundesregister ist an dieser Adresse schon eine Solaranlage mit ${num(analysis.bestand.kw, L, 1)} kW in Betrieb${analysis.bestand.seit ? ` (seit ${analysis.bestand.seit})` : ''}. Die Berechnung zeigt eine zusätzliche Anlage auf den gewählten Flächen. Ob dafür Platz ist und was die bestehende Anlage an Ihrem Verbrauch schon deckt, klären wir vor Ort.` : undefined,
         consumption: cons, battery,
-        daten: { egid: hit?.egid, haushalt_kwh: cons, speicher_kwh: battery, module: sum.modules, dachflaeche_m2: Math.round(sum.roofArea), ertragsquelle: 'dach' },
+        daten: { egid: hit?.egid, haushalt_kwh: cons, speicher_kwh: battery, module: nPlan, auslegung: 'need', dachflaeche_m2: Math.round(sum.roofArea), ertragsquelle: 'dach' },
       });
       localStorage.setItem('ds-calc-report', JSON.stringify({ savedAt: Date.now(), data: { ...data, date: new Date().toISOString() } }));
     } catch { /* ignorieren */ }
   };
-  const details = '/solarrechner/?' + new URLSearchParams({ adresse: hit?.label ?? '', verbrauch: String(cons), ...(battery ? { speicher: bat } : {}) }).toString();
+  // gewählte Dachflächen mitgeben, damit der Solarrechner dieselbe Auswahl zeigt (Befund 31.12.2026)
+  const details = '/solarrechner/?' + new URLSearchParams({ adresse: hit?.label ?? '', verbrauch: String(cons), ...(battery ? { speicher: bat } : {}), ...(selected.size ? { flaechen: [...selected].join(',') } : {}) }).toString();
 
   return (
     <div class="hs is-ok">
       {kopf}
       <div class="hs-grid">
         <div class="hs-map">
-          <RoofMap lang={L} faces={analysis.faces} selected={selected} onToggle={toggleFace} modules={analysis.bestand ? [] : sum?.moduleRects ?? []} scan={scan} blocked={scan?.mask?.blocked} perFace={sum?.perFace} />
+          <RoofMap lang={L} faces={analysis.faces} selected={selected} onToggle={toggleFace} modules={analysis.bestand || !sum ? [] : planModules(sum.moduleRects, sum.moduleGroups, nPlan)} scan={scan} blocked={scan?.mask?.blocked} perFace={sum?.perFace} />
         </div>
         <div class="hs-out" aria-live="polite">
           {analysis.bestand ? (
@@ -142,11 +151,12 @@ export default function HeroSolar() {
             <BestandBox lang={L} kw={num(analysis.bestand.kw, L, 1)} kwNum={analysis.bestand.kw} seit={analysis.bestand.seit} adresse={hit?.label} egid={hit?.egid} quelle="startseite" />
           ) : r && pt && sum ? (
             <>
-              <p class="hs-kwp"><b>{num(sum.kwpLow, L, 1)}–{num(sum.kwp, L, 1)} kWp</b> · {num(sum.modulesLow, L)}–{num(sum.modules, L)} Module{scan.mask?.uncertain ? ' (grobe Schätzung)' : ''} · {numSpan(r.prod, L, 100)} kWh im Jahr</p>
+              <p class="hs-kwp"><b>{num(r.mid.kwp, L, 1)} kWp</b> · {num(nPlan, L)} Module, auf Ihren Verbrauch ausgelegt{scan.mask?.uncertain ? ' (grobe Schätzung)' : ''} · {numSpan(r.prod, L, 100)} kWh im Jahr</p>
+              <p class="hs-platz">Platz auf dem Dach: {num(sum.modulesLow, L)}–{num(sum.modules, L)} Module ({num(sum.kwpLow, L, 1)}–{num(sum.kwp, L, 1)} kWp)</p>
               {analysis.bestand && <p class="hs-msg">{`Laut Bundesregister ist hier schon eine Solaranlage mit ${num(analysis.bestand.kw, L, 1)} kW in Betrieb${analysis.bestand.seit ? ` (seit ${analysis.bestand.seit})` : ''}. Die Zahlen zeigen eine zusätzliche Anlage; ob dafür Platz ist, klären wir vor Ort.`}</p>}
               {r.flags.gross ? <p class="hs-msg"><b>{grossText(L).title}.</b> {grossText(L).text}</p> : <dl class="hs-kpis">
                 <Kpi big label="Amortisation" value={r.payback.low === null ? `> ${ASSUMPTIONS.lifetime}` : pt.short} unit="Jahre" />
-                <Kpi big label="Kosten nach Förderung" value={chfSpan(r.net, L)} />
+                <Kpi big label="Nettokosten nach Förderung und Steuern" value={chfSpan(r.net, L)} />
                 {!r.flags.business && <Kpi big label={`Gewinn nach ${ASSUMPTIONS.lifetime} Jahren`} value={chfSpan(r.gain, L)} />}
               </dl>}
               {r.flags.indikativ && !r.flags.gross && <p class="hs-msg"><b>{indikativText(L, r.mid.kwp).title}.</b> {indikativText(L, r.mid.kwp).text}</p>}

@@ -65,3 +65,6 @@
 .ec-mail__tel{display:grid!important;grid-template-columns:1fr!important;gap:6px;margin-top:10px}
 .ec-mail__tel input{width:100%;min-height:48px;border:1px solid #d2d2d7;border-radius:14px;padding:0 14px;font:inherit;background:#fff;color:#111}
 .ec-mail__tel input:focus{outline:none;border-color:#E8A317}
+/* dunkles Ergebnisfeld: Kontrast mindestens 4,5:1 (Befund 31.12.2026: Gold dunkel und Grau hatten nur 3,3:1) */
+.hr-calc .tl-out__hero .eyebrow{color:var(--orange)}
+.tl-out__hero .sc-offer__note{color:#a1a1a6}
