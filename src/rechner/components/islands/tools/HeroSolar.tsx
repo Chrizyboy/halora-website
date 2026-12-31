@@ -78,7 +78,7 @@ export default function HeroSolar() {
 
   useMeldung(state === 'ok' && !!r && !!hit, () => hit && r && sum ? { tool: 'startseite', adresse: hit.label, egid: hit.egid, leistungen: ['Solaranlage'], items: [
     ['Anlage', `${num(sum.kwpLow, L, 1)}–${num(sum.kwp, L, 1)} kWp`], ['Strom pro Jahr', `${num(Math.round(r.mid.prod / 100) * 100, L)} kWh`],
-    ['Kosten nach Förderung', chfSpan(r.net, L)], ['Amortisation', paybackText(r.payback, L).short + ' Jahre'], ['Verbrauch', `${num(cons, L)} kWh`], ['Speicher', battery ? `${battery} kWh` : 'ohne'],
+    ['Nettokosten nach Förderung und Steuern', chfSpan(r.net, L)], ['Amortisation', paybackText(r.payback, L).short + ' Jahre'], ['Verbrauch', `${num(cons, L)} kWh`], ['Speicher', battery ? `${battery} kWh` : 'ohne'],
   ] } : null);
   // Vorschau-Artefakt: dort sind geo.admin-Abfragen gesperrt (nicht halora.ch, Testseite oder lokal)
   const vorschau = typeof location !== 'undefined' && !/(^|\.)halora\.ch$|github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
@@ -127,7 +127,8 @@ export default function HeroSolar() {
       localStorage.setItem('ds-calc-report', JSON.stringify({ savedAt: Date.now(), data: { ...data, date: new Date().toISOString() } }));
     } catch { /* ignorieren */ }
   };
-  const details = '/solarrechner/?' + new URLSearchParams({ adresse: hit?.label ?? '', verbrauch: String(cons), ...(battery ? { speicher: bat } : {}) }).toString();
+  // gewählte Dachflächen mitgeben, damit der Solarrechner dieselbe Auswahl zeigt (Befund 31.12.2026)
+  const details = '/solarrechner/?' + new URLSearchParams({ adresse: hit?.label ?? '', verbrauch: String(cons), ...(battery ? { speicher: bat } : {}), ...(selected.size ? { flaechen: [...selected].join(',') } : {}) }).toString();
 
   return (
     <div class="hs is-ok">
@@ -146,7 +147,7 @@ export default function HeroSolar() {
               {analysis.bestand && <p class="hs-msg">{`Laut Bundesregister ist hier schon eine Solaranlage mit ${num(analysis.bestand.kw, L, 1)} kW in Betrieb${analysis.bestand.seit ? ` (seit ${analysis.bestand.seit})` : ''}. Die Zahlen zeigen eine zusätzliche Anlage; ob dafür Platz ist, klären wir vor Ort.`}</p>}
               {r.flags.gross ? <p class="hs-msg"><b>{grossText(L).title}.</b> {grossText(L).text}</p> : <dl class="hs-kpis">
                 <Kpi big label="Amortisation" value={r.payback.low === null ? `> ${ASSUMPTIONS.lifetime}` : pt.short} unit="Jahre" />
-                <Kpi big label="Kosten nach Förderung" value={chfSpan(r.net, L)} />
+                <Kpi big label="Nettokosten nach Förderung und Steuern" value={chfSpan(r.net, L)} />
                 {!r.flags.business && <Kpi big label={`Gewinn nach ${ASSUMPTIONS.lifetime} Jahren`} value={chfSpan(r.gain, L)} />}
               </dl>}
               {r.flags.indikativ && !r.flags.gross && <p class="hs-msg"><b>{indikativText(L, r.mid.kwp).title}.</b> {indikativText(L, r.mid.kwp).text}</p>}

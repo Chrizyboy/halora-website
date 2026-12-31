@@ -261,7 +261,9 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
     try {
       const r = await analyseRoof(h.x, h.y, h.egid, lang);
       const found = r.faces.some((f) => f.ownBuilding && f.kwp > 0);
-      setAnalysis(r); setSelected(defaultSelection(r.faces)); setRoofState(found ? 'ok' : 'none');
+      // von der Startseite («Alle Details»): dort gewählte Dachflächen übernehmen, sonst Standardauswahl
+      const mit = new URLSearchParams(location.search).get('flaechen')?.split(',').filter((id) => r.faces.some((f) => f.id === id)) ?? [];
+      setAnalysis(r); setSelected(mit.length ? new Set(mit) : defaultSelection(r.faces)); setRoofState(found ? 'ok' : 'none');
     } catch { setRoofState('error'); }
   }
 
@@ -364,7 +366,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
   // ---------- Schritt 1: Adresse & Dach ----------
   useMeldung(phase === 'calc' && !!range && !!hit, () => hit && range ? { tool: 'solarrechner', adresse: hit.label, egid: hit.egid, leistungen: ['Solaranlage'], items: [
     ['Anlage', `${num(range.kwp.low, L, 1)}–${num(range.kwp.high, L, 1)} kWp`], ['Strom pro Jahr', `${num(Math.round(range.mid.prod / 100) * 100, L)} kWh`],
-    ['Kosten nach Förderung', chfSpan(range.net, L)], ['Amortisation', paybackText(range.payback, L).short + ' Jahre'], ['Verbrauch', `${num(consVal, L)} kWh`], ['Speicher', battery ? `${battery} kWh` : 'ohne'],
+    [range.tax.high > 0 ? 'Nettokosten nach Förderung und Steuern' : 'Nettokosten nach Förderung', chfSpan(range.net, L)], ['Amortisation', paybackText(range.payback, L).short + ' Jahre'], ['Verbrauch', `${num(consVal, L)} kWh`], ['Speicher', battery ? `${battery} kWh` : 'ohne'],
     ['Wärmepumpe', hpUse === 'neu' ? 'kommt dazu' : hpUse === 'basis' ? 'schon im Verbrauch' : 'nein'], ['Elektroauto', evUse === 'neu' ? 'kommt dazu' : evUse === 'basis' ? 'schon im Verbrauch' : 'nein'],
     ['Gebäude', range.flags.business ? 'Betrieb' : building === 'mfh' ? 'Mehrfamilienhaus' : 'Einfamilienhaus'], ['Inbetriebnahme', periode === 'offen' ? 'offen' : periode === 'bis' ? 'bis 31.3.2027' : 'ab 1.4.2027'],
   ] } : null);
