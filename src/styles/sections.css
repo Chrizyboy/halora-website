@@ -811,7 +811,8 @@
 .hs-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(18px,2.4vw,32px);align-items:start}
 .hs-map .rm__map{height:clamp(300px,calc(100svh - 330px),520px);border-radius:18px}
 .hs-map .rm{margin:0}
-.hs-kwp{margin:0 0 14px;font-size:15px;color:var(--mut)}
+.hs-kwp{margin:0 0 4px;font-size:15px;color:var(--mut)}
+.hs-platz{margin:0 0 14px;font-size:13.5px;color:var(--mut)}
 .hs-kwp b{color:var(--ink);font-size:20px;font-weight:600}
 .hs-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 18px;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .hs-kpis .tl-kpi b{font-size:clamp(20px,1.7vw,26px)}
