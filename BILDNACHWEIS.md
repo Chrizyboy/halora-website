@@ -9,6 +9,7 @@ Alle Fotos von Pexels (https://www.pexels.com/de-de/lizenz/): kostenlose gewerbl
 | public/img/stock/dach-* | https://www.pexels.com/de-de/foto/31771166/ |
 | public/img/stock/klima-* | https://www.pexels.com/de-de/foto/41253546/ |
 | public/img/stock/hero-* | https://www.pexels.com/de-de/foto/16427010/ |
+| public/video/strom-film-* | Film von The New Black (KI) aus dem Startfoto hero-* (Pexels 16427010), 31.12.2026 |
 - img/muri-weit-*.webp: Luftbild SWISSIMAGE © swisstopo (Geodaten des Bundes, freie Nutzung mit Quellenangabe)
 
 ## Fotos Leistungsbausteine, Förderung, Offerte, Service (14.12.2026, Pexels-Lizenz, gratis gewerblich, ohne Nennung)
