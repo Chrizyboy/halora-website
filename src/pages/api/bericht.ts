@@ -68,7 +68,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
 <p style="margin:0 0 18px">Hier ist Ihr Ergebnis aus dem ${rechner}${pdf ? `, den ausführlichen Bericht${mitSolar ? ' mit Luftbild' : ''} finden Sie als PDF im Anhang` : ''}. Die Werte sind eine erste Einschätzung als Bandbreite; die verbindliche Offerte erstellen wir nach einer kostenlosen Besichtigung.</p>
 ${tabelle}
 ${ann.length ? `<p style="margin:22px 0 6px;font-weight:600">So wurde gerechnet</p><ul class="d-m" style="margin:0;padding-left:18px;color:#555;font-size:13px">${ann.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
-${b.followup ? '<p style="margin:20px 0 0">Sie wünschen eine persönliche Einschätzung: Wir melden uns innert eines Arbeitstags bei Ihnen.</p>' : ''}
+${b.followup ? '<p style="margin:20px 0 0">Sie wünschen eine persönliche Einschätzung: Wir melden uns innert zwei Arbeitstagen bei Ihnen.</p>' : ''}
 <p style="margin:22px 0 0"><a href="https://www.halora.ch/offerte/" style="display:inline-block;background:#E8A317;color:#111;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:600">Kostenlose Beratung anfragen</a></p>
 <p style="margin:22px 0 0">Freundliche Grüsse<br>Ihr Halora-Team</p>`);
   try {

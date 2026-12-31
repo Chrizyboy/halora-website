@@ -303,7 +303,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
     return {
       lang: 'de', tool: 'energierechner', title: teile.size === 1 ? `${TEIL_NAME[[...teile][0]]}: Einschätzung` : 'Energie-Einschätzung', address: adr, canton: hit?.canton, blocks, assumptions: ann,
       notices: ['Alles Richtwerte inklusive Montage. Verbindlich ist die Offerte nach der kostenlosen Besichtigung.', ...(solarTeil?.notices ?? [])],
-      cta: { label: teile.size > 1 ? 'Offerte für alles anfragen' : 'Offerte anfragen', url: `/offerte/?${off}`, text: 'Ihre Angaben sind im Formular bereits ausgefüllt. Wir antworten innert eines Arbeitstags.' },
+      cta: { label: teile.size > 1 ? 'Offerte für alles anfragen' : 'Offerte anfragen', url: `/offerte/?${off}`, text: 'Ihre Angaben sind im Formular bereits ausgefüllt. Wir antworten innert zwei Arbeitstagen.' },
       kwpBand: solarTeil?.kwpBand,
       annahmen: SOLAR.version,
       // gleiche Zahlen wie im Bericht als eigene Felder fürs CRM

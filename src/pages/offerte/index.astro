@@ -109,7 +109,7 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
             </div>
             <label class="f"><span>Möchten Sie uns noch etwas sagen?</span><textarea name="nachricht" rows="4"></textarea></label>
             <input type="hidden" name="datenschutz" value="ja" /><p class="lf-ds">Ihre Angaben verwenden wir nur für Ihre Anfrage. Mehr dazu im <a href="/datenschutz/">Datenschutz</a>.</p>
-            <p class="ow-next-who"><b>So geht es weiter:</b> <span data-who>Jemand aus unserem Team in Muri ruft Sie innert eines Arbeitstags an oder schreibt Ihnen und vereinbart einen Termin für die kostenlose Erstberatung bei Ihnen vor Ort.</span></p>
+            <p class="ow-next-who"><b>So geht es weiter:</b> <span data-who>Jemand aus unserem Team in Muri ruft Sie innert zwei Arbeitstagen an oder schreibt Ihnen und vereinbart einen Termin für die kostenlose Erstberatung bei Ihnen vor Ort.</span></p>
           </fieldset>
 
           <p class="lf-msg" role="status" aria-live="polite"></p>
@@ -126,7 +126,7 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
         <div class="ow-card" data-card-std>
           <p class="ow-ct">Das erhalten Sie</p>
           <ul>
-            <li><span class="ring"></span><div><b>Antwort innert eines Arbeitstags</b><small>persönlich, nicht automatisch</small></div></li>
+            <li><span class="ring"></span><div><b>Antwort innert zwei Arbeitstagen</b><small>persönlich, nicht automatisch</small></div></li>
             <li><span class="ring"></span><div><b>Kostenlose Erstberatung vor Ort</b><small>wir schauen uns alles an</small></div></li>
             <li><span class="ring"></span><div><b>Offerte zum Fixpreis</b><small>inklusive Förderung</small></div></li>
           </ul>
@@ -134,7 +134,7 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
         <div class="ow-card" data-card-svc hidden>
           <p class="ow-ct">Für Ihren Serviceauftrag</p>
           <ul>
-            <li><span class="ring"></span><div><b>Rückmeldung innert eines Arbeitstags</b><small>mit einem Terminvorschlag</small></div></li>
+            <li><span class="ring"></span><div><b>Rückmeldung innert zwei Arbeitstagen</b><small>mit einem Terminvorschlag</small></div></li>
             <li><span class="ring"></span><div><b>Preise vorab bekannt</b><small>siehe <a href="/service/" style="color:#fff">Service und Wartung</a></small></div></li>
             <li><span class="ring"></span><div><b>Auch für Anlagen anderer Firmen</b><small>sofern wir das Fabrikat betreuen können</small></div></li>
           </ul>
@@ -242,7 +242,7 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
     next.classList.toggle('btn-gold', !skip); next.classList.toggle('btn-line', skip);
     const onlySvc = sel().length > 0 && sel().every((v) => v === 'service');
     (document.querySelector('[data-card-std]') as HTMLElement).hidden = onlySvc; (document.querySelector('[data-card-svc]') as HTMLElement).hidden = !onlySvc;
-    (f.querySelector('[data-who]') as HTMLElement).textContent = onlySvc ? 'Wir melden uns innert eines Arbeitstags mit einem Terminvorschlag für den Serviceeinsatz.' : 'Jemand aus unserem Team in Muri ruft Sie innert eines Arbeitstags an oder schreibt Ihnen und vereinbart einen Termin für die kostenlose Erstberatung bei Ihnen vor Ort.';
+    (f.querySelector('[data-who]') as HTMLElement).textContent = onlySvc ? 'Wir melden uns innert zwei Arbeitstagen mit einem Terminvorschlag für den Serviceeinsatz.' : 'Jemand aus unserem Team in Muri ruft Sie innert zwei Arbeitstagen an oder schreibt Ihnen und vereinbart einen Termin für die kostenlose Erstberatung bei Ihnen vor Ort.';
     nEl.textContent = String(step + 1); tEl.textContent = String(list.length); bar.style.width = ((step + 1) / list.length) * 100 + '%';
     msg.textContent = ''; msg.className = 'lf-msg';
     const labels = (name: string) => [...f.querySelectorAll<HTMLInputElement>(`[name=${name}]:checked`)].map((i) => i.closest('label')!.textContent!.trim());
@@ -300,7 +300,7 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
       if (j.gespeichert && j.id) (window as any).haloraConversion?.(j.id);
       if (!r.ok || !j.ok) throw new Error(j.error || 'Senden fehlgeschlagen.');
       localStorage.removeItem(KEY); localStorage.removeItem('ds-calc-report'); (window as any).haloraZaehlen?.('anfrage_gesendet'); (window as any).haloraConversion?.(j.id);
-      (document.querySelector('.ow-main') as HTMLElement).innerHTML = `<div class="lf-ok ow-ok"><svg viewBox="0 0 40 40" width="72" height="72" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="none" stroke="#111" stroke-width="5.5"/><circle cx="20" cy="20" r="6.5" fill="#E8A317"/></svg><h1>Danke, wir sind dran.</h1><p>Ihre Anfrage ist bei uns angekommen. Wir melden uns innert eines Arbeitstags, um einen Termin für die kostenlose Erstberatung zu vereinbaren. Eine Bestätigung ist unterwegs in Ihr Postfach.</p><a class="btn btn-line" href="/">Zur Startseite</a></div>`;
+      (document.querySelector('.ow-main') as HTMLElement).innerHTML = `<div class="lf-ok ow-ok"><svg viewBox="0 0 40 40" width="72" height="72" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="none" stroke="#111" stroke-width="5.5"/><circle cx="20" cy="20" r="6.5" fill="#E8A317"/></svg><h1>Danke, wir sind dran.</h1><p>Ihre Anfrage ist bei uns angekommen. Wir melden uns innert zwei Arbeitstagen, um einen Termin für die kostenlose Erstberatung zu vereinbaren. Eine Bestätigung ist unterwegs in Ihr Postfach.</p><a class="btn btn-line" href="/">Zur Startseite</a></div>`;
       window.scrollTo({ top: 0 });
     } catch (err) { msg.textContent = (err as Error).message + (/Vorschau/.test((err as Error).message) ? '' : ' Sie erreichen uns auch unter info@halora.ch.'); msg.className = 'lf-msg err'; send.disabled = false; send.textContent = 'Anfrage senden'; }
   });

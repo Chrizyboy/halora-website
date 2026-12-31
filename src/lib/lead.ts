@@ -118,7 +118,7 @@ export function kundenMail(id: string, d: Record<string, any>, dateien: string[]
   const vorname = String(d.Name || '').split(' ')[0];
   const kurz: [string, string][] = [['Anfrage-Nr.', id], ['Leistung', d.Leistung], ['Adresse', adresseVon(d)], ['Telefon', d.Telefon], ['Dateien', dateien.length ? `${dateien.length} ${dateien.length === 1 ? 'Datei' : 'Dateien'} erhalten` : '']];
   return wrapMail(`<h1 style="margin:0 0 14px;font:500 26px Outfit,Arial,sans-serif">Danke${vorname ? ', ' + esc(vorname) : ''}!</h1>
-<p style="margin:0 0 16px">Wir haben Ihre Anfrage${d.Leistung ? ' zu <b>' + esc(d.Leistung) + '</b>' : ''} erhalten und melden uns <b>innert eines Arbeitstags</b> persönlich bei Ihnen.</p>
+<p style="margin:0 0 16px">Wir haben Ihre Anfrage${d.Leistung ? ' zu <b>' + esc(d.Leistung) + '</b>' : ''} erhalten und melden uns <b>innert zwei Arbeitstagen</b> persönlich bei Ihnen.</p>
 ${tabelle(kurz)}
 ${pdfs.length ? `<p class="d-m" style="margin:14px 0 0;font-size:14px;color:#555">${pdfs.length > 1 ? 'Im Anhang finden Sie alle Ihre Angaben und Ihren Bericht aus dem Rechner als PDF.' : 'Alle Ihre Angaben finden Sie im PDF im Anhang.'} Fehlt etwas oder hat sich etwas geändert? Antworten Sie einfach auf dieses Mail.</p>` : ''}
 ${zwischentitel('So geht es weiter')}

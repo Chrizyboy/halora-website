@@ -5,7 +5,7 @@ export const FAQ = {
     { q: 'Braucht es für eine Solaranlage eine Baubewilligung?', a: 'Meist genügt eine Meldung an die Gemeinde. Bei Schutzobjekten oder in Kernzonen braucht es eine Bewilligung. Beides übernehmen wir.' },
     { q: 'Welche Förderbeiträge gibt es?', a: 'Für Solaranlagen die Einmalvergütung des Bundes, für Heizung und Dämmung Beiträge von Kanton und Gemeinde. Wir reichen die Gesuche ein.' },
     { q: 'Welche Gewährleistung habe ich auf meine Anlage?', a: 'Nach Obligationenrecht fünf Jahre ab Abnahme. Mängel melden Sie innert 60 Tagen, nachdem Sie sie entdeckt haben. Herstellergarantien stehen in der Offerte.' },
-    { q: 'Wie schnell melden Sie sich?', a: 'Innert eines Arbeitstags. Wir vereinbaren dann einen Termin für die kostenlose Erstberatung bei Ihnen vor Ort.' },
+    { q: 'Wie schnell melden Sie sich?', a: 'Innert zwei Arbeitstagen. Wir vereinbaren dann einen Termin für die kostenlose Erstberatung bei Ihnen vor Ort.' },
   ],
   photovoltaik: [
     { q: 'Wie gross sollte meine Solaranlage sein?', a: 'So gross wie Ihr Verbrauch, nicht so gross wie das Dach. Faustregel: rund 1,15 kWp pro 1’000 kWh Jahresverbrauch. Überschuss ins Netz bringt kaum noch etwas.' },
@@ -41,7 +41,7 @@ export const FAQ = {
   ],
   service: [
     { q: 'Warten Sie auch Anlagen, die Sie nicht selbst gebaut haben?', a: 'Ja. Beim ersten Termin prüfen wir den Zustand.' },
-    { q: 'Was passiert bei einer Störung?', a: 'Schreiben Sie uns. Wir melden uns innert eines Arbeitstags.' },
+    { q: 'Was passiert bei einer Störung?', a: 'Schreiben Sie uns. Wir melden uns innert zwei Arbeitstagen.' },
     { q: 'Kann ich ein Abo kündigen?', a: 'Ja, jeweils auf Ende Jahr.' },
   ],
   solarrechner: [
