@@ -69,15 +69,25 @@ const faq = FAQ.start;
       const weg = () => { v.classList.remove('on'); setTimeout(() => v.remove(), 600); };
       if (matchMedia('(prefers-reduced-motion: reduce)').matches || nav.connection?.saveData) v.remove();
       else {
+        // Erst den ganzen Film laden (Handy 1,4 MB, sonst 2,9 MB), dann abspielen: so kann er unterwegs nicht nachladen und stocken.
+        // Dauert das Laden länger als 5 Sekunden, bleibt einfach das Foto.
+        const datei = matchMedia('(max-width:700px)').matches ? '/video/strom-film-handy-900.mp4' : '/video/strom-film-1920.mp4';
+        const ab = new AbortController();
+        const zuSpaet = setTimeout(() => ab.abort(), 5000);
+        let laeuft = false, haenger = 0;
         v.muted = true; v.playsInline = true;
-        v.src = matchMedia('(max-width:700px)').matches ? '/video/strom-film-handy-900.mp4' : '/video/strom-film-1920.mp4';
-        let laeuft = false;
-        const spaet = setTimeout(() => { if (!laeuft) weg(); }, 4000);
-        v.addEventListener('playing', () => { laeuft = true; clearTimeout(spaet); v.classList.add('on'); }, { once: true });
-        v.addEventListener('waiting', () => { if (laeuft) weg(); });
+        v.addEventListener('playing', () => { laeuft = true; clearTimeout(haenger); v.classList.add('on'); });
+        v.addEventListener('waiting', () => { if (laeuft) haenger = window.setTimeout(weg, 400); });
         v.addEventListener('ended', weg);
         v.addEventListener('error', weg);
-        v.play().catch(weg);
+        fetch(datei, { signal: ab.signal })
+          .then((r) => { if (!r.ok) throw 0; return r.blob(); })
+          .then((b) => {
+            clearTimeout(zuSpaet);
+            v.src = URL.createObjectURL(b);
+            return v.play();
+          })
+          .catch(weg);
       }
     }
   </script>
