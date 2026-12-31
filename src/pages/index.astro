@@ -43,10 +43,13 @@ const faq = FAQ.start;
   <!-- HERO -->
   {HERO === 'foto' ? (
   <section class="hp" data-hero>
-    <picture class="hp-bg">
-      <source media="(max-width:700px)" srcset="/img/stock/hero-m-600.webp 600w, /img/stock/hero-m-900.webp 900w" sizes="100vw" />
-      <img src="/img/stock/hero-1600.webp" srcset="/img/stock/hero-1000.webp 1000w, /img/stock/hero-1600.webp 1600w, /img/stock/hero-2400.webp 2400w" sizes="100vw" width="2400" height="1572" alt="Einfamilienhäuser mit schwarzen Solarmodulen vor blauem Himmel" fetchpriority="high" />
-    </picture>
+    <div class="hp-bg">
+      <picture>
+        <source media="(max-width:700px)" srcset="/img/stock/hero-m-600.webp 600w, /img/stock/hero-m-900.webp 900w" sizes="100vw" />
+        <img src="/img/stock/hero-1600.webp" srcset="/img/stock/hero-1000.webp 1000w, /img/stock/hero-1600.webp 1600w, /img/stock/hero-2400.webp 2400w" sizes="100vw" width="2400" height="1572" alt="Einfamilienhäuser mit schwarzen Solarmodulen vor blauem Himmel" fetchpriority="high" />
+      </picture>
+      <video class="hp-vid" muted playsinline preload="none" disablepictureinpicture aria-hidden="true" tabindex="-1" data-hp-vid></video>
+    </div>
     <div class="wrap hp-in">
       <div class="hp-txt">
         <p class="hp-live" data-live hidden><i aria-hidden="true"></i><span data-live-t></span></p>
@@ -57,6 +60,37 @@ const faq = FAQ.start;
       <div class="hp-calc hr-calc"><HeroSolar client:idle /></div>
     </div>
   </section>
+  <script>
+    // Strom-Film (31.12.): läuft einmal beim Öffnen über dem Startfoto, danach steht wieder das Foto.
+    // Kein Film bei reduzierter Bewegung, Datensparmodus, blockiertem Abspielen oder wenn er stockt.
+    const v = document.querySelector('[data-hp-vid]') as HTMLVideoElement | null;
+    if (v) {
+      const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
+      const weg = () => { v.classList.remove('on'); setTimeout(() => v.remove(), 600); };
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches || nav.connection?.saveData) v.remove();
+      else {
+        // Erst den ganzen Film laden (Handy 1,4 MB, sonst 2,9 MB), dann abspielen: so kann er unterwegs nicht nachladen und stocken.
+        // Dauert das Laden länger als 5 Sekunden, bleibt einfach das Foto.
+        const datei = matchMedia('(max-width:700px)').matches ? '/video/strom-film-handy-900.mp4' : '/video/strom-film-1920.mp4';
+        const ab = new AbortController();
+        const zuSpaet = setTimeout(() => ab.abort(), 5000);
+        let laeuft = false, haenger = 0;
+        v.muted = true; v.playsInline = true;
+        v.addEventListener('playing', () => { laeuft = true; clearTimeout(haenger); v.classList.add('on'); });
+        v.addEventListener('waiting', () => { if (laeuft) haenger = window.setTimeout(weg, 400); });
+        v.addEventListener('ended', weg);
+        v.addEventListener('error', weg);
+        fetch(datei, { signal: ab.signal })
+          .then((r) => { if (!r.ok) throw 0; return r.blob(); })
+          .then((b) => {
+            clearTimeout(zuSpaet);
+            v.src = URL.createObjectURL(b);
+            return v.play();
+          })
+          .catch(weg);
+      }
+    }
+  </script>
   <script>
     // Live: Sonnenstand in Muri AG (47.27 N, 8.34 E) und Leistung eines 10-kWp-Dachs bei klarem Himmel.
     const el = document.querySelector('[data-live]') as HTMLElement | null;
