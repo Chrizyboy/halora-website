@@ -81,7 +81,7 @@ export async function anfragePdf(a: AnfragePdf): Promise<Uint8Array> {
   if (a.dateien?.length) zeile('Ihre Dateien', a.dateien.join(', '));
 
   // So geht es weiter (helle Box)
-  const schritte = ['Wir melden uns innert eines Arbeitstags und vereinbaren einen Termin.', 'Kostenlose Erstberatung bei Ihnen vor Ort.', 'Sie erhalten eine Offerte zum Fixpreis, die Förderung beantragen wir für Sie.'];
+  const schritte = ['Wir melden uns innert zwei Arbeitstagen und vereinbaren einen Termin.', 'Kostenlose Erstberatung bei Ihnen vor Ort.', 'Sie erhalten eine Offerte zum Fixpreis, die Förderung beantragen wir für Sie.'];
   const boxH = 136;
   need(boxH + 14); y -= 10;
   pg.drawRectangle({ x: M, y: y - boxH, width: W - 2 * M, height: boxH, color: HELL });

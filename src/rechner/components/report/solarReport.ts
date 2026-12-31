@@ -155,7 +155,7 @@ export function buildSolarReport(p: SolarReportInput): ReportData {
     cta: {
       label: de ? 'Unverbindliche Offerte anfragen' : 'Demander un devis sans engagement',
       url: p.offerUrl,
-      text: ind ? (de ? 'Ihre Angaben aus diesem Bericht sind im Formular bereits ausgefüllt. Wir prüfen den Indikativpreis mit Ihrem Dach und melden uns innert 24 Stunden (werktags).' : 'Les données de ce rapport sont déjà reprises dans le formulaire. Nous vérifions le prix indicatif avec votre toit et vous répondons sous 24 heures (jours ouvrables).') : de ? 'Ihre Angaben aus diesem Bericht sind im Formular bereits ausgefüllt. Wir melden uns innert 24 Stunden (werktags).' : 'Les données de ce rapport sont déjà reprises dans le formulaire. Réponse sous 24 heures (jours ouvrables).',
+      text: ind ? (de ? 'Ihre Angaben aus diesem Bericht sind im Formular bereits ausgefüllt. Wir prüfen den Indikativpreis mit Ihrem Dach und melden uns innert zwei Arbeitstagen.' : 'Les données de ce rapport sont déjà reprises dans le formulaire. Nous vérifions le prix indicatif avec votre toit et vous répondons sous deux jours ouvrables.') : de ? 'Ihre Angaben aus diesem Bericht sind im Formular bereits ausgefüllt. Wir melden uns innert zwei Arbeitstagen.' : 'Les données de ce rapport sont déjà reprises dans le formulaire. Réponse sous deux jours ouvrables.',
     },
     kwpBand: kwpBand(mid.kwp),
     annahmen: SOLAR.version,

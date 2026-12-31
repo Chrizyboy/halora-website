@@ -306,8 +306,8 @@ export function Kpi({ label, value, unit, sub, big }: { label: string; value: st
 
 // ---------- Abschluss jedes Resultats ----------
 const CL = {
-  de: { or: 'Lieber persönlich?', call: 'Rufen Sie uns an:', note: 'Unverbindlich. Wir melden uns innert eines Arbeitstages.' },
-  fr: { or: 'Vous préférez en parler ?', call: 'Appelez-nous :', note: 'Sans engagement. Réponse sous 24 heures (jours ouvrables).' },
+  de: { or: 'Lieber persönlich?', call: 'Rufen Sie uns an:', note: 'Unverbindlich. Wir melden uns innert zwei Arbeitstagen.' },
+  fr: { or: 'Vous préférez en parler ?', call: 'Appelez-nous :', note: 'Sans engagement. Réponse sous deux jours ouvrables.' },
 };
 export function OfferCta({ lang, params, label, children }: { lang: Lang; params: LeadParams; label: string; children?: ComponentChildren }) {
   const t = CL[lang];

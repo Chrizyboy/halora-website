@@ -29,7 +29,7 @@ const RT = {
     visitTitle: 'Laden Sie uns zu sich ein.',
     visitText: 'Bei einem Termin vor Ort prüfen wir Ihr Dach, den Zähler und die Heizung und beantworten Ihre Fragen. Danach erhalten Sie eine Offerte zum Fixpreis. Die Fördergesuche übernehmen wir.',
     visitBtn: 'Termin vereinbaren', visitCall: 'oder anrufen:', stepsTitle: 'So geht es weiter',
-    steps: [['Termin vereinbaren', 'Online oder per Telefon. Wir melden uns innert eines Arbeitstags.'], ['Besichtigung vor Ort', 'Kostenlos. Wir schauen uns alles an und klären Ihre Fragen direkt bei Ihnen.'], ['Offerte zum Fixpreis', 'Mit Förderung und klarem Ablauf. Die Gesuche übernehmen wir für Sie.']],
+    steps: [['Termin vereinbaren', 'Online oder per Telefon. Wir melden uns innert zwei Arbeitstagen.'], ['Besichtigung vor Ort', 'Kostenlos. Wir schauen uns alles an und klären Ihre Fragen direkt bei Ihnen.'], ['Offerte zum Fixpreis', 'Mit Förderung und klarem Ablauf. Die Gesuche übernehmen wir für Sie.']],
   },
   fr: {
     page: (i: number, n: number) => `Page ${i} sur ${n}`,

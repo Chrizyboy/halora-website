@@ -94,7 +94,7 @@ const T = {
     visitBtn: "Termin vereinbaren",
     visitCall: "oder anrufen:",
     stepsTitle: "So geht es weiter",
-    steps: [["Termin vereinbaren", "Online oder per Telefon. Wir melden uns innert eines Arbeitstags."], ["Besichtigung vor Ort", "Kostenlos. Wir schauen uns alles an und klären Ihre Fragen direkt bei Ihnen."], ["Offerte zum Fixpreis", "Mit Förderung und klarem Ablauf. Die Gesuche übernehmen wir für Sie."]]
+    steps: [["Termin vereinbaren", "Online oder per Telefon. Wir melden uns innert zwei Arbeitstagen."], ["Besichtigung vor Ort", "Kostenlos. Wir schauen uns alles an und klären Ihre Fragen direkt bei Ihnen."], ["Offerte zum Fixpreis", "Mit Förderung und klarem Ablauf. Die Gesuche übernehmen wir für Sie."]]
   },
   fr: {
     page: (i, n) => `Page ${i} sur ${n}`,
