@@ -81,7 +81,7 @@ if (drin) {
   const quellen = zaehle([...erste.values()].map(quelle)).slice(0, 8);
   const geraete = zaehle([...erste.values()].map((h) => h.d || 'Computer'));
 
-  const NAMEN: Record<string, string> = { '/': 'Startseite', '/solarrechner/': 'Solarrechner', '/offerte/': 'Beratung anfragen', '/photovoltaik/': 'Photovoltaik', '/waermepumpen/': 'Wärmepumpen', '/dachsanierung/': 'Dachsanierung', '/klimaanlagen/': 'Klimaanlagen', '/service/': 'Service', '/foerderung/': 'Förderung', '/ueber-uns/': 'Über uns', '/kontakt/': 'Kontakt', '/impressum/': 'Impressum', '/datenschutz/': 'Datenschutz' };
+  const NAMEN: Record<string, string> = { '/': 'Startseite', '/solarrechner/': 'Solarrechner', '/offerte/': 'Beratung anfragen', '/photovoltaik/': 'Photovoltaik', '/waermepumpen/': 'Wärmepumpen', '/dachsanierung/': 'Dachsanierung', '/klimaanlagen/': 'Klimaanlagen', '/service/': 'Service', '/foerderung/': 'Förderung', '/ueber-uns/': 'Über uns', '/kontakt/': 'Kontakt', '/impressum/': 'Impressum', '/datenschutz/': 'Datenschutz', '/agb/': 'AGB' };
   const seiten = zaehle(jetzt.filter((h) => h.e === 'view').map((h) => h.p)).slice(0, 10).map(([p, n]) => ({ p, name: NAMEN[p] || p, n }));
 
   const live = new Set(alle.filter((h) => Date.now() - h.t < 5 * 60e3).map((h) => h.v)).size;

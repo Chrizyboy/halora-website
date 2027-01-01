@@ -65,6 +65,7 @@ ${fragen('start')}
 - Rechner: ${url('/rechner/')}
 - Impressum: ${url('/impressum/')}
 - Datenschutz: ${url('/datenschutz/')}
+- AGB: ${url('/agb/')}
 `;
   return new Response(text.replace(/\n{3,}/g, '\n\n'), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 };
