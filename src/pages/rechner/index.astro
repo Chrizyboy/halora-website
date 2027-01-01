@@ -5,9 +5,14 @@ import Energierechner from '../../rechner/components/islands/tools/Energierechne
 import '../../rechner/styles/tools.css';
 import '../../rechner/styles/energy-tools.css';
 import '../../rechner/styles/halora.css';
-const { start = [], titel = 'Was bringt Ihnen <br />eigene Energie?' } = Astro.props as { start?: ('solar' | 'wp' | 'lade')[]; titel?: string };
+const {
+  start = [],
+  titel = 'Was bringt Ihnen <br />eigene Energie?',
+  seoTitel = 'Energierechner: Solaranlage, Wärmepumpe, Ladestation | Halora Energie',
+  seoText = 'Ein Rechner für alles: Wählen Sie Solaranlage, Wärmepumpe oder Ladestation und sehen Sie Kosten, Förderung und Ersparnis zusammengerechnet.',
+} = Astro.props as { start?: ('solar' | 'wp' | 'lade')[]; titel?: string; seoTitel?: string; seoText?: string };
 ---
-<Base title="Energierechner: Solaranlage, Wärmepumpe, Ladestation | Halora Energie" description="Ein Rechner für alles: Wählen Sie Solaranlage, Wärmepumpe oder Ladestation und sehen Sie Kosten, Förderung und Ersparnis zusammengerechnet.">
+<Base title={seoTitel} description={seoText}>
   <section class="ow wpr hr-calc">
     <div class="wrap ow-in">
       <div class="ow-main">

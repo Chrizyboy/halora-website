@@ -19,19 +19,34 @@ const hm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${Stri
 <script>
   const hm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
   const TAG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+  // Feiertage Muri AG (Bezirk Muri, katholisch). Bewegliche Tage ab Ostersonntag gerechnet.
+  const ostern = (y: number) => {
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+    const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const mo = Math.floor((h + l - 7 * m + 114) / 31), ta = ((h + l - 7 * m + 114) % 31) + 1;
+    return Date.UTC(y, mo - 1, ta);
+  };
+  const FEST = ['1-1', '1-2', '8-1', '8-15', '11-1', '12-8', '12-25', '12-26'];
+  const BEWEGLICH = [-2, 1, 39, 50, 60]; // Karfreitag, Ostermontag, Auffahrt, Pfingstmontag, Fronleichnam
+  const frei = (t: number) => {
+    const dt = new Date(t), y = dt.getUTCFullYear();
+    return FEST.includes(`${dt.getUTCMonth() + 1}-${dt.getUTCDate()}`) || BEWEGLICH.some((o) => ostern(y) + o * 864e5 === t);
+  };
   document.querySelectorAll<HTMLElement>('[data-oz]').forEach((el) => {
     const z: [number[], [number, number][]][] = JSON.parse(el.dataset.oz!);
-    const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Zurich', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Zurich', year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map((x) => [x.type, x.value]));
     const tag = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday), min = +p.hour * 60 + +p.minute;
-    const bl = (d: number) => z.find(([ds]) => ds.includes(d))?.[1] ?? [];
+    const heute = Date.UTC(+p.year, +p.month - 1, +p.day);
+    const blTag = (d: number) => z.find(([ds]) => ds.includes(d))?.[1] ?? [];
+    const bl = (d: number, i = 0) => (frei(heute + i * 864e5) ? [] : blTag(d));
     el.querySelectorAll<HTMLElement>('[data-oz-d]').forEach((r) => r.classList.toggle('heute', r.dataset.ozD!.split(',').map(Number).includes(tag)));
     const jetzt = bl(tag).find(([a, b]) => min >= a && min < b);
     let t: string;
     if (jetzt) t = `Jetzt geöffnet · bis ${hm(jetzt[1])} Uhr`;
     else {
       let s = '';
-      for (let i = 0; i < 8 && !s; i++) { const d = (tag + i) % 7; const n = bl(d).find(([a]) => i > 0 || a > min); if (n) s = `${i === 0 ? '' : i === 1 ? 'morgen ' : TAG[d] + ' '}um ${hm(n[0])} Uhr`; }
-      t = `Geschlossen${s ? ' · öffnet ' + s : ''}`;
+      for (let i = 0; i < 14 && !s; i++) { const d = (tag + i) % 7; const n = bl(d, i).find(([a]) => i > 0 || a > min); if (n) s = `${i === 0 ? '' : i === 1 ? 'morgen ' : TAG[d] + ' '}um ${hm(n[0])} Uhr`; }
+      t = `${frei(heute) ? 'Heute Feiertag' : 'Geschlossen'}${s ? ' · öffnet ' + s : ''}`;
     }
     el.classList.toggle('offen', !!jetzt);
     el.querySelector('[data-oz-t]')!.textContent = t;
