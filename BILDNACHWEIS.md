@@ -7,7 +7,7 @@ Alle Fotos von Pexels (https://www.pexels.com/de-de/lizenz/): kostenlose gewerbl
 | public/img/stock/pv-420/800 | https://www.pexels.com/de-de/foto/35726122/ |
 | public/img/stock/wp-* | https://www.pexels.com/de-de/foto/38067300/ |
 | public/img/stock/dach-* | https://www.pexels.com/de-de/foto/31771166/ |
-| public/img/stock/klima-* | https://www.pexels.com/de-de/foto/7214171/ |
+| public/img/stock/klima-* | https://www.pexels.com/de-de/foto/6588592/ |
 | public/img/stock/hero-* | https://www.pexels.com/de-de/foto/16427010/ |
 | public/video/strom-film-* | Film von The New Black (KI) aus dem Startfoto hero-* (Pexels 16427010), 31.12.2026 |
 - img/muri-weit-*.webp: Luftbild SWISSIMAGE © swisstopo (Geodaten des Bundes, freie Nutzung mit Quellenangabe)
@@ -16,7 +16,7 @@ Alle Fotos von Pexels (https://www.pexels.com/de-de/lizenz/): kostenlose gewerbl
 - pv-aufdach: eigenes Bild, mit The New Black (KI) erstellt, 1.1.2027
 - pv-indach: Pexels 41770903 (https://www.pexels.com/de-de/foto/41770903/)
 - pv-speicher: Pexels 39057090, Ausschnitt nur Batterie (https://www.pexels.com/de-de/foto/39057090/)
-- pv-laden: Pexels 27355838 (https://www.pexels.com/de-de/foto/27355838/)
+- pv-laden: Pexels 34800930 (https://www.pexels.com/de-de/foto/34800930/)
 - pv-ems: eigenes Bild, mit The New Black (KI) erstellt, 1.1.2027
 - pv-zev: Pexels 4230062 (https://www.pexels.com/de-de/foto/4230062/)
 - wp-luft: Pexels 20046693 (https://www.pexels.com/de-de/foto/20046693/)
@@ -38,10 +38,10 @@ Alle Fotos von Pexels (https://www.pexels.com/de-de/lizenz/): kostenlose gewerbl
 - da-solar: eigenes Bild, mit The New Black (KI) erstellt, 1.1.2027
 - da-pruef: eigenes Bild, mit The New Black (KI) erstellt, 1.1.2027
 - fo-gemeinde: Pexels 36911283 (https://www.pexels.com/de-de/foto/36911283/)
-- fo-steuer: Pexels 6963884 (https://www.pexels.com/de-de/foto/6963884/)
+- fo-steuer: Pexels 36729962 (https://www.pexels.com/de-de/foto/36729962/)
 - ku-efh: eigenes Bild, mit The New Black (KI) erstellt, 1.1.2027
 - ku-hof: Pexels 38664477 (https://www.pexels.com/de-de/foto/38664477/)
-- ku-gemeinde: Pexels 19223480 (https://www.pexels.com/de-de/foto/19223480/)
+- ku-gemeinde: Pexels 37797605 (https://www.pexels.com/de-de/foto/37797605/)
 - service: eigenes Bild, mit The New Black (KI) erstellt, 1.1.2027
 - vernetzt: eigenes Bild, mit The New Black (KI) erstellt, 1.1.2027
 
@@ -54,3 +54,4 @@ Alle Fotos von Pexels (https://www.pexels.com/de-de/lizenz/): kostenlose gewerbl
 Erste Runde: 13 Fotos ersetzt, weil sie nicht zum Thema passten oder schwach wirkten (z. B. US-Steuerformulare, Gebäude mit chinesischer Schrift, Solarfeld in der Wüste). Alle neuen Fotos ebenfalls Pexels-Lizenz.
 
 Zweite Runde (Chris: «es gibt viel bessere Stockbilder, sonst KI, ohne dass man es merkt»): 7 neue Pexels-Fotos, 14 eigene KI-Bilder (The New Black), alle einheitlich zugeschnitten, leicht entsättigt, KI-Bilder mit feinem Korn. Unverändert: Startbild, wp/wp-luft, Rechner-Bericht, Luftbilder.
+Dritte Runde (ChatGPT-Bewertung 7/10): Klima-Kopfbild, Ladestation, Steuerabzug, Offerte Gemeinde neu (Pexels); Energiemanagement enger Ausschnitt; Landwirtschaft enger; Förderung Gemeinde entsättigt.
