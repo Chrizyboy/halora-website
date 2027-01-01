@@ -308,6 +308,9 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
       window.scrollTo({ top: 0 });
     } catch (err) { msg.textContent = (err as Error).message + (/Vorschau/.test((err as Error).message) ? '' : ' Sie erreichen uns auch unter info@halora.ch.'); msg.className = 'lf-msg err'; send.disabled = false; send.textContent = 'Anfrage senden'; }
   });
+  // Gebäudeart aus dem Rechner: die Wahl der Person gilt, das Gebäuderegister wird dann nicht gefragt (Prüfung 1.1.2027)
+  const gebRechner = ({ efh: 'efh', mfh: 'mfh', betrieb: 'gewerbe' } as Record<string, string>)[q.get('gebaeude') || ''];
+  if (gebRechner) { setVal('kunde', gebRechner); bekannt.add('kunde'); firmaZeigen(); }
   // Leistung schon gewählt (aus Startseite, Leistungsseite oder Rechner): direkt zur nächsten Frage
   // Gebäudeart aus dem eidg. Gebäuderegister (EGID vom Rechner): nur eindeutige Wohngebäude, dann entfällt die Frage
   const egid = q.get('egid');

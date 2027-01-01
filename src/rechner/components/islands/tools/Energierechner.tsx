@@ -205,7 +205,9 @@ export default function Energierechner({ start = [] as Teil[] }) {
   if (teile.has('solar') || teile.has('wp')) { off.set('verbrauch', String(Math.round(grund + (wp ? wp.stromL : 0) + (lade && !mfh ? lade.kwh : 0)))); if (typ === 'efh') off.set('haushalt', String(grund)); if (wp) off.set('waermepumpe', 'neu'); if (lade) off.set('eauto', 'neu'); }
   if (wp) off.set('wohnflaeche', String(flaecheIn));
   off.set('quelle', 'energierechner');
+  off.set('gebaeude', typ);
   if (wp && !neubau) off.set('heizung', a1('heizung', 'Öl'));
+  if (sol && battery > 0) off.set('speicher', String(battery));
   if (sol) { off.set('kwp', String(Math.round(sol.mid.kwp * 10) / 10)); off.set('ertrag', String(Math.round(sol.mid.prod))); }
 
   const zeilen = (): [string, string][] => {

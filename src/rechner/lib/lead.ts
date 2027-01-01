@@ -20,6 +20,7 @@ export interface LeadParams {
   quelle?: string; // welches Tool
   bestand?: 'erweiterung' | 'speicher'; // bestehende Anlage laut Register: gewählter Weg (Prüfung 30.12.2026)
   bestand_kw?: number;
+  gebaeude?: 'efh' | 'mfh' | 'betrieb'; // im Rechner gewählte Gebäudeart, gilt im Formular vor dem Gebäuderegister (Prüfung 1.1.2027)
   anliegen?: 'kauf' | 'contracting'; // Gewerbe: Einstieg «Kauf prüfen» / «Contracting prüfen» → Grossprojekt im CRM
 }
 
