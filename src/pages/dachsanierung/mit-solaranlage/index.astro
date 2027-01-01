@@ -11,13 +11,13 @@ import Sticky from '../../../components/sec/Sticky.astro';
 const OFFERTE = '/offerte/?leistung=dachsanierung&leistung=photovoltaik';
 const module = [
   { img: 'dach', t: 'Ein Gerüst', d: 'Das Gerüst steht einmal, für Dach und Solaranlage.' },
-  { img: 'da-pruef', t: 'Eine Bewilligung', d: 'Dach und Solaranlage in einem Gesuch. Wir reichen es ein, dazu die Fördergesuche.' },
+  { img: 'wp-planung', t: 'Eine Bewilligung', d: 'Dach und Solaranlage in einem Gesuch. Wir reichen es ein, dazu die Fördergesuche.' },
   { img: 'pv-indach', t: 'Aufdach oder Indach', d: 'Module auf den neuen Ziegeln oder gleich statt Ziegeln.', tag: 'Höhere Förderung' },
 ];
 ---
 <Base title="Dachsanierung mit Solaranlage im Aargau | Halora Energie" description="Dach sanieren und Solaranlage bauen in einem Zug: Gerüst und Bewilligung nur einmal, eine Fixpreis-Offerte für beides. Halora aus Muri AG koordiniert alles, inklusive Fördergesuche.">
   <PageHero kicker="Dach und Solar aus Muri AG" title='Dachsanierung<br /><span class="u">mit Solaranlage.</span>' lead="Neues Dach und Solaranlage in einem Zug. So brauchen Sie Gerüst und Bewilligung nur einmal." cta={{ href: OFFERTE, t: 'Fixpreis-Offerte anfragen' }} cta2={{ href: '/solarrechner/', t: 'Solarrechner öffnen' }} tel trust={['Kostenlose Dachprüfung vor Ort', 'Eine Offerte für Dach und Solar', 'Fördergesuche inklusive']}>
-    <div slot="side" class="ph-foto"><img src="/img/stock/da-solar-800.webp" alt="Dach mit Solarmodulen" width="800" height="600" loading="eager" decoding="async" /></div>
+    <div slot="side" class="ph-foto"><img src="/img/stock/da-solar-800.webp" alt="Fachmann montiert Solarmodule auf einem Ziegeldach" width="800" height="600" loading="eager" decoding="async" /></div>
   </PageHero>
 
   <Module title="Warum Dach und Solar<br />zusammen?" lead="" items={module} />
