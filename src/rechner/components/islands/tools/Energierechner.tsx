@@ -188,6 +188,15 @@ export default function Energierechner({ start = [] as Teil[] }) {
   const invHigh = (sol && !gross ? sol.net.high : 0) + (wp ? wp.luft[1] : 0) + (lade ? lade.preis[1] : 0);
   const sparSol = sol && !gross ? sol.year1.mid : 0, sparWp = wp ? wp.spar : 0, sparLade = lade && !mfh ? lade.benzin - lade.kosten : 0;
   const sparTot = sparSol + sparWp + sparLade;
+  // Rechnungsbetrag zuerst (wie Offerte und Solarrechner-Details), Betrag nach Förderung und Steuern darunter (Prüfung 1.1.2027)
+  const rechLow = (sol && !gross ? sol.invest.low : 0) + (wp ? wp.luft[0] : 0) + (lade ? lade.preis[0] : 0);
+  const rechHigh = (sol && !gross ? sol.invest.high : 0) + (wp ? wp.luft[1] : 0) + (lade ? lade.preis[1] : 0);
+  const mitAbzug = rechLow !== invLow || rechHigh !== invHigh;
+  const rechLabel = sol?.flags.business ? 'Rechnungsbetrag exkl. MWST' : 'Rechnungsbetrag';
+  const nettoLabel = sol && (sol.flags.business || neubau) ? 'nach Förderung' : 'nach Förderung und Steuern';
+  // Ersparnis: bei mehreren Teilen aufgeteilt, damit klar ist, woher sie kommt
+  const sparTeile = ([['Solaranlage', sparSol], ['Wärmepumpe', sparWp], ['E-Auto gegenüber Benzin', sparLade]] as [string, number][]).filter(([, v]) => v > 0);
+  const sparText = sparTeile.length > 1 ? sparTeile.map(([k, v]) => `${k} ${chf(v)}`).join(', ') : '';
   const nurLade = teile.size === 1 && teile.has('lade');
   // Amortisation nur für die Solaranlage: eine Wärmepumpe oder Ladestation ersetzt eine Heizung bzw. Tankfüllungen und wird nicht «zurückverdient».
   // Gleiche Zahl wie Solarrechner und Bericht: mittleres Szenario mit Teuerung, Modulalterung und Ersatzkosten (nicht Investition ÷ Ersparnis im 1. Jahr).
@@ -211,7 +220,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
   if (sol) { off.set('kwp', String(Math.round(sol.mid.kwp * 10) / 10)); off.set('ertrag', String(Math.round(sol.mid.prod))); }
 
   const zeilen = (): [string, string][] => {
-    const z: [string, string][] = [['Gewählt', [...teile].map((t) => TEIL_NAME[t]).join(', ')], [sol ? ((sol.flags.business || neubau) ? 'Investition (Solar nach Förderung)' : 'Investition (Solar nach Förderung und Steuern)') : 'Investition', chfR(invLow, invHigh)], [nurLade ? 'Ersparnis gegenüber Benzin' : 'Ersparnis pro Jahr', sparTot > 0 ? chf(sparTot) : 'keine'], ...(sol ? [[amortLabel, amortTxt] as [string, string]] : [])];
+    const z: [string, string][] = [['Gewählt', [...teile].map((t) => TEIL_NAME[t]).join(', ')], ...(mitAbzug ? [[rechLabel, chfR(rechLow, rechHigh)] as [string, string]] : []), [sol ? ((sol.flags.business || neubau) ? 'Investition (Solar nach Förderung)' : 'Investition (Solar nach Förderung und Steuern)') : 'Investition', chfR(invLow, invHigh)], [nurLade ? 'Ersparnis gegenüber Benzin' : 'Ersparnis pro Jahr', sparTot > 0 ? chf(sparTot) + (sparText ? ` (${sparText})` : '') : 'keine'], ...(sol ? [[amortLabel, amortTxt] as [string, string]] : [])];
     if (teile.has('solar') || teile.has('wp')) z.push(['Bau', neubau ? 'Neubau' + (hit ? '' : ', Standort offen') : 'Bestehendes Gebäude']);
     if (teile.has('solar') || teile.has('wp')) z.push(typ === 'efh' ? ['Personen', String(personen)] : ['Gebäude', a1('gebaeude')], ['Stromverbrauch heute', `${zahl(grund)} kWh pro Jahr`]);
     if (sol && (sum || neubau)) z.push(['Solaranlage', `${sol.kwp.low === sol.kwp.high ? num(sol.kwp.high, 'de', 1) : `${num(sol.kwp.low, 'de', 1)}–${num(sol.kwp.high, 'de', 1)}`} kWp${groesse === 'need' ? ' (auf Verbrauch ausgelegt)' : ''}, ${zahl(Math.round(sol.mid.prod / 100) * 100)} kWh/Jahr`], [(sol.flags.business || neubau) ? 'Solar netto, nach Förderung' : 'Solar netto, nach Förderung und Steuern', chfSpan(sol.net, 'de')], ['Batteriespeicher', a1('speicher', 'keine Angabe')]);
@@ -231,8 +240,9 @@ export default function Energierechner({ start = [] as Teil[] }) {
       { type: 'cover', eyebrow: 'Erste Einschätzung · ' + [...teile].map((t) => TEIL_NAME[t]).join(', '), title: (() => { const was = teile.size === 1 ? { solar: 'Ihre Solaranlage', wp: 'Ihre Wärmepumpe', lade: 'Ihre Ladestation' }[[...teile][0] as Teil] : 'Ihre Energie'; return neubau ? (adr ? `${was} für den Neubau in ${adr}` : `${was} für Ihren Neubau`) : adr ? `${was} für ${adr}` : `${was}: Einschätzung nach Ihren Angaben`; })(), meta: ['Energierechner Halora', ...(neubau ? ['Neubau'] : []), 'Richtwerte inklusive Montage'] },
       sol && gross ? { type: 'highlight', label: 'Solaranlage', value: grossText('de').title, sub: grossText('de').text, aside: teile.size > 1 ? [{ label: 'Investition ohne Solaranlage', value: chfR(invLow, invHigh) }] : [] }
       : sol ? { type: 'highlight', label: amortLabel, value: amortTxt.replace('Jahren', 'Jahre'), sub: sol ? `${paybackText(sol.payback, 'de').mid}; Spanne ${paybackText(sol.payback, 'de').short} Jahre (Strompreis tief bis hoch)` : '', aside: [
-        { label: teile.size > 1 ? 'Investition gesamt, Solar nach Förderung' : 'Investition nach Förderung', value: chfR(invLow, invHigh) },
-        { label: 'Ersparnis pro Jahr', value: sparTot > 0 ? chf(sparTot) : 'keine' },
+        { label: rechLabel, value: chfR(rechLow, rechHigh) },
+        { label: teile.size > 1 ? `Investition gesamt, Solar ${nettoLabel}` : `Investition ${nettoLabel}`, value: chfR(invLow, invHigh) },
+        { label: teile.size > 1 ? 'Ersparnis pro Jahr, alles zusammen' : 'Ersparnis pro Jahr', value: sparTot > 0 ? chf(sparTot) : 'keine', ...(sparText ? { sub: sparText } : {}) },
         ...(teile.size > 1 && zusatz > 0 ? [{ label: 'Eigenverbrauch Solarstrom', value: `rund ${zahl(Math.round(sol.mid.selfShare * 100))} %` }] : []),
       ] } : { type: 'highlight', label: 'Investition', value: chfR(invLow, invHigh), sub: wp ? 'Förderbeiträge von Kanton und Gemeinde noch nicht abgezogen' : 'Richtwert inklusive Montage', aside: [
         { label: nurLade ? 'Ersparnis gegenüber Benzin' : 'Ersparnis pro Jahr', value: sparTot > 0 ? chf(sparTot) : 'keine' },
@@ -428,8 +438,8 @@ export default function Energierechner({ start = [] as Teil[] }) {
       <div class="wpr-card er-sum">
         <p class="wpr-k">{neubau ? `Neubau${hit ? ', ' + hit.label : ''}` : hit?.label} · {[...teile].map((t) => TEIL_NAME[t]).join(', ')}</p>
         <dl class="wpr-big">
-          <div><dt>Investition{sol ? ((sol.flags.business || neubau) ? ', Solar nach Förderung' : ', Solar nach Förderung und Steuern') : ''}</dt><dd><b>{chfR(invLow, invHigh)}</b></dd></div>
-          <div><dt>{nurLade ? 'Ersparnis gegenüber Benzin' : 'Ersparnis pro Jahr'}</dt><dd><b>{sparTot > 0 ? chf(sparTot) : 'keine'}</b></dd></div>
+          <div><dt>{mitAbzug ? rechLabel : 'Investition'}</dt><dd><b>{chfR(rechLow, rechHigh)}</b>{mitAbzug && <span class="er-big__sub">{teile.size > 1 ? (sol && (sol.flags.business || neubau) ? 'Mit Förderung der Solaranlage' : 'Mit Förderung und Steuerabzug der Solaranlage') : (sol && (sol.flags.business || neubau) ? 'Nach Förderung' : 'Nach Förderung und Steuern')}: {chfR(invLow, invHigh)}</span>}</dd></div>
+          <div><dt>{nurLade ? 'Ersparnis gegenüber Benzin' : teile.size > 1 ? 'Ersparnis pro Jahr, alles zusammen' : 'Ersparnis pro Jahr'}</dt><dd><b>{sparTot > 0 ? chf(sparTot) : 'keine'}</b>{sparText && <span class="er-big__sub">{sparText}</span>}</dd></div>
           {sol && gross ? <div><dt>Solaranlage</dt><dd><b>Grossprojekt</b> prüfen wir persönlich</dd></div>
             : sol ? <div><dt>{amortLabel}</dt><dd><b>{amort !== null ? `ca. ${zahl(Math.round(amort))}` : `über ${ASSUMPTIONS.lifetime}`}</b> Jahren</dd></div>
             : wp && neubau ? <div><dt>Förderung</dt><dd><b>meist keine</b> für Neubauten</dd></div>

@@ -10,6 +10,10 @@ import SystemFlow from '../../components/SystemFlow.astro';
 import Faq from '../../components/sec/Faq.astro';
 import Cta from '../../components/sec/Cta.astro';
 import Sticky from '../../components/sec/Sticky.astro';
+import { E } from '../../lib/energie';
+// Ladestation: gleicher Richtwert wie im Energierechner (E.lade.efhErste), Prüfung 1.1.2027
+const tsd = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '’');
+const LADE = `+ CHF ${tsd(E.lade.efhErste[0])}–${tsd(E.lade.efhErste[1])}`;
 
 const module = [
   { img: 'pv-aufdach', t: 'Aufdach', d: 'Auf Ziegel, Blech oder Flachdach. Asbest prüfen wir vorher.' },
@@ -37,7 +41,7 @@ const faq = FAQ.photovoltaik;
       { t: 'Solaranlage komplett montiert', s: 'inkl. Wechselrichter, Anschluss und MWST', v: 'CHF 19’000–25’000' },
       { t: 'Voraussichtliche Einmalvergütung des Bundes', s: 'Pronovo: CHF 360 pro kWp, ab 1.4.2027 CHF 400', v: '– ca. CHF 3’600–4’000' },
       { t: 'Batteriespeicher, ca. 10 kWh', s: 'optional', v: '+ CHF 4’500–7’000' },
-      { t: 'Ladestation', s: 'optional, je nach Leitungsweg', v: '+ CHF 2’000–3’500' },
+      { t: 'Ladestation', s: 'optional, Leitung bis 10 m, längere Wege kosten mehr', v: LADE },
     ]}
     inkl={['Planung, Gerüst und Montage', 'Anmeldung bei Gemeinde und Netzbetreiber', 'Fördergesuch bei Pronovo', 'Elektrischer Anschluss durch unsere Elektro-Partnerfirma', 'Inbetriebnahme, Einführung und Dokumentation']}
     note="Richtwerte Stand Dezember 2026. Investitionen in Solaranlagen sind in vielen Kantonen vom steuerbaren Einkommen abziehbar."
