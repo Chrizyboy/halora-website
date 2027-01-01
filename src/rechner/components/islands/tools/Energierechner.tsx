@@ -307,7 +307,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
     }
     const ann = [
       ...(sol || wp ? [{ label: typ === 'efh' ? 'Haushaltsstrom' : 'Stromverbrauch heute', value: typ === 'efh' ? `${zahl(grund)} kWh pro Jahr, ${personen} ${personen === 1 ? 'Person' : 'Personen'}` : `${zahl(grund)} kWh pro Jahr laut Ihrer Angabe (${a1('gebaeude')})` }] : []),
-      { label: 'Netzstrom', value: `${Math.round(STROM * 100)} Rp./kWh` },
+      { label: 'Netzstrom', value: `${zahl(STROM * 100, 1)} Rp./kWh`, source: ANNAHMEN.tarife.quelleStrom },
       ...(wp ? [{ label: 'Wärmepumpe', value: `${zahl(Math.round(wp.waerme / 100) * 100)} kWh Wärme pro Jahr, Jahresarbeitszahl ${zahl(wp.jazL, 1)}` }] : []),
       ...(wp && neubau ? [{ label: 'Neubau', value: `Heizwärme ${ANNAHMEN.neubau.heizKwhM2} kWh pro m² und Jahr, Heizleistung ${ANNAHMEN.neubau.heizWm2} W pro m² (Grenzwerte SIA 380/1, Neubauten liegen meist darunter), ${ANNAHMEN.neubau.verteilung}`, source: ANNAHMEN.neubau.quelle }] : []),
       ...(lade ? [{ label: 'Elektroauto', value: '18 kWh pro 100 km; Benziner 7 l pro 100 km zu CHF 1.80' }] : []),

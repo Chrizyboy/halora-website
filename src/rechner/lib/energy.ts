@@ -346,7 +346,7 @@ export const ASSUMPTION_META: Record<string, AssumptionMeta> = {
   priceInflation: { value: A.priceInflation, source: AN.teuerung.quelle, stichtag: '2026-12-29', verified: false, note: 'konservativ 0 %, optimistisch 2 %' },
   maintenanceShare: { value: A.maintenanceShare, source: 'Eturnity-Parameter in Offerten 2026', stichtag: '2026-10-06', verified: true },
   taxRate: { value: A.taxRate, source: 'Annahme in allen Offerten 2026', stichtag: '2026-10-06', verified: true, note: 'individuell stark verschieden' },
-  priceScenarios: { value: A.priceScenarios, source: 'mittel: CH-Mittelwert 27.2 Rp./kWh (Eturnity-Offerten 2026); tief/hoch: Modellannahme', stichtag: '2026-10-22', verified: false, note: 'TODO(DS): tief/hoch mit ElCom-Tarifen 2027 abgleichen' },
+  priceScenarios: { value: A.priceScenarios, source: `mittel: ${AN.tarife.quelleStrom}; tief/hoch: Modellannahme`, stichtag: '2026-10-22', verified: false, note: 'TODO(DS): tief/hoch mit ElCom-Tarifen 2027 abgleichen' },
   feedIn: { value: A.feedIn, source: 'Broschüre 2026: Rückvergütung zum Marktpreis', stichtag: '2026-10-21', verified: false, note: 'je nach Netzbetreiber' },
   fuel: { value: A.fuel, source: 'Modellannahme Brennstoffpreise', stichtag: '2026-10-21', verified: false, note: 'TODO(DS): aktuelle Heizöl-/Gaspreise prüfen' },
   hotWaterPerPerson: { value: A.hotWaterPerPerson, source: 'Richtwert Warmwasser', stichtag: '2026-10-21', verified: false },
@@ -567,7 +567,7 @@ export function batteryAssessment(raw: BatteryInput) {
 // ---------------------------------------------------------------------------
 
 const SRC_TEXT: Record<string, { de: [string, string]; fr: [string, string] }> = {
-  priceScenarios: { de: ['Strompreis Bezug 0.25 / 0.27 / 0.38 CHF/kWh', 'Mittelwert wie in unseren Offerten (CH-Mittelwert), tief/hoch als Bandbreite'], fr: ['Prix d’achat de l’électricité 0,25 / 0,27 / 0,38 CHF/kWh', 'hypothèse de modèle, vérifiée avec les tarifs ElCom'] },
+  priceScenarios: { de: [`Strompreis Bezug ${AN.tarife.strom.tief} / ${AN.tarife.strom.mittel} / ${AN.tarife.strom.hoch} CHF/kWh`, 'Mittelwert wie in unseren Offerten (CH-Mittelwert), tief/hoch als Bandbreite'], fr: [`Prix d’achat de l’électricité ${AN.tarife.strom.tief} / ${AN.tarife.strom.mittel} / ${AN.tarife.strom.hoch} CHF/kWh`, 'hypothèse de modèle, vérifiée avec les tarifs ElCom'] },
   feedIn: { de: ['Rückvergütung 0.07 CHF/kWh', 'Marktpreis-Niveau je nach Netzbetreiber'], fr: ['Rétribution 0,07 CHF/kWh', 'niveau du prix du marché selon brochure 2026, variable selon le gestionnaire de réseau'] },
   pronovo: { de: [`Pronovo ab 2 kWp: bis 31.3.2027 ${PRONOVO.bis.auf} / ${PRONOVO.bis.gross} / ${PRONOVO.bis.sehrGross}, ab 1.4.2027 ${PRONOVO.ab.auf} / ${PRONOVO.ab.gross} / ${PRONOVO.ab.sehrGross} CHF/kWp`, 'Bundesrat 25.11.2026, massgebend ist pronovo.ch'], fr: [`Pronovo dès 2 kWc : jusqu’au 31.3.2027 ${PRONOVO.bis.auf} / ${PRONOVO.bis.gross} / ${PRONOVO.bis.sehrGross}, dès le 1.4.2027 ${PRONOVO.ab.auf} / ${PRONOVO.ab.gross} / ${PRONOVO.ab.sehrGross} CHF/kWc`, 'Conseil fédéral 25.11.2026, pronovo.ch fait foi'] },
   pvPricePoints: { de: ['PV-Preis pro kWp', 'Offerten 2026, interpoliert'], fr: ['Prix PV par kWc', 'offres 2026, interpolé'] },
