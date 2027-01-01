@@ -440,7 +440,7 @@ export default function SolarCalc({ lang }: { lang: Lang }) {
     kwp: r ? Math.round(r.mid.kwp * 10) / 10 : kwp, ertrag: r ? Math.round(r.mid.prod) : undefined,
     // gleicher Verbrauch wie im Bericht: Haushalt plus neue Wärmepumpe und neues E-Auto
     verbrauch: Math.round(load), haushalt: consVal, waermepumpe: hpUse !== 'nein' ? hpUse : undefined, eauto: evUse !== 'nein' ? evUse : undefined,
-    speicher: battery || undefined, heizung: hpUse !== 'nein' ? 'wp' : undefined, quelle: 'solarrechner',
+    speicher: battery || undefined, heizung: hpUse !== 'nein' ? 'wp' : undefined, quelle: 'solarrechner', gebaeude: building,
   };
   const tb = r ? scenarioTable(r, L) : null;
   // bestehende Anlage: «Ohne Dach nach Verbrauch rechnen» → Hinweis bleibt im Ergebnis und im Bericht (Prüfung 30.12.2026)

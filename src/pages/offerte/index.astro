@@ -86,7 +86,7 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
             <legend>Wo steht das Gebäude?</legend>
             <div class="ow-dach" data-dach hidden></div>
             <label class="f"><span>Strasse und Nummer</span><input name="adresse" autocomplete="street-address" /></label>
-            <div class="lf-g"><label class="f"><span>PLZ</span><input name="plz" inputmode="numeric" maxlength="4" autocomplete="postal-code" /></label><label class="f"><span>Ort</span><input name="ort" autocomplete="address-level2" /></label></div>
+            <div class="lf-g"><label class="f"><span>PLZ</span><input name="plz" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="postal-code" /></label><label class="f"><span>Ort</span><input name="ort" autocomplete="address-level2" /></label></div>
           </fieldset>
 
           <fieldset class="ow-p" data-k="fotos" hidden>
@@ -104,7 +104,7 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
               <label class="f"><span>Vorname *</span><input name="vorname" autocomplete="given-name" required /></label>
               <label class="f"><span>Nachname *</span><input name="nachname" autocomplete="family-name" required /></label>
               <label class="f"><span>E-Mail *</span><input name="email" type="email" autocomplete="email" required /></label>
-              <label class="f"><span>Telefon</span><input name="telefon" type="tel" autocomplete="tel" /></label>
+              <label class="f"><span>Telefon</span><input name="telefon" type="tel" pattern="[0-9 +\/\(\)\.\-]{7,20}" autocomplete="tel" /></label>
               <label class="f"><span>Am besten erreichbar</span><select name="erreichbar"><option>Egal</option><option>Vormittags</option><option>Nachmittags</option><option>Per E-Mail</option></select></label>
             </div>
             <label class="f"><span>Möchten Sie uns noch etwas sagen?</span><textarea name="nachricht" rows="4"></textarea></label>
@@ -286,6 +286,8 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
   };
   next.addEventListener('click', () => {
     if (cur().dataset.k === 'leistung' && !sel().length) { msg.textContent = 'Bitte wählen Sie mindestens eine Leistung.'; msg.classList.add('err'); return; }
+    const plz = f.elements.namedItem('plz') as HTMLInputElement;
+    if (cur().dataset.k === 'adresse' && !plz.checkValidity()) { msg.textContent = 'Bitte geben Sie eine vierstellige Postleitzahl ein.'; msg.classList.add('err'); plz.focus(); return; }
     save(); show(step + 1);
   });
   back.addEventListener('click', () => show(step - 1));
@@ -316,6 +318,8 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
     const req = [...(f.querySelector('[data-k=kontakt]') as HTMLElement).querySelectorAll<HTMLInputElement>('[required]')];
     const bad = req.find((r) => !r.checkValidity());
     if (bad) { msg.textContent = 'Bitte Vorname, Nachname und E-Mail ausfüllen.'; msg.className = 'lf-msg err'; bad.focus(); return; }
+    const tel = f.elements.namedItem('telefon') as HTMLInputElement;
+    if (!tel.checkValidity()) { msg.textContent = 'Bitte geben Sie die Telefonnummer nur mit Ziffern an, zum Beispiel 056 675 87 45.'; msg.className = 'lf-msg err'; tel.focus(); return; }
     const det: string[] = [];
     ps().filter((fs) => fs.classList.contains('ow-q')).forEach((fs) => { const v = [...fs.querySelectorAll<HTMLInputElement>('input:checked')].map((i) => i.value); if (v.length) det.push(`${fs.dataset.for ? (fs.querySelector('.ow-dt')?.textContent ?? '') + ', ' : ''}${fs.querySelector('legend')!.textContent!.trim()}: ${v.join(', ')}`); });
     const dv = (f.querySelector('[data-dach]') as HTMLElement).dataset.v; if (dv) det.unshift(dv);
@@ -336,6 +340,9 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
       window.scrollTo({ top: 0 });
     } catch (err) { msg.textContent = (err as Error).message + (/Vorschau/.test((err as Error).message) ? '' : ' Sie erreichen uns auch unter info@halora.ch.'); msg.className = 'lf-msg err'; send.disabled = false; send.textContent = 'Anfrage senden'; }
   });
+  // Gebäudeart aus dem Rechner: die Wahl der Person gilt, das Gebäuderegister wird dann nicht gefragt (Prüfung 1.1.2027)
+  const gebRechner = ({ efh: 'efh', mfh: 'mfh', betrieb: 'gewerbe' } as Record<string, string>)[q.get('gebaeude') || ''];
+  if (gebRechner) { setVal('kunde', gebRechner); bekannt.add('kunde'); firmaZeigen(); }
   // Leistung schon gewählt (aus Startseite, Leistungsseite oder Rechner): direkt zur nächsten Frage
   // Gebäudeart aus dem eidg. Gebäuderegister (EGID vom Rechner): nur eindeutige Wohngebäude, dann entfällt die Frage
   const egid = q.get('egid');

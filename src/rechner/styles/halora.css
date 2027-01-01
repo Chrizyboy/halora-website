@@ -68,3 +68,4 @@
 /* dunkles Ergebnisfeld: Kontrast mindestens 4,5:1 (Befund 31.12.2026: Gold dunkel und Grau hatten nur 3,3:1) */
 .hr-calc .tl-out__hero .eyebrow{color:var(--orange)}
 .tl-out__hero .sc-offer__note{color:#a1a1a6}
+.tl-calc:has(.tl-in .tl-num.is-bad) .tl-out{opacity:.35;transition:opacity .2s}

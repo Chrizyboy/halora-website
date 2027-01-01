@@ -957,4 +957,6 @@
 .ow-entwurf div{display:flex;flex-wrap:wrap;gap:8px}
 .ow-entwurf .btn{min-height:44px;font-size:15px}
 .er-kv dd{text-align:right}.er-kv__sub{display:block;font-size:12px;color:var(--grey,#6e6e73);font-weight:400;max-width:260px;margin-left:auto}
+.er-res:has(.tl-num.is-bad) .er-sum .wpr-big,.er-res:has(.tl-num.is-bad) .er-kv{opacity:.35;transition:opacity .2s}
+.hs:has(.tl-num.is-bad) .hs-kpis,.hs:has(.tl-num.is-bad) .hs-kwp{opacity:.35;transition:opacity .2s}
 .er-sum .wpr-big .er-big__sub{display:block;margin-top:6px;font-size:13.5px;line-height:1.4;color:var(--mut)}

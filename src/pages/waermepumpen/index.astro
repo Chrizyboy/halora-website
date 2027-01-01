@@ -8,6 +8,12 @@ import Faq from '../../components/sec/Faq.astro';
 import Cta from '../../components/sec/Cta.astro';
 import Sticky from '../../components/sec/Sticky.astro';
 import Steps from '../../components/sec/Steps.astro';
+import { ANNAHMEN } from '../../lib/annahmen';
+// Beispiel Betriebskosten mit dem gleichen Strompreis wie die Rechner (ANNAHMEN.tarife.strom.mittel, ElCom-Median 2027), Prüfung 1.1.2027
+const STROM = ANNAHMEN.tarife.strom.mittel, OEL_L = 2000, OEL_PREIS = 1.1, WAERME = OEL_L * 10 * 0.85;
+const kOel = OEL_L * OEL_PREIS, kLuft = (WAERME / 3) * STROM, kSonde = (WAERME / 4) * STROM;
+const r10 = (n: number) => Math.round(n / 10) * 10, tsd = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '’');
+const rp = String(Math.round(STROM * 1000) / 10).replace('.', ',');
 
 const module = [
   { img: 'wp-luft', t: 'Luft/Wasser', d: 'Die häufigste Lösung beim Heizungsersatz.' },
@@ -40,11 +46,11 @@ const faq = FAQ.waermepumpen;
         <h2>Was die Heizung<br />im Jahr kostet</h2>
         <p class="lead">Drei Viertel der Wärme kommen gratis aus Luft oder Boden.</p>
       </div>
-      <div class="vgl-bars reveal" role="img" aria-label="Rechenbeispiel Energiekosten pro Jahr bei 2000 Litern Heizöl: Ölheizung etwa 2200 Franken, Luft/Wasser-Wärmepumpe etwa 1530 Franken, Erdsonden-Wärmepumpe etwa 1150 Franken.">
-        <div class="vgl-row"><span class="vgl-l">Ölheizung</span><span class="vgl-b"><i style="--w:100%"></i></span><b>ca. CHF 2’200</b></div>
-        <div class="vgl-row wp"><span class="vgl-l">Luft/Wasser</span><span class="vgl-b"><i style="--w:70%"></i></span><b>ca. CHF 1’530</b></div>
-        <div class="vgl-row wp"><span class="vgl-l">Erdsonde</span><span class="vgl-b"><i style="--w:52%"></i></span><b>ca. CHF 1’150</b></div>
-        <p class="vgl-note">Beispiel: 2’000 l Heizöl zu CHF 110 pro 100 l, Strom 27 Rp./kWh, JAZ 3 bzw. 4. <a href="/waermepumpenrechner/">Eigene Zahlen rechnen</a></p>
+      <div class="vgl-bars reveal" role="img" aria-label={`Rechenbeispiel Energiekosten pro Jahr bei 2000 Litern Heizöl: Ölheizung etwa ${r10(kOel)} Franken, Luft/Wasser-Wärmepumpe etwa ${r10(kLuft)} Franken, Erdsonden-Wärmepumpe etwa ${r10(kSonde)} Franken.`}>
+        <div class="vgl-row"><span class="vgl-l">Ölheizung</span><span class="vgl-b"><i style="--w:100%"></i></span><b>ca. CHF {tsd(r10(kOel))}</b></div>
+        <div class="vgl-row wp"><span class="vgl-l">Luft/Wasser</span><span class="vgl-b"><i style={`--w:${Math.round(kLuft / kOel * 100)}%`}></i></span><b>ca. CHF {tsd(r10(kLuft))}</b></div>
+        <div class="vgl-row wp"><span class="vgl-l">Erdsonde</span><span class="vgl-b"><i style={`--w:${Math.round(kSonde / kOel * 100)}%`}></i></span><b>ca. CHF {tsd(r10(kSonde))}</b></div>
+        <p class="vgl-note">Beispiel: 2’000 l Heizöl zu CHF 110 pro 100 l, Strom {rp} Rp./kWh (ElCom-Median 2027), JAZ 3 bzw. 4. <a href="/waermepumpenrechner/">Eigene Zahlen rechnen</a></p>
       </div>
     </div>
   </section>

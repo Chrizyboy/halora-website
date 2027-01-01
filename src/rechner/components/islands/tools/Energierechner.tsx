@@ -144,7 +144,8 @@ export default function Energierechner({ start = [] as Teil[] }) {
     ? (neubau ? wpRechne({ heizung: 'Neubau', verteilung: ANNAHMEN.neubau.verteilung, personen: wwPersonen, renoviert: [], flaeche: flaecheIn, baujahr: 0, neubau: true })
       : wpRechne({ heizung: a1('heizung', 'Öl'), verteilung: a1('verteilung', 'Radiatoren'), personen: wwPersonen, renoviert: ant.renoviert || [], flaeche: flaecheIn, baujahr }))
     : null, [teile, flaecheIn, geb, ant, baujahr, neubau]);
-  const mfh = typ === 'mfh' || (typ === 'efh' && (geb?.wohnungen ?? 1) > 2);
+  // Die Wahl der Person gilt (Prüfung 1.1.2027): Einfamilienhaus wird nicht wegen der Wohnungszahl im Register zum Mehrfamilienhaus
+  const mfh = typ === 'mfh';
   const lade = useMemo(() => teile.has('lade') ? ladeRechne({ anzahl: a1('anzahl', '1'), km: a1('km'), distanz: a1('distanz'), mfh }) : null, [teile, ant, mfh]);
   // Einfamilienhaus: Richtwert nach Personen; Mehrfamilienhaus und Betrieb: Angabe laut Stromrechnung
   const grund = typ === 'efh' ? GRUND[Math.min(personen, 5)] : verbrauch;
@@ -213,6 +214,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
   if (teile.has('solar') || teile.has('wp')) { off.set('verbrauch', String(Math.round(grund + (wp ? wp.stromL : 0) + (lade && !mfh ? lade.kwh : 0)))); if (typ === 'efh') off.set('haushalt', String(grund)); if (wp) off.set('waermepumpe', 'neu'); if (lade) off.set('eauto', 'neu'); }
   if (wp) off.set('wohnflaeche', String(flaecheIn));
   off.set('quelle', 'energierechner');
+  off.set('gebaeude', typ);
   if (wp && !neubau) off.set('heizung', a1('heizung', 'Öl'));
   if (sol && battery > 0) off.set('speicher', String(battery));
   if (sol) { off.set('kwp', String(Math.round(sol.mid.kwp * 10) / 10)); off.set('ertrag', String(Math.round(sol.mid.prod))); }
@@ -476,8 +478,8 @@ export default function Energierechner({ start = [] as Teil[] }) {
           {wp ? (
             <dl class="er-kv">
               <div><dt>Heizleistung</dt><dd>{zahl(wp.kw, wp.kw % 1 ? 1 : 0)} kW</dd></div>
-              <div><dt>Luft/Wasser-Wärmepumpe</dt><dd>{chfR(...wp.luft)}</dd></div>
-              <div><dt>Erdsonden-Wärmepumpe</dt><dd>{chfR(...wp.sonde)}</dd></div>
+              <div><dt>Luft/Wasser-Wärmepumpe{(() => { const z = [a1('heizung', 'Öl') === 'Öl' && !neubau && 'inkl. Rückbau Ölheizung und Tank', wp.kw > 10 && `für ${zahl(wp.kw, wp.kw % 1 ? 1 : 0)} kW Heizleistung`].filter(Boolean); return z.length ? <span class="er-kv__sub">{z.join(', ')}</span> : null; })()}</dt><dd>{chfR(...wp.luft)}</dd></div>
+              <div><dt>Erdsonden-Wärmepumpe{(() => { const z = [a1('heizung', 'Öl') === 'Öl' && !neubau && 'inkl. Rückbau Ölheizung und Tank', wp.kw > 10 && `für ${zahl(wp.kw, wp.kw % 1 ? 1 : 0)} kW Heizleistung`].filter(Boolean); return z.length ? <span class="er-kv__sub">{z.join(', ')}</span> : null; })()}</dt><dd>{chfR(...wp.sonde)}</dd></div>
               {wp.heute > 0 && <div><dt>Heizkosten heute ({a1('heizung', 'Öl')})</dt><dd>{chf(wp.heute)} pro Jahr</dd></div>}
               <div><dt>Stromkosten Wärmepumpe</dt><dd>{chf(wp.kostenL)} pro Jahr{sol ? ', mit Sonnenstrom weniger' : ''}</dd></div>
               {wp.heute > 0 && <div><dt>Ersparnis pro Jahr</dt><dd><b>{wp.spar > 0 ? chf(wp.spar) : 'keine'}</b></dd></div>}
@@ -507,7 +509,7 @@ export default function Energierechner({ start = [] as Teil[] }) {
       )}
 
       <details class="wpr-ann er-ann"><summary>So rechnen wir</summary><ul>
-        <li>{typ === 'efh' ? <>Haushaltsstrom {zahl(grund)} kWh pro Jahr für {personen} {personen === 1 ? 'Person' : 'Personen'}.</> : <>Stromverbrauch heute {zahl(grund)} kWh pro Jahr laut Ihrer Angabe ({a1('gebaeude')}){typ === 'betrieb' && sol ? `, Strompreis für Betriebe ${zahl(sol.mid.price * 100, 1)} Rp./kWh ohne MWST (ElCom)` : ''}.</>}{wp && typ === 'mfh' ? ` Warmwasser für ${wwPersonen} Personen (Wohnungen × 2,2).` : ''}{typ === 'betrieb' && !wp && !lade ? '' : ` Netzstrom${typ === 'betrieb' ? ' für Wärmepumpe und Auto' : ''} ${Math.round(STROM * 100)} Rp./kWh.`}</li>
+        <li>{typ === 'efh' ? <>Haushaltsstrom {zahl(grund)} kWh pro Jahr für {personen} {personen === 1 ? 'Person' : 'Personen'}.</> : <>Stromverbrauch heute {zahl(grund)} kWh pro Jahr laut Ihrer Angabe ({a1('gebaeude')}){typ === 'betrieb' && sol ? `, Strompreis für Betriebe ${zahl(sol.mid.price * 100, 1)} Rp./kWh ohne MWST (ElCom)` : ''}.</>}{wp && typ === 'mfh' ? ` Warmwasser für ${wwPersonen} Personen (Wohnungen × 2,2).` : ''}{typ === 'betrieb' && !wp && !lade ? '' : ` Netzstrom${typ === 'betrieb' ? ' für Wärmepumpe und Auto' : ''} ${zahl(STROM * 100, 1)} Rp./kWh (ElCom-Median 2027).`}</li>
         {sol && <li>Solaranlage über {ASSUMPTIONS.lifetime} Jahre, {neubau ? (region ? `Neubau mit dem Ertrag der Süddächer in der Umgebung (${zahl(yNeu)} kWh pro kWp, sonnendach.ch), kein Steuerabzug` : `Neubau mit ${zahl(yNeu)} kWh pro kWp (Median unserer Offerten), kein Steuerabzug`) : 'Dachdaten von sonnendach.ch'}. Wärmepumpe und Auto erhöhen den Eigenverbrauch; ihr Sonnenstromanteil steckt in der Ersparnis der Solaranlage.</li>}
         {wp && <li>Wärmepumpe: {zahl(Math.round(wp.waerme / 100) * 100)} kWh Wärme pro Jahr, Jahresarbeitszahl {zahl(wp.jazL, 1)}. Gesamtinvestition mit Luft/Wasser-Wärmepumpe.{neubau ? ` Neubau: ${ANNAHMEN.neubau.heizKwhM2} kWh Heizwärme und ${ANNAHMEN.neubau.heizWm2} W Heizleistung pro m² (Grenzwerte SIA 380/1, Neubauten liegen meist darunter), ${ANNAHMEN.neubau.verteilung}, kein Rückbau einer alten Heizung.` : ''}</li>}
         {lade && <li>Elektroauto 18 kWh pro 100 km, Benziner 7 l pro 100 km zu CHF 1.80.</li>}

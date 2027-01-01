@@ -8,7 +8,7 @@ export default defineConfig({
   trailingSlash: 'always',
   adapter: cloudflare({ imageService: 'compile' }),
   session: false,
-  integrations: [sitemap(), preact()],
+  integrations: [sitemap({ filter: (page) => !page.includes('/intern/') }), preact()],
   security: { allowedDomains: [{ protocol: 'https', hostname: 'www.halora.ch' }, { protocol: 'https', hostname: 'halora.ch' }] },
   build: { inlineStylesheets: 'always' },
 });
