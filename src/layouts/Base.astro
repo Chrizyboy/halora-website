@@ -95,6 +95,30 @@ const ld = {
   if (document.visibilityState === 'visible') sende('view');
   else document.addEventListener('visibilitychange', function v() { if (document.visibilityState === 'visible') { document.removeEventListener('visibilitychange', v); sende('view'); } });
   document.addEventListener('click', (ev) => { const a = (ev.target as HTMLElement).closest('a'); if (a && new URL(a.href, location.href).pathname === '/offerte/') sende('beratung_klick'); });
+  // Datenschutz (Prüfung 1.1.2027): Angaben aus den Rechnern (Adresse, Gebäude-ID, Verbrauch, Heizung …) gehen nicht über die
+  // Adresszeile zur Offerte, sondern über den Speicher dieses Tabs. In der Adresse bleiben nur Leistung, Quelle und eine Kennung.
+  const OFFEN = ['leistung', 'interest', 'quelle', 'anliegen'];
+  const zurOfferte = (u: URL) => {
+    const pub = new URLSearchParams(), priv = new URLSearchParams();
+    u.searchParams.forEach((v, k) => (OFFEN.includes(k) ? pub : priv).append(k, v));
+    if (![...priv.keys()].length) return u.pathname + u.search;
+    const id = Date.now().toString(36);
+    try { sessionStorage.setItem('halora-uebergabe', JSON.stringify({ id, q: priv.toString() })); } catch { return u.pathname + u.search; }
+    pub.set('u', id); return u.pathname + '?' + pub;
+  };
+  document.addEventListener('click', (ev) => {
+    if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+    const a = (ev.target as HTMLElement).closest?.('a[href]') as HTMLAnchorElement | null; if (!a || (a.target && a.target !== '_self')) return;
+    const u = new URL(a.href, location.href); if (u.origin !== location.origin || u.pathname !== '/offerte/' || !u.search) return;
+    const ziel = zurOfferte(u); if (ziel === u.pathname + u.search) return;
+    ev.preventDefault(); location.href = ziel;
+  });
+  document.addEventListener('submit', (ev) => {
+    const fm = ev.target as HTMLFormElement; if (ev.defaultPrevented || (fm.method || 'get').toLowerCase() !== 'get') return;
+    const u = new URL(fm.action, location.href); if (u.origin !== location.origin || u.pathname !== '/offerte/') return;
+    new FormData(fm).forEach((v, k) => typeof v === 'string' && v && u.searchParams.append(k, v));
+    ev.preventDefault(); location.href = zurOfferte(u);
+  });
 </script>
 <style is:global>
 .skip{position:absolute;left:12px;top:-60px;z-index:100;background:#111;color:#fff;padding:10px 16px;border-radius:8px}
