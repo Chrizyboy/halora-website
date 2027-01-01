@@ -32,11 +32,12 @@ const jahr = new Date().getFullYear();
       </div>
     </div>
     <div class="ft-bot">
-      <span>© {jahr} {firma.name}</span>
+      <span>© <span data-jahr>{jahr}</span> {firma.name}</span>
       <span><a href="/impressum/">Impressum</a><a href="/datenschutz/">Datenschutz</a>{(import.meta.env.PUBLIC_GA_ID || import.meta.env.PUBLIC_GADS_ID || import.meta.env.PUBLIC_META_PIXEL_ID) && <button type="button" data-cookie-settings>Cookie-Einstellungen</button>}</span>
     </div>
   </div>
 </footer>
+<script>document.querySelectorAll('[data-jahr]').forEach((el) => (el.textContent = String(new Date().getFullYear())));</script>
 <style>
 /* 14.12. Apple-Stil: heller Fuss in Hellgrau */
 .ft{padding:clamp(56px,7vw,88px) 0 28px;background:var(--soft);color:var(--ink)}

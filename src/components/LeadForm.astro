@@ -9,7 +9,7 @@ const { art = 'kontakt' } = Astro.props;
     <label class="f"><span>Vorname *</span><input name="vorname" autocomplete="given-name" required /></label>
     <label class="f"><span>Nachname *</span><input name="nachname" autocomplete="family-name" required /></label>
     <label class="f"><span>E-Mail *</span><input name="email" type="email" autocomplete="email" required /></label>
-    <label class="f"><span>Telefon</span><input name="telefon" type="tel" autocomplete="tel" /></label>
+    <label class="f"><span>Telefon</span><input name="telefon" type="tel" pattern="[0-9 +\/\(\)\.\-]{7,20}" title="Nur Ziffern, zum Beispiel 056 675 87 45" autocomplete="tel" /></label>
     <label class="f"><span>PLZ und Ort</span><input name="ort" autocomplete="address-level2" /></label>
   </div>
   <label class="f"><span>Worum geht es?</span>
@@ -25,7 +25,7 @@ const { art = 'kontakt' } = Astro.props;
     const msg = f.querySelector('.lf-msg') as HTMLElement; const btn = f.querySelector('.lf-go') as HTMLButtonElement;
     f.addEventListener('submit', async (e) => {
       e.preventDefault(); msg.className = 'lf-msg';
-      if (!f.checkValidity()) { msg.textContent = 'Bitte füllen Sie die Pflichtfelder aus und bestätigen Sie den Datenschutz.'; msg.classList.add('err'); (f.querySelector(':invalid') as HTMLElement)?.focus(); return; }
+      if (!f.checkValidity()) { msg.textContent = 'Bitte füllen Sie die Pflichtfelder aus, prüfen Sie die Telefonnummer und bestätigen Sie den Datenschutz.'; msg.classList.add('err'); (f.querySelector(':invalid') as HTMLElement)?.focus(); return; }
       btn.disabled = true; btn.textContent = 'Wird gesendet …';
       try {
         const fd = new FormData(f); fd.set('herkunft', JSON.stringify((window as any).haloraHerkunft?.() || {}));

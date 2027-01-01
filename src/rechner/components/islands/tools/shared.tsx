@@ -157,7 +157,7 @@ export function NumField({ id, label, value, onChange, unit, min, max, step = 1,
           }} />
         {unit && <span class="tl-num__unit">{unit}</span>}
       </div>
-      {(hint || bad) && <p class="tl-hint" id={id + '-h'}>{bad && min !== undefined && max !== undefined ? `${min}–${max}${unit ? ' ' + unit : ''}` : hint}</p>}
+      {(hint || bad) && <p class="tl-hint" id={id + '-h'}>{bad ? `Bitte ${min !== undefined && max !== undefined ? `eine Zahl von ${min} bis ${max}${unit ? ' ' + unit : ''}` : 'eine gültige Zahl'} eingeben.${value != null ? ` Das Ergebnis gilt noch für ${value}${unit ? ' ' + unit : ''}.` : ''}` : hint}</p>}
     </div>
   );
 }
