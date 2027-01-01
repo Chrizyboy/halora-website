@@ -158,16 +158,35 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
   const bekannt = new Set<string>();
 
   // Vorbelegung aus URL, Dach-Check und gespeichertem Fortschritt
-  const q = new URLSearchParams(location.search);
+  // Angaben aus den Rechnern kommen über den Speicher dieses Tabs (halora-uebergabe, siehe Base.astro), nicht über die Adresszeile.
+  // Steht trotzdem etwas Persönliches in der Adresse (alter Link, Lesezeichen), wird es für diesen Tab gemerkt und aus der Adresszeile entfernt.
+  const OFFEN = ['leistung', 'interest', 'quelle', 'anliegen'];
+  const roh = new URLSearchParams(location.search);
+  const q = new URLSearchParams();
+  roh.forEach((v, k) => k !== 'u' && q.append(k, v));
+  try { const ue = JSON.parse(sessionStorage.getItem('halora-uebergabe') || 'null'); if (ue?.id && roh.get('u') === ue.id) new URLSearchParams(ue.q).forEach((v, k) => q.append(k, v)); } catch {}
+  if ([...roh.keys()].some((k) => !OFFEN.includes(k) && k !== 'u')) {
+    const pub = new URLSearchParams(), priv = new URLSearchParams();
+    q.forEach((v, k) => (OFFEN.includes(k) ? pub : priv).append(k, v));
+    const id = Date.now().toString(36);
+    try { sessionStorage.setItem('halora-uebergabe', JSON.stringify({ id, q: priv.toString() })); pub.set('u', id); } catch {}
+    history.replaceState(history.state, '', location.pathname + (pub.toString() ? '?' + pub : ''));
+  }
   const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
   const setVal = (name: string, v: string) => f.querySelectorAll<HTMLInputElement>(`[name="${name}"]`).forEach((el) => { if (el.type === 'checkbox' || el.type === 'radio') { if (el.value === v) el.checked = true; } else if (!el.value) el.value = v; });
   // Kommt man mit einer neuen Berechnung (Rechner-Werte in der Adresse), überschreibt ein alter Entwurf sie nicht:
   // die neue Berechnung gilt, der alte Entwurf lässt sich auf Wunsch fortsetzen.
   const neuRechnung = ['quelle', 'kwp', 'adresse', 'interest', 'verbrauch', 'ertrag'].some((k) => q.has(k));
+  // Einstieg von einer Leistungsseite (z. B. Service, Klima, Dach): neue Anfrage nur für diese Leistung, ohne alte Rechnung und alte Adresse (Prüfung 1.1.2027)
+  const vonSeite = !neuRechnung && q.has('leistung');
+  const NAME: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe: 'Wärmepumpe', klimaanlage: 'Klimaanlage', dachsanierung: 'Dachsanierung', ladestation: 'Ladestation', service: 'Service und Wartung' };
   const hatEntwurf = Object.keys(saved).length > 0;
-  if (neuRechnung && hatEntwurf) {
+  if ((neuRechnung || vonSeite) && hatEntwurf) {
     const box = document.createElement('div'); box.className = 'ow-entwurf';
-    box.innerHTML = '<p><b>Sie haben früher schon eine Anfrage begonnen.</b> Wir verwenden jetzt Ihre neue Berechnung.</p><div><button type="button" class="btn btn-gold" data-neu>Neue Anfrage mit dieser Berechnung</button><button type="button" class="btn btn-line" data-alt>Frühere Anfrage fortsetzen</button></div>';
+    const was = q.getAll('leistung').map((l) => NAME[l]).filter(Boolean).join(' und ');
+    box.innerHTML = neuRechnung
+      ? '<p><b>Sie haben früher schon eine Anfrage begonnen.</b> Wir verwenden jetzt Ihre neue Berechnung.</p><div><button type="button" class="btn btn-gold" data-neu>Neue Anfrage mit dieser Berechnung</button><button type="button" class="btn btn-line" data-alt>Frühere Anfrage fortsetzen</button></div>'
+      : `<p><b>Sie haben früher schon eine Anfrage begonnen.</b> Wir beginnen neu${was ? ' mit ' + was : ''}.</p><div><button type="button" class="btn btn-gold" data-neu>Neu beginnen</button><button type="button" class="btn btn-line" data-alt>Frühere Anfrage fortsetzen</button></div>`;
     f.prepend(box);
     box.querySelector('[data-neu]')!.addEventListener('click', () => { localStorage.removeItem(KEY); box.remove(); });
     box.querySelector('[data-alt]')!.addEventListener('click', () => { localStorage.removeItem('ds-calc-report'); location.href = location.pathname; });
@@ -194,6 +213,7 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
     bekannt.add('heizung');
   }
   q.forEach((v, k) => k !== 'adresse' && k !== 'neubau' && setVal(k, v));
+  q.forEach((_, k) => { const fs = f.querySelector<HTMLElement>(`.ow-q[data-k="${k}"]`); if (fs && k !== 'pv_extra' && fs.querySelector('input[type=radio]:checked')) bekannt.add(k); });
   // Übergabe aus dem Solarrechner: interest=pv,speicher,wp … → Leistungen ankreuzen
   const IM: Record<string, string> = { pv: 'photovoltaik', speicher: 'photovoltaik', ladestation: 'photovoltaik', wp: 'waermepumpe', klima: 'klimaanlage', dach: 'dachsanierung', service: 'service' };
   (q.get('interest') || '').split(',').forEach((i) => IM[i] && setVal('leistung', IM[i]));
@@ -205,7 +225,7 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
   const tsd = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '’');
   try {
     // Werte aus der Adresse (Solarrechner) haben Vorrang vor älteren Werten aus der Sitzung
-    const d = (q.get('adresse') || q.get('kwp') ? { adresse: q.get('adresse'), kwp: q.get('kwp'), kwh: q.get('kwh') || q.get('ertrag'), geplant: q.has('ertrag'), verbrauch: q.get('verbrauch'), haushalt: q.get('haushalt'), wp: q.get('waermepumpe'), ev: q.get('eauto'), speicher: q.get('speicher') } : null) || JSON.parse(sessionStorage.getItem('halora-dach') || 'null');
+    const d = (q.get('adresse') || q.get('kwp') ? { adresse: q.get('adresse'), kwp: q.get('kwp'), kwh: q.get('kwh') || q.get('ertrag'), geplant: q.has('ertrag'), verbrauch: q.get('verbrauch'), haushalt: q.get('haushalt'), wp: q.get('waermepumpe'), ev: q.get('eauto'), speicher: q.get('speicher') } : null) || (vonSeite && !q.getAll('leistung').some((l) => l === 'photovoltaik' || l === 'dachsanierung') ? null : JSON.parse(sessionStorage.getItem('halora-dach') || 'null'));
     if (d?.adresse || d?.kwp) {
       const m = d.adresse ? String(d.adresse).match(/^(.*?)\s+(\d{4})\s+(.+)$/) : null;
       if (m) { setVal('adresse', m[1].replace(/,\s*$/, '')); setVal('plz', m[2]); setVal('ort', m[3]); bekannt.add('adresse'); } else if (d.adresse) setVal('adresse', d.adresse);
@@ -223,13 +243,24 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
       if (d.projekt) { const el = f.querySelector('[data-dach]') as HTMLElement; el.hidden = false; el.innerHTML = '<b>Aus Ihrem Energierechner:</b><br>' + String(d.projekt).split('\n').map((l: string) => l.replace(/[&<>]/g, '')).join('<br>'); el.dataset.v = (el.dataset.v ? el.dataset.v + '\n' : '') + 'Energierechner:\n' + d.projekt; }
     }
   } catch {}
+  // Speicher und Ladestation aus dem Rechner: bei «Interessiert Sie auch …» schon angekreuzt (Prüfung 1.1.2027)
+  const ints = (q.get('interest') || '').split(',');
+  const ausRechner: string[] = [];
+  if (ints.includes('speicher') || Number(q.get('speicher')) > 0) ausRechner.push('Batteriespeicher');
+  if (ints.includes('ladestation') || q.getAll('leistung').includes('ladestation')) ausRechner.push('Ladestation');
+  ausRechner.forEach((v) => setVal('pv_extra', v));
+  if (ausRechner.length) { const h = document.createElement('p'); h.className = 'ow-h'; h.textContent = 'Aus Ihrer Berechnung schon angekreuzt. Sie können weitere ergänzen.'; f.querySelector('[data-k=pv_extra] .ow-h')?.replaceWith(h); }
+  // «Nichts davon» schliesst die anderen aus und umgekehrt
+  f.querySelectorAll<HTMLInputElement>('[name=pv_extra]').forEach((el) => el.addEventListener('change', () => { if (!el.checked) return; f.querySelectorAll<HTMLInputElement>('[name=pv_extra]').forEach((o) => { if (o !== el && (el.value === 'Nichts davon' || o.value === 'Nichts davon')) o.checked = false; }); }));
 
   const data = () => { const o: Record<string, string | string[]> = {}; new FormData(f).forEach((v, k) => { if (typeof v !== 'string' || !v || k === 'website' || k === 'datenschutz' || k === 'details' || k === 'quelle') return; o[k] = o[k] ? ([] as string[]).concat(o[k], v) : v; }); return o; };
   const save = () => localStorage.setItem(KEY, JSON.stringify(data()));
   const sel = () => [...f.querySelectorAll<HTMLInputElement>('[name=leistung]:checked')].map((i) => i.value);
 
   // Eine Frage pro Bildschirm; Detailfragen nur für die gewählten Leistungen
-  const ps = () => alle.filter((p) => (!p.dataset.for || sel().includes(p.dataset.for)) && !bekannt.has(p.dataset.k || ''));
+  const nurService = () => sel().length > 0 && sel().every((v) => v === 'service');
+  const ps = () => alle.filter((p) => (!p.dataset.for || sel().includes(p.dataset.for)) && !bekannt.has(p.dataset.k || '') && !(nurService() && (p.dataset.k === 'kunde' || p.dataset.k === 'eigentum')));
+  const kick = document.querySelector('.ow .kicker') as HTMLElement, h1 = document.querySelector('.ow h1') as HTMLElement, h1Std = h1.innerHTML;
   const cur = () => ps()[step];
   const show = (n: number) => {
     const list = ps(); step = Math.max(0, Math.min(n, list.length - 1)); const p = list[step], k = p.dataset.k;
@@ -240,8 +271,9 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
     const skip = p.hasAttribute('data-auto') && !gewaehlt;
     next.textContent = k === 'fotos' ? (files.length ? 'Weiter' : 'Ohne Fotos weiter') : skip ? 'Überspringen' : 'Weiter';
     next.classList.toggle('btn-gold', !skip); next.classList.toggle('btn-line', skip);
-    const onlySvc = sel().length > 0 && sel().every((v) => v === 'service');
+    const onlySvc = nurService();
     (document.querySelector('[data-card-std]') as HTMLElement).hidden = onlySvc; (document.querySelector('[data-card-svc]') as HTMLElement).hidden = !onlySvc;
+    kick.textContent = onlySvc ? 'Service und Wartung' : 'Kostenlose Erstberatung'; h1.innerHTML = onlySvc ? 'Was braucht <br />Ihre Anlage?' : h1Std;
     (f.querySelector('[data-who]') as HTMLElement).textContent = onlySvc ? 'Wir melden uns innert zwei Arbeitstagen mit einem Terminvorschlag für den Serviceeinsatz.' : 'Jemand aus unserem Team in Muri ruft Sie innert zwei Arbeitstagen an oder schreibt Ihnen und vereinbart einen Termin für die kostenlose Erstberatung bei Ihnen vor Ort.';
     nEl.textContent = String(step + 1); tEl.textContent = String(list.length); bar.style.width = ((step + 1) / list.length) * 100 + '%';
     msg.textContent = ''; msg.className = 'lf-msg';
@@ -293,7 +325,7 @@ const titel: Record<string, string> = { photovoltaik: 'Solaranlage', waermepumpe
     files.forEach((fl) => fd.append('fotos', fl));
     fd.set('herkunft', JSON.stringify((window as any).haloraHerkunft?.() || {}));
     // Bericht aus dem Solar-/Energierechner (beim Klick auf «Offerte» gemerkt, 24 h gültig): wird auf dem Server zum PDF
-    try { const rb = JSON.parse(localStorage.getItem('ds-calc-report') || 'null'); if (rb?.data && Date.now() - rb.savedAt < 864e5) fd.set('calcReport', JSON.stringify(rb.data)); } catch {}
+    if (!vonSeite) try { const rb = JSON.parse(localStorage.getItem('ds-calc-report') || 'null'); if (rb?.data && Date.now() - rb.savedAt < 864e5) fd.set('calcReport', JSON.stringify(rb.data)); } catch {}
     send.disabled = true; send.textContent = 'Wird gesendet …';
     try {
       const r = await fetch('/api/lead/', { method: 'POST', body: fd }); const j = await r.json().catch(() => null); if (!j) throw new Error('In dieser Vorschau ist das Senden ausgeschaltet. Auf der echten Website kommt die Anfrage an.');
