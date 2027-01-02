@@ -18,6 +18,8 @@ const ld = {
   url: Astro.site?.href, logo: new URL('/favicon-192.png', Astro.site).href, image: new URL('/og-halora.jpg', Astro.site).href,
   description: 'Photovoltaik, Wärmepumpen, Klimaanlagen und Dachsanierung aus Muri AG.', email: firma.mail, ...(firma.telefon ? { telephone: firma.telefon } : {}),
   address: { '@type': 'PostalAddress', streetAddress: firma.strasse, postalCode: firma.plz, addressLocality: 'Muri', addressRegion: 'AG', addressCountry: 'CH' },
+  geo: { '@type': 'GeoCoordinates', latitude: 47.27416, longitude: 8.34075 },
+  sameAs: ['https://www.facebook.com/halora.energie', 'https://www.instagram.com/haloraenergie/', 'https://www.linkedin.com/company/halora-energie'],
   areaServed: ['Muri AG', 'Freiamt', 'Kanton Aargau', 'Kanton Luzern', 'Kanton Zug', 'Kanton Zürich', 'Deutschschweiz'],
   parentOrganization: { '@type': 'Organization', name: firma.inhaber.name, taxID: firma.inhaber.uid },
   hasOfferCatalog: { '@type': 'OfferCatalog', name: 'Leistungen', itemListElement: leistungen.map((l) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: l.name, description: l.kurz, url: new URL(`/${l.slug}/`, Astro.site).href } })) },
